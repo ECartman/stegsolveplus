@@ -305,7 +305,8 @@ public class ImagePreviewPanel extends javax.swing.JPanel {
     }//GEN-LAST:event_txtloadingComponentResized
 
     private void ImagePreviewPanelMouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_ImagePreviewPanelMouseClicked
-        if (evt.getClickCount() >= 2) {
+        //there is nothing to open until the image is loaded.
+        if (evt.getClickCount() >= 2 && ImageToPreview != null) {
             evt.consume();
             firePropertyChange(THUMB_CLICK_EVENT, PreviewTitle, ImageToPreview);
         }

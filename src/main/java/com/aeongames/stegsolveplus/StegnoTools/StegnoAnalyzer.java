@@ -304,7 +304,7 @@ public class StegnoAnalyzer {
     private List<Pair<String, BufferedImage>> getImagePerBitOnBlueChannel(List<Pair<String, BufferedImage>> storage) {
         storage = storage == null ? new ArrayList<>(8) : storage;
         for (int index = 0; index < 8; index++) {
-            storage.add(new Pair<>(String.format("Blue Bit at the %d bit", index + 1), ImageCache.getBlueForIndex(index, Color.BLUE)));
+            storage.add(new Pair<>(String.format("Blue Bit at the %d bit", index), ImageCache.getBlueForIndex(index, Color.BLUE)));
         }
         return storage;
     }
