@@ -17,6 +17,7 @@ import java.util.Objects;
 import java.awt.Dimension;
 import java.nio.file.Path;
 import java.io.IOException;
+import java.nio.channels.ClosedByInterruptException;
 import java.nio.file.Files;
 import java.nio.file.NoSuchFileException;
 import javax.imageio.ImageIO;
@@ -41,6 +42,7 @@ import com.aeongames.edi.utils.pojo.PropertyPojo;
 import com.drew.imaging.ImageProcessingException;
 import com.aeongames.edi.utils.error.LoggingHelper;
 import com.aeongames.edi.utils.web.LinkReader;
+import com.aeongames.edi.utils.web.DownloadResult;
 import com.aeongames.edi.utils.web.ProgressListener;
 import com.aeongames.edi.utils.text.StringExtractor;
 import java.nio.charset.StandardCharsets;
@@ -511,35 +513,61 @@ public final class WrappedImage {
     }
 
     /**
-     * sends the progress to the window, but only when it looks different.
+     * sends the progress to the window, but only when it looks different. at the
+     * end, it sends how the download ended.
      */
-    private static ProgressListener downloadReporter(Consumer<String> ReporterFuntion, IntConsumer ProgressFuntion) {
-        return new ProgressListener() {
-            private String lastText = "";
+    private static final class DownloadReporter implements ProgressListener {
 
-            @Override
-            public void progress(long downloaded, long total) {
-                int percent = total > 0 ? (int) (downloaded * 100 / total) : -1;
-                var text = percent < 0 ? String.format("Downloading: %s", readableSize(downloaded))
-                        : String.format("Downloading: %s of %s (%d%%)", readableSize(downloaded), readableSize(total), percent);
-                if (!text.equals(lastText)) {
-                    lastText = text;
-                    ReporterFuntion.accept(text);
-                    ProgressFuntion.accept(percent);
-                }
+        private final Consumer<String> textReporter;
+        private final IntConsumer percentReporter;
+        private long downloaded = 0;
+        private String state = "";
+        private String endText = "";
+
+        private DownloadReporter(Consumer<String> textReporter, IntConsumer percentReporter) {
+            this.textReporter = textReporter;
+            this.percentReporter = percentReporter;
+        }
+
+        @Override
+        public void progress(long downloaded, long total) {
+            this.downloaded = downloaded;
+            int percent = total > 0 ? (int) (downloaded * 100 / total) : -1;
+            var newState = percent < 0 ? readableSize(downloaded)
+                    : String.format("%s of %s (%d%%)", readableSize(downloaded), readableSize(total), percent);
+            if (!newState.equals(state)) {
+                state = newState;
+                textReporter.accept("Downloading: " + state);
+                percentReporter.accept(percent);
             }
-        };
+        }
+
+        @Override
+        public void finished(DownloadResult result) {
+            endText = switch (result.getStatus()) {
+                case COMPLETED ->
+                    String.format("Downloaded %d bytes", downloaded);
+                case CANCELLED ->
+                    state.isEmpty() ? "Download cancelled before the server answered" : "Download cancelled at " + state;
+                case FAILED ->
+                    String.format("Download failed, %s: %s", result.getError().getClass().getSimpleName(), result.getError().getMessage());
+            };
+            textReporter.accept(endText);
+        }
     }
 
     private void handleURLSource(Consumer<String> ReporterFuntion, IntConsumer ProgressFuntion) throws IOException {
+        var downloadReporter = new DownloadReporter(ReporterFuntion, ProgressFuntion);
         try {
             ReporterFuntion.accept(String.format("Connecting to %s", UrlSource.getHost()));
             ProgressFuntion.accept(-1);
-            LinkData = new LinkReader(PROGRAM_NAME).read(UrlSource, downloadReporter(ReporterFuntion, ProgressFuntion));
-            ReporterFuntion.accept(String.format("Downloaded %d bytes", LinkData.length));
+            LinkData = new LinkReader(PROGRAM_NAME).read(UrlSource, downloadReporter);
             ReadImage(LinkData, ReporterFuntion);
+        } catch (ClosedByInterruptException ex) {
+            //the tab was closed. it is not an error of the link.
+            LoggingHelper.getLogger("ReadOnlyBuffImage").log(Level.INFO, downloadReporter.endText, ex);
+            throw ex;
         } catch (IOException ex) {
-            ReporterFuntion.accept("Unable to download the image.");
             LoggingHelper.getLogger("ReadOnlyBuffImage").log(Level.SEVERE, "Unable to download or read the data", ex);
             throw ex;
         }
