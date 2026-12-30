@@ -1,5 +1,5 @@
 /* 
- *  Copyright © 2024-2025 Eduardo Vindas.
+ *  Copyright © 2024-2026 Eduardo Vindas.
  *  
  *  This Source Code Form is subject to the terms of the Mozilla Public
  *  License, v. 2.0. If a copy of the MPL was not distributed with this
@@ -12,6 +12,7 @@ import java.util.Objects;
 import java.awt.CardLayout;
 import javax.swing.SwingWorker;
 import java.awt.image.BufferedImage;
+import java.awt.image.IndexColorModel;
 import java.awt.geom.AffineTransform;
 import javax.swing.event.AncestorEvent;
 import java.awt.image.AffineTransformOp;
@@ -148,12 +149,15 @@ public class ImagePreviewPanel extends javax.swing.JPanel {
         }
     }
 
-    private static BufferedImage scale(final BufferedImage before, final double scale, final int type) {
+    static BufferedImage scale(final BufferedImage before, final double scale, final int type) {
         int w = before.getWidth();
         int h = before.getHeight();
         int w2 = (int) (w * scale);
         int h2 = (int) (h * scale);
-        BufferedImage after = new BufferedImage(w2, h2, before.getType());
+        //a new image does not have the palette of the other one. and it cannot be
+        //created for the types that Java does not know.
+        boolean canUseType = before.getType() != BufferedImage.TYPE_CUSTOM && !(before.getColorModel() instanceof IndexColorModel);
+        BufferedImage after = new BufferedImage(w2, h2, canUseType ? before.getType() : BufferedImage.TYPE_INT_ARGB);
         AffineTransform scaleInstance = AffineTransform.getScaleInstance(scale, scale);
         AffineTransformOp scaleOp = new AffineTransformOp(scaleInstance, type);
         scaleOp.filter(before, after);

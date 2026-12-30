@@ -12,6 +12,7 @@ import java.net.URL;
 import java.awt.Color;
 import java.awt.color.ColorSpace;
 import java.awt.image.ColorModel;
+import java.awt.image.ComponentColorModel;
 import java.util.Objects;
 import java.awt.Dimension;
 import java.nio.file.Path;
@@ -26,6 +27,7 @@ import com.drew.metadata.Metadata;
 import java.net.HttpURLConnection;
 import java.util.function.Consumer;
 import java.io.BufferedInputStream;
+import java.io.ByteArrayInputStream;
 import java.awt.image.BufferedImage;
 import java.awt.image.DataBufferInt;
 import java.awt.image.DataBufferByte;
@@ -58,8 +60,9 @@ public final class WrappedImage {
      */
     private static final int URLTIMEOUT = 1000;//1 sec timout.
     /**
-     * this is the image we will use as "original" this class will not provide
-     * it, this image will only be set once. but not necessarily at
+     * this is the image we will use as "original". all the calculations read it
+     * and none of them should write on it. this class will not provide it, only
+     * copies of it. this image will only be set once. but not necessarily at
      * construction.
      */
     private BufferedImage originalImage;
@@ -170,12 +173,12 @@ public final class WrappedImage {
      * @return a Copy of the BufferedImage.
      */
     private static BufferedImage getCloneofImage(BufferedImage original) {
-        //https://stackoverflow.com/questions/3514158/how-do-you-clone-a-bufferedimage
-        //for other few methods that could be used. 
-        var clone = new BufferedImage(original.getWidth(), original.getHeight(), original.getType());
-        var g = clone.createGraphics();
-        g.drawImage(original, 0, 0, null);
-        g.dispose();
+        //the image is not painted on a new one. as that changes the colors that are
+        //not on the default palette and the ones of the transparent pixels.
+        var model = original.getColorModel();
+        var raster = original.getRaster().createCompatibleWritableRaster(original.getWidth(), original.getHeight());
+        original.copyData(raster);
+        var clone = new BufferedImage(model, raster, model.isAlphaPremultiplied(), null);
         return clone;
     }
 
@@ -188,6 +191,9 @@ public final class WrappedImage {
         return Objects.nonNull(originalImage);
     }
 
+    /**
+     * @return a new and exact copy. changes on it do not reach the original.
+     */
     public BufferedImage getImageCopy() {
         Objects.requireNonNull(originalImage, "the image is not yet loaded");
         return getCloneofImage(originalImage);
@@ -234,26 +240,22 @@ public final class WrappedImage {
     }
 
     /**
-     * handles the BufferStream of the image and read the Image Metadata as well
-     * as create the BufferImage with the color data.
+     * reads the Image Metadata as well as create the BufferImage with the color
+     * data. both need to read the data from the start. thus each one gets its
+     * own stream.
      *
-     * @param bis the Buffer stream of the image to be read
-     * @param filesize the size of the data to read from the stream
+     * @param data the complete file.
      * @throws IOException if there is a Error reading the image.
      */
-    private void ReadImage(BufferedInputStream bis, int filesize, Consumer<String> ReporterFuntion) throws IOException {
-        //set the buffer mark to go back in the buffer. 
-        bis.mark((int) filesize);
+    private void ReadImage(byte[] data, Consumer<String> ReporterFuntion) throws IOException {
         try {
             ReporterFuntion.accept("Reading Image metadata");
-            Imagemetadata = ImageMetadataReader.readMetadata(bis, filesize);
+            Imagemetadata = ImageMetadataReader.readMetadata(new ByteArrayInputStream(data), data.length);
         } catch (ImageProcessingException MetaErr) {
             LoggingHelper.getLogger("ReadOnlyBuffImage").log(Level.SEVERE, "Unable to read Image Metadata", MetaErr);
         }
-        ReporterFuntion.accept("Resetting The Stream");
-        bis.reset(); // Reset to the beginning for ImageIO
         ReporterFuntion.accept("Reading the Image Raster and Image pixel data");
-        originalImage = ImageIO.read(bis);
+        originalImage = ImageIO.read(new ByteArrayInputStream(data));
     }
 
     private final int MIN_STRING = 3;
@@ -335,26 +337,10 @@ public final class WrappedImage {
 
     // <editor-fold defaultstate="collapsed" desc="Source Handlers"> 
     private void handleFileSource(Consumer<String> ReporterFuntion) throws IOException {
-        //we asume the file exist and is valid. 
-        int filesize = 8192;
         try {
-            filesize = (int) Files.size(PathSource);
-            ReporterFuntion.accept(String.format("The File to be loaded is of size: %d", filesize));
-        } catch (IOException ex) {
-            ReporterFuntion.accept("Failed to Read the Filesize Attribute from the file.");
-            LoggingHelper.getLogger("ReadOnlyBuffImage").log(Level.SEVERE, "Unable to determine File Size", ex);
-        }
-        /*
-            we cant process both the metadata and the image in a single phase (i.e., a single 
-            sequential pass through the stream) using standard Java APIs or the `metadata-extractor`
-            library. Both `ImageIO.read()` and `ImageMetadataReader.readMetadata()` need to parse the image
-            file independently, and both expect to start reading from the beginning of the stream.
-            
-            to work arround this limitation. what we opted to do is to buffer then whole file. this way we only read the file
-            from the Storage once but we process its data several times. 
-         */
-        try (var bis = new BufferedInputStream(Files.newInputStream(PathSource, StandardOpenOption.READ), filesize)) {
-            ReadImage(bis, filesize, ReporterFuntion);
+            var data = Files.readAllBytes(PathSource);
+            ReporterFuntion.accept(String.format("The File to be loaded is of size: %d", data.length));
+            ReadImage(data, ReporterFuntion);
         } catch (IOException ex) {
             ReporterFuntion.accept("Fail to Read The file.");
             LoggingHelper.getLogger("ReadOnlyBuffImage").log(Level.SEVERE, "IO Exception loading the Image", ex);
@@ -384,8 +370,8 @@ public final class WrappedImage {
             ReporterFuntion.accept("Lookingup Data Lenght.");
             int datasize = connection.getContentLength();
             ReporterFuntion.accept(String.format("data Size Reported as: %d", datasize));
-            try (var bis = new BufferedInputStream(connection.getInputStream(), datasize)) {
-                ReadImage(bis, datasize, ReporterFuntion);
+            try (var stream = connection.getInputStream()) {
+                ReadImage(stream.readAllBytes(), ReporterFuntion);
             }
         } catch (IOException ex) {
             ReporterFuntion.accept("Connection Failed.");
@@ -553,9 +539,14 @@ public final class WrappedImage {
      */
     private static int readColor(BufferedImage image, int Channel, int x, int y) {
         var model = image.getColorModel();
+        if (is16Bit(model) && model instanceof ComponentColorModel) {
+            //the color model rounds the value. and that changes the bits too.
+            int band = Channel == ImageColorUtilities.ALPHA ? model.getNumColorComponents()
+                    : isGray(model) ? 0 : Channel - ImageColorUtilities.RED;
+            return image.getRaster().getSample(x, y, band) >>> 8;
+        }
         if (Channel != ImageColorUtilities.ALPHA && isGray(model)) {
-            int value = image.getRaster().getSample(x, y, 0);
-            return is16Bit(model) ? value >>> 8 : value;
+            return image.getRaster().getSample(x, y, 0);
         }
         var data = image.getRaster().getDataElements(x, y, null);
         return switch (Channel) {
