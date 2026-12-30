@@ -298,7 +298,13 @@ public class MainFrame extends javax.swing.JFrame {
      * @param evt not used
      */
     private void MOpenFileActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_MOpenFileActionPerformed
-        UIPojos.setFrameEnabled(false);
+        UIPojos.runWithFrameDisabled(this::openFiles);
+    }//GEN-LAST:event_MOpenFileActionPerformed
+
+    /**
+     * @return true if the files are still being opened in another thread.
+     */
+    private boolean openFiles() {
         JFileChooser fileChooser = new JFileChooser(System.getProperty("user.dir"));
         var list2 = StegnoAnalyzer.ValidImagesFiles;
         fileChooser.setFileFilter(new FileNameExtensionFilter(ValidFileTypes(list2), list2));
@@ -306,45 +312,38 @@ public class MainFrame extends javax.swing.JFrame {
         int rVal = fileChooser.showOpenDialog(this);
         System.setProperty("user.dir", fileChooser.getCurrentDirectory().getAbsolutePath());
         if (rVal == JFileChooser.APPROVE_OPTION) {
-            var selecteddata = fileChooser.getSelectedFiles();
-            if (loadImages(selecteddata)) {
-                return;
-            }
+            return loadImages(fileChooser.getSelectedFiles());
         }
-        UIPojos.updateFrameEnabled();
-    }//GEN-LAST:event_MOpenFileActionPerformed
+        return false;
+    }
 
     private void MOpenLinkActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_MOpenLinkActionPerformed
-        UIPojos.setFrameEnabled(false);
-        var responce = getLinkFromPrompt();
-        if (Objects.isNull(responce)) {
-            UIPojos.updateFrameEnabled();
-            return;
-        }
-        var matcher = DragStegnoProcessor.URL_PATTERN.matcher(responce);
-        if (!matcher.matches()) {
-            UIPojos.updateFrameEnabled();
-            return;
+        UIPojos.runWithFrameDisabled(() -> openLink(getLinkFromPrompt()));
+    }//GEN-LAST:event_MOpenLinkActionPerformed
+
+    /**
+     * @return true if the link is a file that is still being opened in another
+     * thread.
+     */
+    private boolean openLink(String responce) {
+        if (Objects.isNull(responce) || !DragStegnoProcessor.URL_PATTERN.matcher(responce).matches()) {
+            return false;
         }
         URI uri = URI.create(responce);
         var scheme = uri.getScheme();
         if (scheme != null ? scheme.equalsIgnoreCase("file") : false) {
             var list = new ArrayList<Path>();
             list.add(Path.of(uri));
-            if (loadImages(list)) {
-                return;
-            }
+            return loadImages(list);
         } else {
             try {
-                if (newURLTab(uri.toURL())) {
-                    return;
-                }
+                newURLTab(uri.toURL());
             } catch (MalformedURLException ex) {
                 UIlogger.log(Level.SEVERE, "unable to transform the URI to URL", ex);
             }
         }
-        UIPojos.updateFrameEnabled();
-    }//GEN-LAST:event_MOpenLinkActionPerformed
+        return false;
+    }
 
     private void MainTabPanePropertyChange(java.beans.PropertyChangeEvent evt) {//GEN-FIRST:event_MainTabPanePropertyChange
         if (JStegnoTabbedPane.TAB_REMOVED_EVT.equals(evt.getPropertyName())) {
@@ -556,10 +555,7 @@ public class MainFrame extends javax.swing.JFrame {
 
     private void ProcessDropedFiles(final List<Path> FileList) {
         if (SwingUtilities.isEventDispatchThread()) {
-            UIPojos.setFrameEnabled(false);
-            if (!loadImages(FileList)) {
-                UIPojos.updateFrameEnabled();
-            }
+            UIPojos.runWithFrameDisabled(() -> loadImages(FileList));
             return;
         }
         try {
@@ -586,10 +582,10 @@ public class MainFrame extends javax.swing.JFrame {
 
     private void ProcessDropedLinks(final URL link) {
         if (SwingUtilities.isEventDispatchThread()) {
-            UIPojos.setFrameEnabled(false);
-            if (!newURLTab(link)) {
-                UIPojos.updateFrameEnabled();
-            }
+            UIPojos.runWithFrameDisabled(() -> {
+                newURLTab(link);
+                return false;
+            });
             return;
         }
         try {

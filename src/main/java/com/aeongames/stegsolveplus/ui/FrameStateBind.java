@@ -11,10 +11,11 @@ package com.aeongames.stegsolveplus.ui;
 import com.aeongames.edi.utils.pojo.BooleanPropertyPojo;
 import com.aeongames.edi.utils.visual.link.BaseBinder;
 import com.aeongames.edi.utils.visual.link.MCBoolCompEnableBind;
-import com.aeongames.stegsolveplus.ui.tabcomponents.JStegnoTabbedPane;
 import java.util.ArrayList;
 import java.util.Objects;
+import java.util.function.BooleanSupplier;
 import javax.swing.JComponent;
+import javax.swing.JTabbedPane;
 import javax.swing.SwingUtilities;
 
 /**
@@ -32,8 +33,8 @@ public class FrameStateBind {
      * this POJO represent the Enable state of the Frame. and
      */
     private final BooleanPropertyPojo FrameEnabled = new BooleanPropertyPojo();
-    private final JStegnoTabbedPane mainFrameTabPane;
-    public FrameStateBind(JStegnoTabbedPane mainTabPane) {
+    private final JTabbedPane mainFrameTabPane;
+    public FrameStateBind(JTabbedPane mainTabPane) {
         mainFrameTabPane= Objects.requireNonNull(mainTabPane, "the Tab Pane Cannot be Null");
         Bindings = new ArrayList<>(3);
     }
@@ -45,6 +46,25 @@ public class FrameStateBind {
             throw new IllegalThreadStateException("this function needs to be called from EDT");
         }
     }
+    /**
+     * disables the menus while the action runs. they are always enabled again
+     * after it, also if it fails. unless a tab is busy.
+     *
+     * @param action returns true if its work continues in another thread. then
+     * that work must call {@link #updateFrameEnabled()} when it ends.
+     */
+    void runWithFrameDisabled(BooleanSupplier action) {
+        setFrameEnabled(false);
+        boolean continues = false;
+        try {
+            continues = action.getAsBoolean();
+        } finally {
+            if (!continues) {
+                updateFrameEnabled();
+            }
+        }
+    }
+
     public void updateFrameEnabled() {
         var isbusy = false;
         for (var index = 0; index < mainFrameTabPane.getTabCount(); index++) {
