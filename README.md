@@ -27,7 +27,7 @@ Each bit of each color has its own view. Here, the lowest blue bit has a hidden 
 - **Text and metadata:** the metadata of the image, and the text inside the file, also after the end of the image.
 - **Damaged images:** it shows the part of the image that can be read, with a warning.
 - **Formats:** PNG, JPG, GIF (only the first picture), BMP and TIFF.
-- **Ways to open an image:** "Open File", "Open Link", or drag and drop of files, links and paths.
+- **Ways to open an image:** "Open File", "Open Link", "Open Clipboard", or drag and drop. The last two accept files, links, paths, Base64 images and copied images. A copied image, like a screenshot, has only pixels: there is no metadata and no text.
 
 ## How to use it
 
@@ -39,11 +39,12 @@ Each bit of each color has its own view. Here, the lowest blue bit has a hidden 
 |---|---|
 | Ctrl+O | Open a file |
 | Ctrl+L | Open a link |
+| Ctrl+V | Open what is in the clipboard |
 | F7 | Run the analysis |
 | F8 | Read the text of the file |
 | F12 | About the program |
 
-Large images need a lot of memory. For example, an image of 12 megapixels needs about 800 MB. "Open Clipboard" is in the menu, but it does not work yet.
+Large images need a lot of memory. For example, an image of 12 megapixels needs about 800 MB.
 
 ## Build and run
 

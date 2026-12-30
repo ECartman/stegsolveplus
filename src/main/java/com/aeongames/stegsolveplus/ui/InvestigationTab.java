@@ -7,6 +7,9 @@
  */
 package com.aeongames.stegsolveplus.ui;
 
+import javax.swing.KeyStroke;
+import java.awt.event.KeyEvent;
+import java.awt.event.InputEvent;
 import java.net.URL;
 import java.util.List;
 import java.awt.Image;
@@ -70,6 +73,33 @@ public class InvestigationTab extends Tab {
         SetTitleInternal(Link);
         ThumbClickListener = generateThumbReader();
         Analyst = new StegnoAnalyzer(Link);
+        Analyst.setLinkingPojo(LinkingPojo);
+        prepareAnalysis();
+    }
+
+    /**
+     * @param Name the title of this tab.
+     * @param FileData the complete image file, for example a decoded text.
+     */
+    public InvestigationTab(String Name, byte[] FileData) {
+        this(Name, new StegnoAnalyzer(Name, FileData));
+    }
+
+    /**
+     * @param Name the title of this tab.
+     * @param Pixels the image, if there is no file and no link.
+     */
+    public InvestigationTab(String Name, BufferedImage Pixels) {
+        this(Name, new StegnoAnalyzer(Name, Pixels));
+    }
+
+    private InvestigationTab(String Name, StegnoAnalyzer Source) {
+        initComponents();
+        LinkingPojo = createModel();
+        pFooter.setFooterText(String.format("Loading: %s", Name));
+        _InternalSetTitle(Name);
+        ThumbClickListener = generateThumbReader();
+        Analyst = Source;
         Analyst.setLinkingPojo(LinkingPojo);
         prepareAnalysis();
     }
@@ -226,7 +256,14 @@ public class InvestigationTab extends Tab {
         return OtherFile.toString().equals(Analyst.getAnalysisSource());
     }
 
+    /**
+     * @return the file or the text of the link, or null if the image has none.
+     */
     public Object getImageResource() {
+        if (!Analyst.hasLocation()) {
+            pFooter.setFooterText("This image has no file and no link to open.");
+            return null;
+        }
         var path = Analyst.getFilePath();
         if (path != null) {
             return path;
@@ -244,6 +281,8 @@ public class InvestigationTab extends Tab {
             ThumbGridPanel.add(preview);
         }
         AnalysisTabs.setEnabledAt(1, false);
+        //this box cannot be edited. without this, it stops the Ctrl+V of the menu.
+        Metadatatxt.getInputMap().put(KeyStroke.getKeyStroke(KeyEvent.VK_V, InputEvent.CTRL_DOWN_MASK), "none");
     }
 
     public void startAnalysis() {
@@ -256,6 +295,10 @@ public class InvestigationTab extends Tab {
     }
     
     public void TextAnalize() {
+        if (!Analyst.hasFileData()) {
+            pFooter.setFooterText("This image has only pixels. There is no text of a file to read.");
+            return;
+        }
        if (txtFileText01.getText().strip().isBlank() && isImageReady()) {
             pFooter.setFooterText(String.format("Analyzing the text of: %s", Analyst.getSourceName()));
             setBusy();

@@ -98,6 +98,10 @@ public class InvestigationModel {
         }
     }
 
+    public void ReportOnlyPixels() {
+        MetadataTransport.setValue("This image has only pixels, without a file. So there is no metadata and no text.\n");
+    }
+
     /**
      * @param imageMetadata the metadata, or null if it could not be read.
      */

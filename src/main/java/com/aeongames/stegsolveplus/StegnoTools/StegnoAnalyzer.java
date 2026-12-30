@@ -87,6 +87,10 @@ public class StegnoAnalyzer {
      * the source file to read and or check data from.
      */
     private final WrappedImage Imageholder;
+    /**
+     * the name of an image that has no file and no link, or null.
+     */
+    private final String MemoryName;
     private CanvasContainer ImageCache;
     /**
      * the only copy that the window shows. the calculations do not use it. so
@@ -99,13 +103,32 @@ public class StegnoAnalyzer {
     private InvestigationModel LinkPojo;
 
     public StegnoAnalyzer(Path File) {
-        Imageholder = new WrappedImage(File);
-        LoaderWorker = new FileLoaderWorker();
-        TransformationWorker = new TransformationWorker();
+        this(new WrappedImage(File), null);
     }
 
     public StegnoAnalyzer(URL Address) {
-        Imageholder = new WrappedImage(Address);
+        this(new WrappedImage(Address), null);
+    }
+
+    /**
+     * @param Name the name to show for this image.
+     * @param FileData the complete image file.
+     */
+    public StegnoAnalyzer(String Name, byte[] FileData) {
+        this(new WrappedImage(FileData), Objects.requireNonNull(Name, "the name is null"));
+    }
+
+    /**
+     * @param Name the name to show for this image.
+     * @param Pixels the image. there is no metadata and no text in it.
+     */
+    public StegnoAnalyzer(String Name, BufferedImage Pixels) {
+        this(new WrappedImage(Pixels), Objects.requireNonNull(Name, "the name is null"));
+    }
+
+    private StegnoAnalyzer(WrappedImage Holder, String Name) {
+        Imageholder = Holder;
+        MemoryName = Name;
         LoaderWorker = new FileLoaderWorker();
         TransformationWorker = new TransformationWorker();
     }
@@ -174,6 +197,20 @@ public class StegnoAnalyzer {
         }
     }
 
+    /**
+     * @return false if the image has only pixels, without the data of a file.
+     */
+    public boolean hasFileData() {
+        return Imageholder.hasFile();
+    }
+
+    /**
+     * @return true if the image has a file or a link that can be opened again.
+     */
+    public boolean hasLocation() {
+        return MemoryName == null;
+    }
+
     public Path getFilePath() {
         return Imageholder.getFileSource();
     }
@@ -181,6 +218,8 @@ public class StegnoAnalyzer {
     public String getAnalysisSource() {
         if (Imageholder.getFileSource() != null) {
             return Imageholder.getFileSource().toString();
+        } else if (!hasLocation()) {
+            return MemoryName;
         } else {
             return Imageholder.getURLSource().toString();
         }
@@ -189,6 +228,8 @@ public class StegnoAnalyzer {
     public String getSourceName() {
         if (Imageholder.getFileSource() != null) {
             return Imageholder.getFileSource().getFileName().toString().strip();
+        } else if (!hasLocation()) {
+            return MemoryName;
         } else {
             return Imageholder.getURLSource().getPath();
         }
@@ -356,6 +397,8 @@ public class StegnoAnalyzer {
             try {
                 if (Imageholder.getFileSource() != null) {
                     Stage = (String.format("Loading the file %s", Imageholder.getFileSource().getFileName().toString()));
+                } else if (!hasLocation()) {
+                    Stage = String.format("Loading %s", MemoryName);
                 } else {
                     Stage = String.format("Loading the link %s", Imageholder.getURLSource().getPath());
                 }
@@ -364,7 +407,11 @@ public class StegnoAnalyzer {
                 if (isCancelled()) {
                     return null;
                 }
-                LinkPojo.ReportMetadata(Imageholder.getMetadataCopy());
+                if (hasFileData()) {
+                    LinkPojo.ReportMetadata(Imageholder.getMetadataCopy());
+                } else {
+                    LinkPojo.ReportOnlyPixels();
+                }
                 ImageCache = new CanvasContainer(Imageholder);
             } catch (ClosedByInterruptException ex) {
                 //the tab was closed. there is nothing to report to the window.

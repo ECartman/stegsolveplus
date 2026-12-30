@@ -91,10 +91,11 @@ public final class WrappedImage {
     private Object ImageDataReference = null;
 
     /**
-     * the data of the link. so the text comes from the same data than the image,
-     * and the link is only downloaded once. null if the source is a file.
+     * the complete file of a link or of an encoded text. so the text comes from
+     * the same data than the image, and the link is only downloaded once. null
+     * if the source is a file, or if there are only pixels.
      */
-    private byte[] LinkData = null;
+    private byte[] FileData = null;
     /**
      * the first warning of Java about the data of the image, or null.
      */
@@ -160,6 +161,17 @@ public final class WrappedImage {
      */
     WrappedImage(URL Source) {
         UrlSource = Objects.requireNonNull(Source, "the URL is null");
+        PathSource = null;
+        Imagemetadata = null;
+    }
+
+    /**
+     * @param Source the complete image file, for example a decoded text. it is
+     * not copied.
+     */
+    WrappedImage(byte[] Source) {
+        FileData = Objects.requireNonNull(Source, "the data is null");
+        UrlSource = null;
         PathSource = null;
         Imagemetadata = null;
     }
@@ -255,6 +267,9 @@ public final class WrappedImage {
             handleFileSource(ReporterFuntion);
         } else if (Objects.nonNull(UrlSource)) {
             handleURLSource(ReporterFuntion, ProgressFuntion);
+        } else {
+            ReporterFuntion.accept(String.format("The size of the image file is %d bytes", FileData.length));
+            ReadImage(FileData, ReporterFuntion);
         }
         ReporterFuntion.accept("Setting the color buffers");
         setupDataBuffer();
@@ -266,8 +281,8 @@ public final class WrappedImage {
         Objects.requireNonNull(ReporterObject);
         if (Objects.nonNull(PathSource)) {
             handleFiletextSource(ReporterObject);
-        } else if (Objects.nonNull(UrlSource)) {
-            handleURLtextSource(ReporterObject);
+        } else if (hasFile()) {
+            handleMemorytextSource(ReporterObject);
         }
     }
 
@@ -561,8 +576,8 @@ public final class WrappedImage {
         try {
             ReporterFuntion.accept(String.format("Connecting to %s", UrlSource.getHost()));
             ProgressFuntion.accept(-1);
-            LinkData = new LinkReader(PROGRAM_NAME).read(UrlSource, downloadReporter);
-            ReadImage(LinkData, ReporterFuntion);
+            FileData = new LinkReader(PROGRAM_NAME).read(UrlSource, downloadReporter);
+            ReadImage(FileData, ReporterFuntion);
         } catch (ClosedByInterruptException ex) {
             //the tab was closed. it is not an error of the link.
             LoggingHelper.getLogger("ReadOnlyBuffImage").log(Level.INFO, downloadReporter.endText, ex);
@@ -604,10 +619,10 @@ public final class WrappedImage {
         }
     }
 
-    private void handleURLtextSource(ImageReporter ReporterObject) throws IOException {
-        Objects.requireNonNull(LinkData, "the image is not yet loaded");
-        try (var bis = new BufferedInputStream(new ByteArrayInputStream(LinkData))) {
-            ReadImageText(bis, LinkData.length, ReporterObject);
+    private void handleMemorytextSource(ImageReporter ReporterObject) throws IOException {
+        Objects.requireNonNull(FileData, "the image is not yet loaded");
+        try (var bis = new BufferedInputStream(new ByteArrayInputStream(FileData))) {
+            ReadImageText(bis, FileData.length, ReporterObject);
         }
     }
 
@@ -830,6 +845,14 @@ public final class WrappedImage {
      */
     public URL getURLSource() {
         return UrlSource;
+    }
+
+    /**
+     * @return false if there are only pixels. then there is no metadata, and no
+     * text to search.
+     */
+    boolean hasFile() {
+        return Objects.nonNull(PathSource) || Objects.nonNull(UrlSource) || Objects.nonNull(FileData);
     }
 
     void feedBufferWithImageChannel(int type, DataBufferByte Destinationdatabuffer, int Channel) {

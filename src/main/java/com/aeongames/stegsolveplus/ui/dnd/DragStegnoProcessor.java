@@ -12,9 +12,11 @@ import com.aeongames.edi.utils.datatransfer.FlavorProcessor;
 import com.aeongames.edi.utils.file.PropertiesHelper;
 import com.aeongames.edi.utils.error.LoggingHelper;
 import com.aeongames.edi.utils.threading.StopSignalProvider;
+import java.awt.Image;
 import java.awt.datatransfer.DataFlavor;
 import java.awt.datatransfer.Transferable;
 import java.awt.datatransfer.UnsupportedFlavorException;
+import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
 import java.net.MalformedURLException;
@@ -29,13 +31,15 @@ import java.util.List;
 import java.util.Objects;
 import java.util.logging.Level;
 import java.util.regex.Pattern;
+import javax.swing.ImageIcon;
 
 /**
  * a FlavorProcessor that is designed to process Events that might relate to a
  * Image, this Processor Handles several flavors. we might want to change that one
  * per processor 
  * and handle. them as required. for this class currently it handles
- * Files, URL and Text other events might require further code to be added.
+ * Files, URL, Text and Images. it is used for Drag and Drop, and also to read
+ * the clipboard once.
  *
  * important. unlike the Clipboard Listener. DnD events are Event based. and
  * most be handled on the EDT. if we try to handle the data on another Thread
@@ -43,8 +47,7 @@ import java.util.regex.Pattern;
  * the same app that might be acceptable but in a IPC scenario it causes the
  * data to be loss or any stream to become invalid. thus we MUST handle the
  * event on the EDT. to that end we will handle the events by reading them as
- * references to a file or URL. (and TODO: handle as Image Binary Stream that we
- * can load into memory) we then notify a listener. and the listener should
+ * references to a file or URL, or by copying the image into memory. we then notify a listener. and the listener should
  * spawn a Thread to handle the File, url, or reference as it deems required.
  *
  * @author Eduardo Vindas
@@ -63,9 +66,9 @@ public class DragStegnoProcessor implements FlavorProcessor {
         DataFlavor.javaFileListFlavor,
         new DataFlavor("application/x-java-url;class=java.net.URL", "URL Flavor"),
         new DataFlavor("text/uri-list;class=java.lang.String", "URI Flavor"),
-        DataFlavor.stringFlavor // this might be slow for Long chunks of text that might represent files.
+        DataFlavor.stringFlavor, // this might be slow for Long chunks of text that might represent files.
+        DataFlavor.imageFlavor //the last one. a file or a link has more data than the pixels.
     //DataFlavor.getTextPlainUnicodeFlavor(), //TODO: Support better this flavor. 
-    // DataFlavor.imageFlavor   //TODO:  Support this Flavor! 
     };
 
     private final ImageInputListener ImageListener;
@@ -261,19 +264,14 @@ public class DragStegnoProcessor implements FlavorProcessor {
         return linkreturn;
     }
 
-    private URI preProcessURI(DataFlavor flavor, Transferable DropTransfeable) {
-        var ob = getTransferibleData(flavor, DropTransfeable);
-        URI linkreturn = null;
-        switch (ob) {
-            case URI linkURI -> {
-                linkreturn = linkURI;
-            }
-            default -> {
-                String tmp = Objects.isNull(ob) ? "Null Value" : ob.getClass().getName();
-                LoggingHelper.getLogger(LOGGERNAME).log(Level.WARNING, "The Transferible Object is NOT URL! reports as: {0}", tmp);
-            }
+    /**
+     * @return the links of the list. the lines that start with # are comments.
+     */
+    private List<URI> preProcessURI(DataFlavor flavor, Transferable DropTransfeable) {
+        if (!(getTransferibleData(flavor, DropTransfeable) instanceof String list)) {
+            return List.of();
         }
-        return linkreturn;
+        return list.lines().filter(line -> !line.startsWith("#")).map(TextResolver::toLink).filter(Objects::nonNull).toList();
     }
     //</editor-fold>
 
@@ -306,9 +304,14 @@ public class DragStegnoProcessor implements FlavorProcessor {
         }
         if (transferData.isDataFlavorSupported(Myflavors[2])) {
             flavor = Myflavors[2];
-            URI FileLink;
-            if ((FileLink = preProcessURI(flavor, transferData)) != null) {
-                publishLink(FileLink);
+            var links = preProcessURI(flavor, transferData);
+            var files = links.stream().map(TextResolver::toFile).filter(Objects::nonNull).toList();
+            if (!files.isEmpty()) {
+                publishFiles(files);
+                return true;
+            }
+            if (!links.isEmpty()) {
+                publishURI(links.getFirst());
                 return true;
             }
         }
@@ -323,7 +326,15 @@ public class DragStegnoProcessor implements FlavorProcessor {
                     publishURL(url);
                     return true;
                 }
+                case byte[] file -> {
+                    ImageListener.HandleImageFile(file);
+                    return true;
+                }
                 case String data -> {
+                    //some programs copy an image and also a text about it
+                    if (publishPixels(transferData)) {
+                        return true;
+                    }
                     //TODO: Remove or handle it better this is REALLY bad and slow. 
                     //we might desire to handle the drag of text as a stream
                     String DropData = data;
@@ -342,11 +353,13 @@ public class DragStegnoProcessor implements FlavorProcessor {
                         return true;
                     }
                 }
-                default -> {
+                case null, default -> {
                 }
             }
         }
-        //TODO ADD other Flavors
+        if (publishPixels(transferData)) {
+            return true;
+        }
         LoggingHelper.getLogger(LOGGERNAME).log(Level.INFO, "Detected Something that cannot be handled:");
         return false;
     }
@@ -365,6 +378,10 @@ public class DragStegnoProcessor implements FlavorProcessor {
             return null;
         }
         if (ob instanceof String Data) {
+            var image = Base64Image.decode(Data);
+            if (image != null) {
+                return image;
+            }
             Data = Data.strip();
             //a String Could be a path to a file or a URL. 
             //if neither. COULD be a string representation of the file. content 
@@ -390,6 +407,33 @@ public class DragStegnoProcessor implements FlavorProcessor {
             return Data;
         }
         return null;
+    }
+
+    /**
+     * the image is copied now, because the other program can remove it later.
+     *
+     * @return true if there was an image.
+     */
+    private boolean publishPixels(Transferable transferData) {
+        if (!transferData.isDataFlavorSupported(DataFlavor.imageFlavor)
+                || !(getTransferibleData(DataFlavor.imageFlavor, transferData) instanceof Image image)) {
+            return false;
+        }
+        if (image instanceof BufferedImage pixels) {
+            ImageListener.HandlePixels(pixels);
+            return true;
+        }
+        //this waits until all the pixels are here
+        var loaded = new ImageIcon(image);
+        if (loaded.getIconWidth() <= 0 || loaded.getIconHeight() <= 0) {
+            return false;
+        }
+        var pixels = new BufferedImage(loaded.getIconWidth(), loaded.getIconHeight(), BufferedImage.TYPE_INT_ARGB);
+        var graphics = pixels.createGraphics();
+        graphics.drawImage(loaded.getImage(), 0, 0, null);
+        graphics.dispose();
+        ImageListener.HandlePixels(pixels);
+        return true;
     }
 
     private void publishFiles(final List<Path> fileList) {

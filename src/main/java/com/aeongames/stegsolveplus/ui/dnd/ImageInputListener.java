@@ -1,5 +1,5 @@
 /* 
- *  Copyright © 2025 Eduardo Vindas Cordoba.
+ *  Copyright © 2025,2026 Eduardo Vindas Cordoba.
  *  
  *  This Source Code Form is subject to the terms of the Mozilla Public
  *  License, v. 2.0. If a copy of the MPL was not distributed with this
@@ -8,6 +8,7 @@
  */
 package com.aeongames.stegsolveplus.ui.dnd;
 
+import java.awt.image.BufferedImage;
 import java.net.URI;
 import java.net.URL;
 import java.nio.file.Path;
@@ -47,5 +48,19 @@ public interface ImageInputListener extends EventListener{
      * @param data the text data. 
      */
     public void HandleTextData(String data);
+
+    /**
+     * called when the image is a complete file that is only in memory.
+     *
+     * @param data the bytes of the file. its format is not checked yet.
+     */
+    public void HandleImageFile(byte[] data);
+
+    /**
+     * called when there are only pixels, without a file or a link.
+     *
+     * @param pixels the image.
+     */
+    public void HandlePixels(BufferedImage pixels);
     
 }
