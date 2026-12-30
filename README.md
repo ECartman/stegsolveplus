@@ -58,6 +58,20 @@ java -jar StegsolvePlus-0.7.5-jar-with-dependencies.jar
 
 The program creates a `Logs` folder where you run it.
 
+## Libraries
+
+The program uses these libraries:
+
+| Library | What it does here | License |
+|---|---|---|
+| [AeonEdUtils](https://github.com/ECartman/AeonEdUtils) 1.9 | Downloads, drag and drop, and logs | MPL 2.0 |
+| [AeonPojoBindingLib](https://github.com/ECartman/AeonPojoBindingLib) 2.0 | Connects the data with the window | MPL 2.0 |
+| [Metadata Extractor](https://github.com/drewnoakes/metadata-extractor) 2.19.0, by Drew Noakes | Reads the metadata of the images | Apache 2.0 |
+| [Radiance](https://github.com/kirill-grouchnikov/radiance) 8.0.0, by Kirill Grouchnikov | The look of the window | BSD 3-Clause |
+| [Apache Commons Text](https://commons.apache.org/proper/commons-text/) 1.13.1 | Works with text | Apache 2.0 |
+
+These libraries bring three more: [Apache Commons Lang](https://commons.apache.org/proper/commons-lang/) 3.17.0 (Apache 2.0), [Ephemeral](https://github.com/kirill-grouchnikov/ephemeral) 1.0.0 (Apache 2.0) and [Adobe XMP Core](https://central.sonatype.com/artifact/com.adobe.xmp/xmpcore/6.1.11) 6.1.11 (BSD 3-Clause). The tests use [JUnit 5](https://junit.org/junit5/) (EPL 2.0), which is not part of the program.
+
 ## Where the idea comes from
 
 The idea was inspired by **Stegsolve**, the tool by Caesum. I studied what that tool does, but this project does not copy any of its code: everything stegsolveplus does is my own implementation.
@@ -66,7 +80,7 @@ The idea was inspired by **Stegsolve**, the tool by Caesum. I studied what that 
 
 Copyright © 2008-2026 Eduardo Vindas Cordoba.
 
-This program is under the [Mozilla Public License 2.0](LICENSE). In short: you can use it in any program, also in closed and commercial ones. If you distribute changed versions of these files, you must share the source code of those files under the same license. The libraries it uses, and some of its icons, have their own licenses.
+This program is under the [Mozilla Public License 2.0](LICENSE). In short: you can use it in any program, also in closed and commercial ones. If you distribute changed versions of these files, you must share the source code of those files under the same license. The [libraries](#libraries) it uses, and some of its icons, have their own licenses.
 
 Copies published before this license change are under the GPL-2.0.
 
