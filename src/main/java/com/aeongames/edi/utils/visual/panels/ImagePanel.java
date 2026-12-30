@@ -11,6 +11,8 @@ import com.aeongames.edi.utils.visual.ImageScaleComponents;
 import com.aeongames.edi.utils.visual.ImageUtils;
 import java.awt.*;
 import java.awt.image.BufferedImage;
+import java.awt.image.DataBuffer;
+import java.awt.image.IndexColorModel;
 import java.io.IOException;
 import java.lang.ref.WeakReference;
 import java.util.Objects;
@@ -80,7 +82,7 @@ public class ImagePanel extends javax.swing.JPanel {
      */
     public ImagePanel(Image todisplay) {
         if (todisplay != null) {
-            RenderImage = todisplay;
+            RenderImage = forDrawing(todisplay);
         } else {
             readDefault();
         }
@@ -97,7 +99,7 @@ public class ImagePanel extends javax.swing.JPanel {
      */
     public ImagePanel(Image todisplay, float alpha) {
         if (todisplay != null) {
-            RenderImage = todisplay;
+            RenderImage = forDrawing(todisplay);
         } else {
             readDefault();
         }
@@ -106,6 +108,30 @@ public class ImagePanel extends javax.swing.JPanel {
             config();
         }
         set();
+    }
+
+    /**
+     * Java draws the images with less than 8 bits for each pixel very slowly.
+     * so the panel draws a copy with 8 bits, and the provided image does not
+     * change.
+     *
+     * @return the copy, or the same image if it is fast to draw.
+     */
+    static Image forDrawing(Image source) {
+        if (!(source instanceof BufferedImage image) || image.getType() != BufferedImage.TYPE_BYTE_BINARY) {
+            return source;
+        }
+        var model = (IndexColorModel) image.getColorModel();
+        var colors = new int[model.getMapSize()];
+        model.getRGBs(colors);
+        var copyModel = new IndexColorModel(8, colors.length, colors, 0, model.hasAlpha(), -1, DataBuffer.TYPE_BYTE);
+        var copy = new BufferedImage(image.getWidth(), image.getHeight(), BufferedImage.TYPE_BYTE_INDEXED, copyModel);
+        int[] row = null;
+        for (int y = 0; y < image.getHeight(); y++) {
+            row = image.getRaster().getPixels(0, y, image.getWidth(), 1, row);
+            copy.getRaster().setPixels(0, y, image.getWidth(), 1, row);
+        }
+        return copy;
     }
 
     /**
@@ -206,7 +232,7 @@ public class ImagePanel extends javax.swing.JPanel {
                 if (Objects.nonNull(RenderImage) && DefaultImageLoaded.get() != RenderImage) {
                     RenderImage.flush();
                 }
-                RenderImage = todisplay;
+                RenderImage = forDrawing(todisplay);
                 if (Objects.nonNull(OriginalImage) && DefaultImageLoaded.get() != OriginalImage) {
                     OriginalImage.flush();
                 }

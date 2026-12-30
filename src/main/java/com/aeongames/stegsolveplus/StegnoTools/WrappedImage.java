@@ -846,22 +846,32 @@ public final class WrappedImage {
         }
     }
 
-    void feedBufferWithColorForIndex(DataBuffer Destinationdatabuffer, int Channel, int Index, int type, Color Fill) {
-        for (int i = 0; i < getTotalPixels(); i++) {//Should we do the loop once we know the type of buffer and avoid 1 computation?
-            int readvalue = 0b0;
-            switch (ImageDataReference) {
+    /**
+     * copies one bit of a channel to an image that has 1 bit for each pixel.
+     *
+     * @param destination the data of the new image. all its bits must be 0.
+     * @param Channel the channel to read.
+     * @param Index the bit to copy, 0 is the lowest one.
+     */
+    void feedBufferWithBitForIndex(DataBufferByte destination, int Channel, int Index) {
+        final int width = originalImage.getWidth();
+        //each byte has 8 pixels, and each row starts in a new byte.
+        final int rowBytes = (width + 7) / 8;
+        final var bits = destination.getData();
+        for (int i = 0; i < getTotalPixels(); i++) {
+            final int x = i % width;
+            final int y = i / width;
+            int value = switch (ImageDataReference) {
                 case byte[] bytesData ->
-                    readvalue = ImageColorUtilities.convertToUnsigned(ImageColorUtilities.getColorPixelByte(getType(), hasAlpha(), bytesData, Channel, i));
+                    ImageColorUtilities.convertToUnsigned(ImageColorUtilities.getColorPixelByte(getType(), hasAlpha(), bytesData, Channel, i));
                 case int[] IntegerData ->
-                    readvalue = ImageColorUtilities.getColorPixelInt(getType(), hasAlpha(), IntegerData, Channel, i);
-                case null, default -> {
-                    var pos = ImageColorUtilities.getPointForIndex(originalImage.getWidth(), i);
-                    readvalue = getColorDefaultMethod(Channel, pos.x, pos.y);
-                }
+                    ImageColorUtilities.getColorPixelInt(getType(), hasAlpha(), IntegerData, Channel, i);
+                case null, default ->
+                    getColorDefaultMethod(Channel, x, y);
+            };
+            if (((value >>> Index) & 0b1) != 0) {
+                bits[y * rowBytes + x / 8] |= (byte) (0x80 >>> (x % 8));
             }
-            //To consider. maybe dont set any color if not found. allow whatever is default on the provided image. 
-            var CalculatedPixel = ((readvalue >>> Index) & 0b1) == 0b0 ? ImageColorUtilities.RGBMASK : Fill.getRGB();
-            Destinationdatabuffer.setElem(i, CalculatedPixel);
         }
     }
 

@@ -14,7 +14,9 @@ import java.util.Objects;
 import java.io.IOException;
 import java.util.function.Function;
 import java.awt.image.BufferedImage;
+import java.awt.image.DataBuffer;
 import java.awt.image.DataBufferInt;
+import java.awt.image.IndexColorModel;
 import java.awt.image.DataBufferByte;
 import java.util.function.BiConsumer;
 import com.aeongames.edi.utils.visual.ImageUtils;
@@ -333,18 +335,26 @@ public class CanvasContainer {
         return null;
     }
 
-    //TODO:: this implementation is now corrected but now it might consume too much memory
-    //Fix the data consumption.
+    /**
+     * creates an image for one bit of a channel. it has only two colors, so it
+     * is stored with 1 bit for each pixel.
+     *
+     * @param Index the bit, 0 is the lowest one.
+     * @param Channel the channel to read.
+     * @param FillColor the color for the pixels where the bit is set.
+     * @return an image with the FillColor where the bit is set, and white where
+     * it is not.
+     */
     BufferedImage getColorForIndex(int Index, int Channel, Color FillColor) {
         checkValidChannel(Index, Channel);
         var image = getBaseImage(Channel);
         if (Objects.nonNull(image)) {
             return image;
         }
-        image = ImageUtils.createBINoAlphaemptyCopy(originalImageHolder.getDimensions());
-        //here if needs be we could fill the new image with white pixels. or something... 
-        var Destinationdatabuffer = image.getRaster().getDataBuffer();//rgb is int. thus. 
-        originalImageHolder.feedBufferWithColorForIndex(Destinationdatabuffer, Channel, Index, image.getType(), FillColor);
+        var size = originalImageHolder.getDimensions();
+        var colors = new IndexColorModel(1, 2, new int[]{ImageColorUtilities.RGBMASK, FillColor.getRGB()}, 0, false, -1, DataBuffer.TYPE_BYTE);
+        image = new BufferedImage(size.width, size.height, BufferedImage.TYPE_BYTE_BINARY, colors);
+        originalImageHolder.feedBufferWithBitForIndex((DataBufferByte) image.getRaster().getDataBuffer(), Channel, Index);
         return image;
     }
 
