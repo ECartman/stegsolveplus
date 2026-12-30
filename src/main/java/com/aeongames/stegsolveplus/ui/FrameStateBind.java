@@ -45,13 +45,6 @@ public class FrameStateBind {
             throw new IllegalThreadStateException("this function needs to be called from EDT");
         }
     }
-    public boolean getFrameEnabled() {
-        var value = FrameEnabled.getValue();
-        if (Objects.isNull(value)) {
-            return false;
-        }
-        return value;
-    }
     public void updateFrameEnabled() {
         var isbusy = false;
         for (var index = 0; index < mainFrameTabPane.getTabCount(); index++) {

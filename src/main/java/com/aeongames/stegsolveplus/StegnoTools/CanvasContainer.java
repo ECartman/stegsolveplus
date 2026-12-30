@@ -9,7 +9,6 @@
 package com.aeongames.stegsolveplus.StegnoTools;
 
 import java.awt.Color;
-import java.awt.Point;
 import java.util.Arrays;
 import java.util.Objects;
 import java.io.IOException;
@@ -148,93 +147,6 @@ public class CanvasContainer {
         }
     }
 
-    // <editor-fold defaultstate="collapsed" desc="static info Function"> 
-    /**
-     * this functions returns the ordered indexes for the ARGB channels from
-     * ARGB to The Destination order. depending on the type of image. example:
-     * <pre>
-     * {@link BufferedImage#TYPE_INT_RGB} just returns an array with the order
-     * {@code
-     *
-     * ALPHA ->0  (no change)
-     * RED   ->1  (no change)
-     * GREEN ->2  (no change)
-     * BLUE  ->3  (no change)
-     * }
-     * in contrast, {@link BufferedImage#TYPE_4BYTE_ABGR} returns an array
-     * with the order:
-     * {@code
-     *
-     * ALPHA ->0  (no change)
-     * BLUE  ->1  (index for RED returns BLUE)
-     * GREEN ->2  (no change)
-     * RED   ->3  (index for BLUE returns RED)
-     * }
-     * </pre> NOT supported:
-     * <pre>
-     * {@link BufferedImage#TYPE_BYTE_GRAY}
-     * {@link BufferedImage#TYPE_BYTE_BINARY}
-     * {@link BufferedImage#TYPE_BYTE_INDEXED}
-     * {@link BufferedImage#TYPE_USHORT_GRAY}
-     * {@link BufferedImage#TYPE_USHORT_565_RGB}
-     * {@link BufferedImage#TYPE_USHORT_555_RGB}
-     * {@link BufferedImage#TYPE_CUSTOM}
-     * </pre>
-     *
-     * @param type the Type of image being used.
-     * @return {@code type} is not supported we return {@code null} otherwise a
-     * array with the type translation for the channel in ARGB to the desired
-     * one.
-     *
-     * @see BufferedImage#TYPE_INT_RGB
-     * @see BufferedImage#TYPE_INT_ARGB
-     * @see BufferedImage#TYPE_INT_ARGB_PRE
-     * @see BufferedImage#TYPE_INT_BGR
-     * @see BufferedImage#TYPE_3BYTE_BGR
-     * @see BufferedImage#TYPE_4BYTE_ABGR
-     * @see BufferedImage#TYPE_4BYTE_ABGR_PRE
-     */
-    private static int[] getColorOrder(int type) {
-        int[] order = null;// indexes A, R, G, B
-        switch (type) {
-            case BufferedImage.TYPE_INT_RGB, BufferedImage.TYPE_INT_ARGB, BufferedImage.TYPE_INT_ARGB_PRE ->
-                order = new int[]{ImageColorUtilities.ALPHA,ImageColorUtilities.RED, ImageColorUtilities.GREEN, ImageColorUtilities.BLUE};
-            case BufferedImage.TYPE_INT_BGR, BufferedImage.TYPE_3BYTE_BGR, BufferedImage.TYPE_4BYTE_ABGR, BufferedImage.TYPE_4BYTE_ABGR_PRE ->
-                order = new int[]{ImageColorUtilities.ALPHA, ImageColorUtilities.BLUE, ImageColorUtilities.GREEN, ImageColorUtilities.RED};//basically is inverted or contrary Endianess
-        }
-        //TODO: support other types. 
-        return order;
-    }
-
-    /**
-     * Calculates the {@link Point} (the X and Y) position of the provided index
-     * given the provided Image Width. the calculation is done as follows:<br>
-     * <pre>
-     * {@code
-     *  Y_Axis = <the index> / Width
-     *   X_Axis = <the index> % Width
-     * }
-     * </pre> the {@code Y_Axis} is how many times the Width has been looped
-     * thus how many times the value of {@code index} has leaped the
-     * {@code Width}
-     * <br>
-     * the {@code X_Axis} is the reminder pass a {@code Width} and thus
-     * providing the index or Column within the current Row
-     * <br>
-     *
-     * @param Width the source Width to calculate the point on a Plane
-     * @param index the current index where the point is located at.
-     * @return
-     */
-    private static Point getPointForIndex(final int Width, final int index) {
-        return new Point(index % Width, index / Width);
-    }
-
-    private static int getRawIndexForImageIndex(int RawIndexPerImgIndex, int Index) {
-        return RawIndexPerImgIndex * Index;
-    }
-    // </editor-fold>
-
     /**
      * this function execute the provided "math" functionality into the pixel
      * data for the image. and returns a image with the resulting data from the
@@ -275,7 +187,7 @@ public class CanvasContainer {
         BufferedImage ResultImage = getSupportedEmptyCanvas(TypeRequred);
         var Destinationdatabuffer = ResultImage.getRaster().getDataBuffer();
         //todo: move the for and add this inside the byte buffer case 
-        var Translation = getColorOrder(TypeRequred);
+        var Translation = ImageColorUtilities.getColorOrder(TypeRequred);
         var hasAlpha = ResultImage.getAlphaRaster() != null;
         for (int i = 0; i < originalImageHolder.getTotalPixels(); i++) {
             var CalculatedPixel = MathFunction.apply(originalImageHolder.getRGB(i));
@@ -290,7 +202,7 @@ public class CanvasContainer {
                         }
                     } else {
                         int BytesPerPixel = hasAlpha ? 4 : 3;
-                        var ConvertedIndex = getRawIndexForImageIndex(BytesPerPixel, i);
+                        var ConvertedIndex = ImageColorUtilities.getRawIndexForImageIndex(BytesPerPixel, i);
                         final int jumpPerPixel = BytesPerPixel - 1;
                         byteData[ConvertedIndex] = CalculatedPixel[Translation[ImageColorUtilities.ALPHA]].byteValue();
                         byteData[ConvertedIndex + jumpPerPixel - 2] = CalculatedPixel[Translation[ImageColorUtilities.RED]].byteValue();
@@ -320,7 +232,7 @@ public class CanvasContainer {
                     IntegerData.setElem(i, resultvalue);
                 }
                 default -> {
-                    var point = getPointForIndex(ResultImage.getWidth(), i);
+                    var point = ImageColorUtilities.getPointForIndex(ResultImage.getWidth(), i);
                     //slow but on this function should not happend. we will add this code mostly for example on how to do if this where the case.
                     if (CalculatedPixel.length == 1) {
                         ResultImage.setRGB(point.x, point.y,
@@ -349,58 +261,6 @@ public class CanvasContainer {
         for (int i = 0; i < originalImageHolder.getTotalPixels(); i++) {
             MathConsumer.accept(originalImageHolder.getRGB(i), i);
         }
-    }
-
-    /**
-     * this function execute the provided "math" functionality into the pixel
-     * data for the image.and returns a image with the resulting data from the
-     * function.for each pixel.
-     *
-     * @param requiredtype the type of image is desired as results. thus
-     * function supports: <pre>
-     * {@link BufferedImage#TYPE_INT_RGB}
-     * {@link BufferedImage#TYPE_INT_ARGB}
-     * {@link BufferedImage#TYPE_INT_ARGB_PRE}
-     * {@link BufferedImage#TYPE_INT_BGR}
-     * </pre>
-     *
-     * @param MathFunction a {@link Function} that accepts and returns an array
-     * of shorts values. the input array is an array of {@link Short} type
-     * values of size {@code 4} in the order this class works with. see: null
-     * null null null null null null null null null null null null null null
-     * null null null null null null null null null null null null null null
-     * null null     {@link CanvasContainer#ALPHA},
-     * {@link CanvasContainer#RED},
-     * {@link CanvasContainer#GREEN},
-     * {@link CanvasContainer#BLUE}. the resulting array is also Expected that
-     * return a array in the same Order (ARGB) and size. with the resulting data
-     * with a Single Exception: {@link BufferedImage#TYPE_BYTE_GRAY} that will
-     * accept an single value array.<br>
-     * <strong>NOTE:</strong>no matter the type of image provided this function
-     * expects and uses arrays with the ARGB order. no matter if the type is BGR
-     * as this function handles the translations.
-     * @return a image that contain the changes to the pixels done via the
-     * provided function.
-     */
-    public BufferedImage MathOnPixelInt(int requiredtype, Function<Integer, Integer> MathFunction) {
-        //note if provided a unsupported type we could use whatever we want... or throw a error.
-        BufferedImage ResultImage = getSupportedEmptyCanvas(requiredtype);
-        var Destinationdatabuffer = (DataBufferInt) ResultImage.getRaster().getDataBuffer();
-        for (int i = 0; i < originalImageHolder.getTotalPixels(); i++) {
-            var rgb = originalImageHolder.getRGB(i);
-            int rgbint = rgb[ImageColorUtilities.ALPHA] << 24 | rgb[ImageColorUtilities.RED] << 16 | rgb[ImageColorUtilities.GREEN] << 8
-                    | rgb[ImageColorUtilities.BLUE];
-            var CalculatedPixel = MathFunction.apply(rgbint);
-            if (requiredtype == BufferedImage.TYPE_INT_BGR) {
-                var reversed = CalculatedPixel & 0xFF00FF00;//ALPHA AND GREEN ARE ON THE SAME PLACE
-                reversed |= (CalculatedPixel >>> 16) & 0xFF;
-                reversed |= (CalculatedPixel & 0xFF) << 16;
-                CalculatedPixel = reversed;
-            }
-            Destinationdatabuffer.setElem(i, CalculatedPixel);
-        }
-        ResultImage.flush();
-        return ResultImage;
     }
 
     BufferedImage getBlueForIndex(int Index, Color FillColor) {

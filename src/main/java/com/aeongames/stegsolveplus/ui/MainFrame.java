@@ -70,10 +70,6 @@ public class MainFrame extends javax.swing.JFrame {
         return resource == null ? null : new javax.swing.ImageIcon(resource);
     }
     /**
-     * TODO: better approach using javaFX or Low level?
-     */
-    private boolean HackishOpenFile;
-    /**
      * Drag and Drop Helper to handle Drag And Drop if images and Assets from
      * the Environment.(OS)
      */
@@ -303,17 +299,11 @@ public class MainFrame extends javax.swing.JFrame {
      */
     private void MOpenFileActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_MOpenFileActionPerformed
         UIPojos.setFrameEnabled(false);
-        if (HackishOpenFile) {
-            LafFunctions.SetDefOSUI(this);
-        }
         JFileChooser fileChooser = new JFileChooser(System.getProperty("user.dir"));
         var list2 = StegnoAnalyzer.ValidImagesFiles;
         fileChooser.setFileFilter(new FileNameExtensionFilter(ValidFileTypes(list2), list2));
         fileChooser.setMultiSelectionEnabled(true);
         int rVal = fileChooser.showOpenDialog(this);
-        if (HackishOpenFile) {
-            LafFunctions.setRadianceUI(this);
-        }
         System.setProperty("user.dir", fileChooser.getCurrentDirectory().getAbsolutePath());
         if (rVal == JFileChooser.APPROVE_OPTION) {
             var selecteddata = fileChooser.getSelectedFiles();

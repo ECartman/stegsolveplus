@@ -12,8 +12,6 @@ import java.awt.Color;
 import java.awt.Point;
 import java.awt.image.BufferedImage;
 import java.awt.image.DataBufferByte;
-import java.awt.image.DataBufferInt;
-import java.util.Arrays;
 
 /**
  *
@@ -174,19 +172,6 @@ public class ImageColorUtilities {
     }
 
     /**
-     * Calculates the index for the given coordinates on a image. the returned
-     * value is the index of a particular pixel on the image graph
-     *
-     * @param Width the Width of the image.
-     * @param x the x axis to locate a particular pixel
-     * @param y the y axis to locate a particular pixel
-     * @return the index of the pixel on a linear order.
-     */
-    static int getIndexForPosition(int Width, int x, int y) {
-        return y * Width + x;
-    }
-
-    /**
      * Calculates the {@link Point} (the X and Y) position of the provided index
      * given the provided Image Width. the calculation is done as follows:<br>
      * <pre>
@@ -290,80 +275,6 @@ public class ImageColorUtilities {
             if (same) {
                 destData[srcIndex] = Fill;
             }
-        }
-    }
-
-    /**
-     * <strong>This Function Should not be called from a loop, if there are
-     * multiple threads accessing the {@link DataBufferByte} as this object is
-     * Sync and thus might run slow. performance will be impacted.
-     * </strong>
-     * this is due
-     *
-     * @param SourceType
-     * @param DestinationType
-     * @param hasAlpha
-     * @param destHasAlpha
-     * @param SrcBuffer
-     * @param Destinationdatabuffer
-     * @param Channel
-     */
-    static void cloneChannelBytes(int SourceType, int DestinationType, boolean hasAlpha, boolean destHasAlpha, byte[] SrcBuffer, DataBufferByte Destinationdatabuffer, int Channel) {
-        //source navigation.
-        int srcBytesPerPixel = hasAlpha ? 4 : 3;
-        int jumpPerPixel = srcBytesPerPixel - 1;
-        var destData = Destinationdatabuffer.getData();
-        var srcTranslatedChannel = getColorTranslation(SourceType, Channel);
-        //destination Navigation+
-        int destBytesPerPixel;
-        if (DestinationType == BufferedImage.TYPE_BYTE_GRAY) {
-            destBytesPerPixel = 1;
-        } else {
-            destBytesPerPixel = destHasAlpha ? 4 : 3;
-        }
-        var destTranslatedChannel = getColorTranslation(DestinationType, Channel);
-        if (hasAlpha && destHasAlpha && Channel == ALPHA) {
-            destTranslatedChannel++; //make alpha visible if there is alpha channel if there is none. this calc is not required.
-        }
-        for (int Sourceindex = 0, destindex = 0; Sourceindex + jumpPerPixel < SrcBuffer.length; Sourceindex += srcBytesPerPixel, destindex += destBytesPerPixel) {
-            destData[destindex + destTranslatedChannel] = SrcBuffer[Sourceindex + srcTranslatedChannel];
-        }
-    }
-
-    /**
-     * <strong>This Function Should not be called from a loop, if there are
-     * multiple threads accessing the {@link DataBufferByte} as this object is
-     * Sync and thus might run slow. performance will be impacted.
-     * </strong>
-     *
-     * @param SourceType
-     * @param DestinationType
-     * @param hasAlpha
-     * @param destHasAlpha
-     * @param IntegersData
-     * @param Destinationdatabuffer
-     * @param Channel
-     */
-    static void cloneChannelInt(int SourceType, int DestinationType, boolean hasAlpha, boolean destHasAlpha, int[] SrcData, DataBufferByte Destinationdatabuffer, int Channel) {
-        int destBytesPerPixel;
-        if (DestinationType == BufferedImage.TYPE_BYTE_GRAY) {
-            destBytesPerPixel = 1;
-        } else {
-            destBytesPerPixel = destHasAlpha ? 4 : 3;
-        }
-        var DestbyteData = Destinationdatabuffer.getData();
-        var destTranslatedChannel = getColorTranslation(DestinationType, Channel);
-
-        var srcTranslatedChannel = getColorTranslation(SourceType, Channel);
-
-        var shift = 0;
-        if (hasAlpha && !destHasAlpha && Channel == ALPHA) {
-            // leave the shift as 0 make the alpha visible on the Blue or Red channel. 
-        } else {
-            shift = 8 * (3 - srcTranslatedChannel);
-        }
-        for (int Sourceindex = 0, destindex = 0; Sourceindex < SrcData.length; Sourceindex++, destindex += destBytesPerPixel) {
-            DestbyteData[destindex + destTranslatedChannel] = (byte) ((SrcData[Sourceindex] >>> shift) & MAXUBYTE);
         }
     }
 
@@ -489,40 +400,6 @@ public class ImageColorUtilities {
     }
 
     /**
-     * Copies a Specific channel from the source Image
-     *
-     * @param Channel the color channel to clone
-     * @param srcimg the source image to copy the data from
-     * @param totalpixels the total pixels of the image
-     * @param DestType the type of resulting image
-     * @param Destdata the destination image data.
-     */
-    static void cloneChannelDefault(int Channel, BufferedImage srcimg, int totalpixels, int DestType, byte[] Destdata) {
-        for (int i = 0; i < totalpixels; i++) {
-            var pos = ImageColorUtilities.getPointForIndex(srcimg.getWidth(), i);
-            var data = srcimg.getRaster().getDataElements(pos.x, pos.y, null);
-            var baseindex = DestType != BufferedImage.TYPE_BYTE_GRAY ? ImageColorUtilities.getRawIndexForImageIndex(3, i) : i;
-            switch (Channel) {
-                case ImageColorUtilities.ALPHA -> {//check if hasAlphaChannel maybe? 
-                    Destdata[baseindex + (DestType == BufferedImage.TYPE_BYTE_GRAY ? 0 : 2)]
-                            = (byte) srcimg.getColorModel().getAlpha(data);
-                }
-                case ImageColorUtilities.RED -> {
-                    Destdata[baseindex + (DestType == BufferedImage.TYPE_BYTE_GRAY ? 0 : 2)]
-                            = (byte) srcimg.getColorModel().getRed(data);
-                }
-                case ImageColorUtilities.GREEN ->
-                    Destdata[baseindex + (DestType == BufferedImage.TYPE_BYTE_GRAY ? 0 : 1)]
-                            = (byte) srcimg.getColorModel().getGreen(data);
-                case ImageColorUtilities.BLUE -> {
-                    Destdata[baseindex]
-                            = (byte) srcimg.getColorModel().getBlue(data);
-                }
-            }
-        }
-    }
-
-    /**
      * Translates from one Ordering for example RGB into BGR to be used when
      * moving the pixels around on the canvas of a resulting image.
      *
@@ -568,13 +445,4 @@ public class ImageColorUtilities {
         }
     }
 
-    static BufferedImage getFullOpaqueImage(Color FillColor) {
-        var image = new BufferedImage(5, 5, BufferedImage.TYPE_BYTE_BINARY);
-        var databuff = ((DataBufferInt) image.getRaster().getDataBuffer()).getData();
-        Arrays.fill(databuff, FillColor.getRGB());
-        return image;
-    }
-    
-    
-    
 }
