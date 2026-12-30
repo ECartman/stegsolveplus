@@ -570,6 +570,8 @@ public class MainFrame extends javax.swing.JFrame {
     private void ProcessDropedText(String data) {
         if (SwingUtilities.isEventDispatchThread()) {
             //TODO PROCESS CREATE A NEW TAB
+            //for now there is nothing to open. it is not a link or a file.
+            return;
         }
         try {
             SwingUtilities.invokeAndWait(() -> this.ProcessDropedText(data));
