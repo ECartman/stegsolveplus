@@ -16,7 +16,6 @@ import java.awt.Color;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
-import java.lang.reflect.InvocationTargetException;
 import java.net.URL;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -26,6 +25,7 @@ import java.util.concurrent.CancellationException;
 import java.util.concurrent.ConcurrentLinkedDeque;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ForkJoinPool;
+import java.util.concurrent.Future;
 import java.util.concurrent.RecursiveTask;
 import java.util.function.Consumer;
 import java.util.logging.Level;
@@ -118,6 +118,26 @@ public class StegnoAnalyzer {
         LoaderWorker.execute();
     }
 
+    /**
+     * @return true if the image is loaded and it can be analyzed.
+     */
+    public boolean isImageReady() {
+        return isLoadFinished() && ImageCache != null;
+    }
+
+    /**
+     * @return true if the load ended, also if it ended with an error.
+     */
+    public boolean isLoadFinished() {
+        return LoaderWorker.isDone();
+    }
+
+    /**
+     * searches the text of the file in another thread.
+     *
+     * @param callback always called at the end, in the thread of the window.
+     * true if the search was completed, false if there was an error.
+     */
     public void RunTextAnalisys(final Consumer<Boolean> callback) {
         if (Imageholder.isImageLoaded()) {
             final var reportWrapper = new WrappedImage.ImageReporter();
@@ -127,20 +147,20 @@ public class StegnoAnalyzer {
             new Thread() {
                 @Override
                 public void run() {
+                    boolean completed = false;
                     try {
                         Imageholder.LoadImageText(reportWrapper);
-                        try {
-                            SwingUtilities.invokeAndWait(() -> {
-                                callback.accept(true);
-                            });
-                        } catch (InterruptedException | InvocationTargetException ex) {
-                            Logger.getLogger(StegnoAnalyzer.class.getName()).log(Level.SEVERE, null, ex);
-                        }
-                    } catch (IOException ex) {
-                        Logger.getLogger(StegnoAnalyzer.class.getName()).log(Level.SEVERE, null, ex);
+                        completed = true;
+                    } catch (IOException | RuntimeException | OutOfMemoryError ex) {
+                        loger.log(Level.SEVERE, "Error reading the text of the file", ex);
+                    } finally {
+                        final boolean result = completed;
+                        SwingUtilities.invokeLater(() -> callback.accept(result));
                     }
                 }
             }.start();
+        } else {
+            SwingUtilities.invokeLater(() -> callback.accept(false));
         }
     }
 
@@ -714,15 +734,16 @@ public class StegnoAnalyzer {
         return iscancel;
     }
 
+    /**
+     * @return the error of the load or of the analysis, or null if there is
+     * none.
+     */
     public Throwable exceptionNow() {
-        Throwable result = null;
-        if (LoaderWorker != null) {
-            result = LoaderWorker.exceptionNow();
+        //exceptionNow of a worker that did not fail throws another exception.
+        if (LoaderWorker.state() == Future.State.FAILED) {
+            return LoaderWorker.exceptionNow();
         }
-        if (result == null && TransformationWorker != null) {
-            result = TransformationWorker.exceptionNow();
-        }
-        return result;
+        return TransformationWorker.state() == Future.State.FAILED ? TransformationWorker.exceptionNow() : null;
     }
 
     public static List<String> getAnalysisTransformationNames() {

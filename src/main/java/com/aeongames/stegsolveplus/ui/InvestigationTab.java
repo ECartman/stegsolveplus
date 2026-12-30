@@ -115,21 +115,7 @@ public class InvestigationTab extends Tab {
                 return;
             }
             if (List == null && Analyst.isDone()) {
-                //fail. TODO: add the means to read error from the process.
-                ThumbGridPanel.setLayout(null);
-                ThumbGridPanel.removeAll();
-                var err = new ErrorGlassPane(new ErrorData("Error loading the file.", Analyst.exceptionNow().getMessage(), Analyst.exceptionNow()),
-                        (t) -> {
-                            this.Close(true);
-                        });
-                ThumbGridPanel.add(err);
-                ThumbGridPanel.setLayout(new javax.swing.BoxLayout(ThumbGridPanel, javax.swing.BoxLayout.PAGE_AXIS));
-                err.setVisible(true);
-                ThumbGridPanel.invalidate();
-                ThumbGridPanel.repaint();
-                pFooter.setFooterText(String.format("The analysis finished with errors: %s", Analyst.getSourceName()));
-                //Notify the Parent our work is done. 
-                setAvailable();
+                showError("Error in the analysis.");
                 return;
             } else if (List == null || (List.isEmpty() && !Analyst.isDone())) {
                 return;//null or empty is notified. nothing to do. 
@@ -163,6 +149,38 @@ public class InvestigationTab extends Tab {
         };
     }
 
+    /**
+     * shows the error instead of the images, and the tab is ready again.
+     */
+    private void showError(String title) {
+        var error = Analyst.exceptionNow();
+        ThumbGridPanel.setLayout(null);
+        ThumbGridPanel.removeAll();
+        var err = new ErrorGlassPane(new ErrorData(title, error.getMessage(), error),
+                (t) -> {
+                    this.Close(true);
+                });
+        ThumbGridPanel.add(err);
+        ThumbGridPanel.setLayout(new javax.swing.BoxLayout(ThumbGridPanel, javax.swing.BoxLayout.PAGE_AXIS));
+        err.setVisible(true);
+        ThumbGridPanel.invalidate();
+        ThumbGridPanel.repaint();
+        pFooter.setFooterText(String.format("The analysis finished with errors: %s", Analyst.getSourceName()));
+        //Notify the Parent our work is done. 
+        setAvailable();
+    }
+
+    /**
+     * @return true if there is an image to analyze. if not, the footer says why.
+     */
+    private boolean isImageReady() {
+        if (Analyst.isImageReady()) {
+            return true;
+        }
+        pFooter.setFooterText(Analyst.isLoadFinished() ? "There is no image to analyze." : "The image is not loaded yet. Please wait and try again.");
+        return false;
+    }
+
     private Consumer<BufferedImage> getImageLoadCallback() {
         return (image) -> {
             if (Analyst.isCancelled()) {
@@ -172,21 +190,7 @@ public class InvestigationTab extends Tab {
             if (image == null) {
                 AnalysisTabs.setEnabledAt(1, true);
                 AnalysisTabs.setSelectedIndex(1);
-                //fail. TODO: add the means to read error from the process.
-                ThumbGridPanel.setLayout(null);
-                ThumbGridPanel.removeAll();
-                var err = new ErrorGlassPane(new ErrorData("Error loading the file.", Analyst.exceptionNow().getMessage(), Analyst.exceptionNow()),
-                        (t) -> {
-                            this.Close(true);
-                        });
-                ThumbGridPanel.add(err);
-                ThumbGridPanel.setLayout(new javax.swing.BoxLayout(ThumbGridPanel, javax.swing.BoxLayout.PAGE_AXIS));
-                err.setVisible(true);
-                ThumbGridPanel.invalidate();
-                ThumbGridPanel.repaint();
-                pFooter.setFooterText(String.format("The analysis finished with errors: %s", Analyst.getSourceName()));
-                //Notify the Parent our work is done. 
-                setAvailable();
+                showError("Error loading the file.");
                 return;
             }
             Originalimg.SetImage(image, true);
@@ -237,7 +241,7 @@ public class InvestigationTab extends Tab {
     }
 
     public void startAnalysis() {
-        if (!Analyst.isDone()) {
+        if (!Analyst.isDone() && isImageReady()) {
             pFooter.setFooterText(String.format("Analyzing: %s", Analyst.getSourceName()));
             setBusy();
             Analyst.RunTransformations(getCallback());
@@ -246,7 +250,7 @@ public class InvestigationTab extends Tab {
     }
     
     public void TextAnalize() {
-       if (txtFileText01.getText().strip().isBlank()) {
+       if (txtFileText01.getText().strip().isBlank() && isImageReady()) {
             pFooter.setFooterText(String.format("Analyzing the text of: %s", Analyst.getSourceName()));
             setBusy();
             Analyst.RunTextAnalisys((t) -> {

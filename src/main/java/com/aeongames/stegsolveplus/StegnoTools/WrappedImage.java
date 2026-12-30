@@ -18,6 +18,7 @@ import java.awt.Dimension;
 import java.nio.file.Path;
 import java.io.IOException;
 import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
 import javax.imageio.ImageIO;
 import javax.imageio.ImageReader;
 import javax.imageio.event.IIOReadUpdateListener;
@@ -487,11 +488,17 @@ public final class WrappedImage {
     }
 
     // <editor-fold defaultstate="collapsed" desc="Source Handlers"> 
+    private static IOException missingFile(NoSuchFileException ex) {
+        return new IOException(String.format("The file does not exist: %s", ex.getFile()), ex);
+    }
+
     private void handleFileSource(Consumer<String> ReporterFuntion) throws IOException {
         try {
             var data = Files.readAllBytes(PathSource);
             ReporterFuntion.accept(String.format("The size of the file is %d bytes", data.length));
             ReadImage(data, ReporterFuntion);
+        } catch (NoSuchFileException ex) {
+            throw missingFile(ex);
         } catch (IOException ex) {
             ReporterFuntion.accept("Failed to read the file.");
             LoggingHelper.getLogger("ReadOnlyBuffImage").log(Level.SEVERE, "IO Exception loading the Image", ex);
@@ -559,6 +566,9 @@ public final class WrappedImage {
          */
         try (var bis = new BufferedInputStream(Files.newInputStream(PathSource, StandardOpenOption.READ), filesize)) {
             ReadImageText(bis, filesize, ReporterObject);
+        } catch (NoSuchFileException ex) {
+            ReporterObject.StatusText.setValue("The file does not exist.");
+            throw missingFile(ex);
         } catch (IOException ex) {
             ReporterObject.StatusText.setValue("Failed to read the file.");
             LoggingHelper.getLogger("ReadOnlyBuffImage").log(Level.SEVERE, "IO Exception loading the Image", ex);
