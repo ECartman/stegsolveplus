@@ -42,6 +42,7 @@ import com.aeongames.edi.utils.pojo.PropertyPojo;
 import com.drew.imaging.ImageProcessingException;
 import com.aeongames.edi.utils.error.LoggingHelper;
 import com.aeongames.edi.utils.web.LinkReader;
+import com.aeongames.edi.utils.web.DownloadResult;
 import com.aeongames.edi.utils.web.ProgressListener;
 import com.aeongames.edi.utils.text.StringExtractor;
 import java.nio.charset.StandardCharsets;
@@ -528,6 +529,11 @@ public final class WrappedImage {
                     ReporterFuntion.accept(text);
                     ProgressFuntion.accept(percent);
                 }
+            }
+
+            @Override
+            public void finished(DownloadResult result) {
+                //the load gets the data or the error, and it tells the window
             }
         };
     }
