@@ -19,7 +19,10 @@ import java.net.InetAddress;
 import java.net.ServerSocket;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Arrays;
+import java.util.Random;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -32,7 +35,9 @@ import javax.swing.text.JTextComponent;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -49,7 +54,9 @@ class LinkTest {
     @BeforeEach
     void startServer() throws Exception {
         var image = new ByteArrayOutputStream();
-        assertTrue(ImageIO.write(new BufferedImage(64, 64, BufferedImage.TYPE_3BYTE_BGR), "jpg", image));
+        var pixels = new BufferedImage(64, 64, BufferedImage.TYPE_3BYTE_BGR);
+        pixels.setRGB(0, 0, 64, 64, new Random(1).ints(64 * 64).toArray(), 0, 64);
+        assertTrue(ImageIO.write(pixels, "jpg", image));
         image.write("hidden message".getBytes(StandardCharsets.US_ASCII));
         file = image.toByteArray();
         server = new ServerSocket(0, 50, InetAddress.getLoopbackAddress());
@@ -67,7 +74,7 @@ class LinkTest {
                     var out = client.getOutputStream();
                     out.write(("HTTP/1.1 " + head + "Connection: close\r\n\r\n").getBytes(StandardCharsets.ISO_8859_1));
                     if (!path.startsWith("/missing")) {
-                        out.write(file, 0, path.startsWith("/cut") ? file.length - 20 : file.length);
+                        out.write(file, 0, path.contains("cut") ? file.length / 2 : file.length);
                     }
                     out.flush();
                 } catch (IOException ex) {
@@ -165,6 +172,27 @@ class LinkTest {
         var tab = open(path);
         assertNull(load(tab));
         assertInstanceOf(IOException.class, ((StegnoAnalyzer) field(tab, "Analyst")).exceptionNow());
+    }
+
+    @ParameterizedTest
+    @CsvSource({"/nosize.jpg, false", "/nosize-cut.jpg, true"})
+    void anImageThatIsNotCompleteHasAWarning(String path, boolean warning) throws Exception {
+        var tab = open(path);
+        assertNotNull(load(tab));
+        var text = ((Footer) field(tab, "pFooter")).getStatusBarPojo().getValue();
+        assertEquals(warning, text.startsWith("Warning: the image is damaged or not complete"), text);
+    }
+
+    @Test
+    void aFileThatIsNotCompleteHasAWarning(@TempDir Path folder) throws Exception {
+        for (int size : new int[]{file.length, file.length / 2}) {
+            var path = Files.write(folder.resolve(size + ".jpg"), Arrays.copyOf(file, size));
+            var tab = new InvestigationTab[1];
+            SwingUtilities.invokeAndWait(() -> tab[0] = new InvestigationTab(path));
+            assertNotNull(load(tab[0]));
+            var text = ((Footer) field(tab[0], "pFooter")).getStatusBarPojo().getValue();
+            assertEquals(size < file.length, text.startsWith("Warning"), text);
+        }
     }
 
     @Test

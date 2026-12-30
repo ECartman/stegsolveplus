@@ -88,6 +88,10 @@ public final class WrappedImage {
      * and the link is only downloaded once. null if the source is a file.
      */
     private byte[] LinkData = null;
+    /**
+     * the first warning of Java about the data of the image, or null.
+     */
+    private String ImageProblem;
 
     /**
      * the File Path of the image to source
@@ -247,7 +251,8 @@ public final class WrappedImage {
         }
         ReporterFuntion.accept("setting Color Buffers");
         setupDataBuffer();
-        ReporterFuntion.accept("Finishing Processing the Image.");
+        ReporterFuntion.accept(Objects.isNull(ImageProblem) ? "Finishing Processing the Image."
+                : String.format("Warning: the image is damaged or not complete (%s)", ImageProblem));
     }
 
     public void LoadImageText(ImageReporter ReporterObject) throws IOException {
@@ -275,7 +280,33 @@ public final class WrappedImage {
             LoggingHelper.getLogger("ReadOnlyBuffImage").log(Level.SEVERE, "Unable to read Image Metadata", MetaErr);
         }
         ReporterFuntion.accept("Reading the Image Raster and Image pixel data");
-        originalImage = ImageIO.read(new ByteArrayInputStream(data));
+        originalImage = readPixels(data);
+    }
+
+    /**
+     * the same as {@link ImageIO#read(java.io.InputStream)}, but it keeps the
+     * first warning. Java opens a JPG that is not complete, and only sends a
+     * warning.
+     */
+    private BufferedImage readPixels(byte[] data) throws IOException {
+        try (var stream = ImageIO.createImageInputStream(new ByteArrayInputStream(data))) {
+            var readers = ImageIO.getImageReaders(stream);
+            if (!readers.hasNext()) {
+                return null;
+            }
+            var reader = readers.next();
+            try {
+                reader.addIIOReadWarningListener((source, warning) -> {
+                    if (Objects.isNull(ImageProblem)) {
+                        ImageProblem = warning;
+                    }
+                });
+                reader.setInput(stream, true, true);
+                return reader.read(0, reader.getDefaultReadParam());
+            } finally {
+                reader.dispose();
+            }
+        }
     }
 
     private final int MIN_STRING = 3;
