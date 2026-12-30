@@ -65,7 +65,7 @@ public class StegnoAnalyzer {
         BluePixels("Blue Pixels"),
         GreenPixels("Green Pixels"),
         RedPixels("Red Pixels"),
-        AlphaPixels("Alpha Pixels"),
+        AlphaPixels("Alpha Pixels (blue = solid)"),
         FirstForthImage("Image of the bit 1 and 2"),
         SecondForthImage("Image of the bit 3 and 4"),
         ThirdForthImage("Image of the bit 5 and 6"),
