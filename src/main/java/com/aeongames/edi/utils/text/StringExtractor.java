@@ -9,14 +9,12 @@
 package com.aeongames.edi.utils.text;
 
 import java.io.BufferedInputStream;
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.CharBuffer;
-import java.nio.charset.CharacterCodingException;
 import java.nio.charset.Charset;
 import java.nio.charset.CharsetDecoder;
-import java.nio.charset.CharsetEncoder;
+import java.nio.charset.CoderResult;
 import java.nio.charset.CodingErrorAction;
 import java.nio.charset.StandardCharsets;
 import java.util.Objects;
@@ -87,6 +85,10 @@ public class StringExtractor {
      * takes the place of the bytes that are not valid for the character set.
      */
     private static final String INVALID_DATA = "\uFFFD";
+    /**
+     * the amount of bytes to read each time.
+     */
+    private static final int BLOCK_SIZE = 4096;
 
     /**
      * creates a new instance of StringExtractor that will use the defined
@@ -141,39 +143,100 @@ public class StringExtractor {
     }
 
     /**
-     * looks for texts on the bytes and reports each one without its line end. a
-     * text ends at a line end or at any data that is not printable.
+     * looks for texts on the data and reports each one without its line end. a
+     * text ends at a line end or at any data that is not printable.<br>
+     * {@link StandardCharsets#UTF_16} does not tell the byte order. so for Latin
+     * characters we look for both orders, at any position.
+     *
+     * @param bis the data to read, up to its end.
+     * @param ReporterFuntion receives each text.
+     * @throws IOException if the data cannot be read.
      */
-    private void DecoderReport(byte[] bytes, Charset charset, Consumer<String> ReporterFuntion) {
-        StringBuilder builder = new StringBuilder();
-        ByteBuffer byteBuffer = ByteBuffer.wrap(bytes);
-        CharBuffer charBuffer = CharBuffer.allocate(bytes.length * MaxBytesPerchar(charset));
-        CharsetDecoder decoder = charset.newDecoder()
+    public void readFromBuffer(BufferedInputStream bis, Consumer<String> ReporterFuntion) throws IOException {
+        if (onlyLatinChars && UTF_16.equals(charset)) {
+            readWideText(bis, ReporterFuntion);
+            return;
+        }
+        //the decoder, the bytes and the text are kept between reads. as a text or
+        //a character can start on one block and end on the next one.
+        var decoder = charset.newDecoder()
                 //invalid bytes are replaced and not ignored. as they need to end the text.
                 .onMalformedInput(CodingErrorAction.REPLACE)
                 .onUnmappableCharacter(CodingErrorAction.REPLACE)
                 .replaceWith(INVALID_DATA);
+        var bytes = ByteBuffer.allocate(BLOCK_SIZE);
+        var characters = CharBuffer.allocate(BLOCK_SIZE);
+        var text = new StringBuilder();
+        int bytesRead;
+        while ((bytesRead = bis.read(bytes.array(), bytes.position(), bytes.remaining())) != -1) {
+            bytes.position(bytes.position() + bytesRead);
+            bytes.flip();
+            decode(decoder, bytes, characters, false, text, ReporterFuntion);
+            bytes.compact();
+        }
+        bytes.flip();
+        decode(decoder, bytes, characters, true, text, ReporterFuntion);
+        reportText(text, ReporterFuntion);
+    }
 
-        var result = decoder.decode(byteBuffer, charBuffer, false);
-        if (result.isError()) {
-            //there is a error reading the data. 
-        }
-        if (result.isUnderflow() && byteBuffer.hasRemaining()) {
-            // Not enough bytes for a character yet, compact and continue
-            byteBuffer.compact();
-        }
-        decoder.reset();
-        charBuffer.flip();
-        while (charBuffer.hasRemaining()) {
-            char c = charBuffer.get();
-            if (isPrintable(c, onlyLatinChars) && c != '\n' && c != '\r' && c != INVALID_DATA.charAt(0)) {
-                builder.append(c);
-            } else {
-                reportText(builder, ReporterFuntion);
+    private void decode(CharsetDecoder decoder, ByteBuffer bytes, CharBuffer characters, boolean isEnd, StringBuilder text, Consumer<String> ReporterFuntion) {
+        CoderResult result;
+        do {
+            result = decoder.decode(bytes, characters, isEnd);
+            characters.flip();
+            while (characters.hasRemaining()) {
+                char c = characters.get();
+                if (isPrintable(c, onlyLatinChars) && c != '\n' && c != '\r' && c != INVALID_DATA.charAt(0)) {
+                    text.append(c);
+                } else {
+                    reportText(text, ReporterFuntion);
+                }
+            }
+            characters.clear();
+        } while (result.isOverflow());
+    }
+
+    /**
+     * on both byte orders a wide Latin text is a printable byte, a zero, a
+     * printable byte, a zero and so on. we look for that. reading the data once
+     * for each order would report the same text twice.
+     */
+    private void readWideText(BufferedInputStream bis, Consumer<String> ReporterFuntion) throws IOException {
+        var block = new byte[BLOCK_SIZE];
+        var text = new StringBuilder();
+        boolean zeroBeforeText = false;
+        int previous = -1;
+        int bytesRead;
+        while ((bytesRead = bis.read(block)) != -1) {
+            for (int i = 0; i < bytesRead; i++) {
+                int current = block[i] & 0xFF;
+                boolean isText = current != '\n' && current != '\r' && isPrintable((char) current, true);
+                boolean continues = previous == 0 ? isText : current == 0;
+                if (!continues) {
+                    reportWideText(text, zeroBeforeText || previous == 0, ReporterFuntion);
+                }
+                if (isText) {
+                    if (text.isEmpty()) {
+                        zeroBeforeText = previous == 0;
+                    }
+                    text.append((char) current);
+                }
+                previous = current;
             }
         }
-        byteBuffer.compact();
-        reportText(builder, ReporterFuntion);
+        reportWideText(text, zeroBeforeText || previous == 0, ReporterFuntion);
+    }
+
+    /**
+     * @param isComplete false if there is no zero before nor after the text.
+     * then one of the characters at the ends is not part of it and does not
+     * count for the minimal length.
+     */
+    private void reportWideText(StringBuilder text, boolean isComplete, Consumer<String> ReporterFuntion) {
+        if (!isComplete && text.length() <= MinLen) {
+            text.setLength(0);
+        }
+        reportText(text, ReporterFuntion);
     }
 
     /**
@@ -186,55 +249,4 @@ public class StringExtractor {
             ReporterFuntion.accept(text);
         }
     }
-
-    /**
-     * get the maximum amount of bytes required to contain a single character
-     * for the specified Character Set.
-     *
-     * @param Testingset the character set to test.
-     * @return the number of bytes that are up to required to read a single
-     * character.
-     */
-    public static int MaxBytesPerchar(Charset Testingset) {
-        return (int) Math.ceil(Testingset.newEncoder().maxBytesPerChar());
-    }
-
-    /**
-     * get the absolutely minimum amount of bytes required to contain a single
-     * character for the specified character set.
-     *
-     * @param Testingset the character set to test.
-     * @return the min amount to read a single character.
-     */
-    public static int MinBytesPerchar(Charset TestingSet) {
-        CharsetEncoder encoder = TestingSet.newEncoder();
-        var FlooredMedian = (int) Math.floor(encoder.averageBytesPerChar());
-        int abitrarycharSize = Integer.MAX_VALUE;
-        int abitrarycharSize2 = Integer.MAX_VALUE;
-        if (encoder.canEncode('a')) {
-            try {
-                abitrarycharSize = encoder.encode(CharBuffer.wrap(new char[]{'a'})).array().length;
-                abitrarycharSize2 = encoder.encode(CharBuffer.wrap(new char[]{'Y'})).array().length;
-            } catch (CharacterCodingException ex) {
-            }
-        }
-        return Math.min(FlooredMedian, Math.min(abitrarycharSize, abitrarycharSize2));
-    }
-
-    public void readFromBuffer(BufferedInputStream bis, Consumer<String> ReporterFuntion) throws IOException {
-        var byteschar = MinBytesPerchar(charset);
-        var buffersize = 4096;
-        if (byteschar > 1 && buffersize % byteschar != 0) {
-            //set the buffer size closest to og buffersize but that is multiple of byteschar
-            buffersize = ((int) buffersize / byteschar) * byteschar;
-        }
-        byte[] buffer = new byte[buffersize];
-        int bytesRead;
-        while ((bytesRead = bis.read(buffer)) != -1) {
-            ByteArrayOutputStream candidate = new ByteArrayOutputStream();
-            candidate.write(buffer, 0, bytesRead);
-            DecoderReport(candidate.toByteArray(), charset, ReporterFuntion);
-        }
-    }
-
 }
