@@ -1,5 +1,5 @@
 /* 
- *  Copyright © 2024-2025 Eduardo Vindas Cordoba.
+ *  Copyright © 2024-2026 Eduardo Vindas Cordoba.
  *  
  *  This Source Code Form is subject to the terms of the Mozilla Public
  *  License, v. 2.0. If a copy of the MPL was not distributed with this
@@ -19,7 +19,6 @@ import java.io.File;
 import java.io.IOException;
 import java.net.MalformedURLException;
 import java.net.URI;
-import java.net.URISyntaxException;
 import java.net.URL;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -170,36 +169,6 @@ public class DragStegnoProcessor implements FlavorProcessor {
 
     //<editor-fold defaultstate="collapsed" desc="File Related Functions">
     /**
-     * check if the provided URL refer or targets a File
-     *
-     * @param url the URL to check
-     * @return null if the URL is not a file. otherwise return a Path Reference.
-     */
-    private Path CheckifFile(URL url) {
-        try {
-            return CheckifFile(url.toURI());
-        } catch (URISyntaxException ex) {
-            LoggingHelper.getLogger(LOGGERNAME).log(Level.SEVERE, "unable to transform the URL to URI", ex);
-            return null;
-        }
-    }
-
-    /**
-     * check if the provided URI refer or targets a File
-     *
-     * @param uri the URI to check
-     * @return null if the URI is not a file. otherwise return a Path Reference.
-     */
-    private Path CheckifFile(URI uri) {
-        var scheme = uri.getScheme();
-        if (scheme != null ? scheme.equalsIgnoreCase("file") : false) {
-            return Path.of(uri);
-        } else {
-            return null;
-        }
-    }
-
-    /**
      * Process the Flavor assuming the flavor relates to a java File list.
      *
      * @param Flavor the flavor to handle
@@ -325,13 +294,13 @@ public class DragStegnoProcessor implements FlavorProcessor {
             flavor = Myflavors[1];
             URL FileLink;
             if ((FileLink = preProcessURL(flavor, transferData)) != null) {
-                //check if the URL is a File on the system.
-                var path = CheckifFile(FileLink);
-                if (path != null) {
-                    publishFiles(List.of(path));
-                    return true;
+                //the link of the other program can have invalid characters
+                var link = TextResolver.toLink(FileLink.toString());
+                if (link != null) {
+                    publishLink(link);
+                } else {
+                    publishURL(FileLink);
                 }
-                publishURL(FileLink);
                 return true;
             }
         }
@@ -339,25 +308,15 @@ public class DragStegnoProcessor implements FlavorProcessor {
             flavor = Myflavors[2];
             URI FileLink;
             if ((FileLink = preProcessURI(flavor, transferData)) != null) {
-                //check if the URL is a File on the system.
-                var path = CheckifFile(FileLink);
-                if (path != null) {
-                    publishFiles(List.of(path));
-                    return true;
-                }
-                publishURI(FileLink);
+                publishLink(FileLink);
                 return true;
             }
         }
         if (transferData.isDataFlavorSupported(Myflavors[3])) {
             flavor = Myflavors[3];
             switch (preProcessText(flavor, transferData)) {
-                case Path path -> {
-                    publishFiles(List.of(path));
-                    return true;
-                }
                 case URI uri -> {
-                    publishURI(uri);
+                    publishLink(uri);
                     return true;
                 }
                 case URL url -> {
@@ -410,13 +369,9 @@ public class DragStegnoProcessor implements FlavorProcessor {
             //a String Could be a path to a file or a URL. 
             //if neither. COULD be a string representation of the file. content 
             //but we will NOT support that. 
-            if (URL_PATTERN.matcher(Data).matches()) {
-                URI uri = URI.create(Data);
-                var path = CheckifFile(uri);
-                if (path != null) {
-                    return path;
-                }
-                return uri;
+            var link = TextResolver.toLink(Data);
+            if (link != null) {
+                return link;
             }
             var iswin = System.getProperty("os.name", "generic").toLowerCase().strip().contains("window");
             /**
@@ -425,21 +380,13 @@ public class DragStegnoProcessor implements FlavorProcessor {
              * testing. we already know how to do this from Clipboard tool but
              * we need testing to determine which approach is better.
              */
-            var matcher = iswin
-                    ? WINDOWS_PATTERN.matcher(Data)
-                    : LINUX_PATTERN.matcher(Data);
-            var fileList = new LinkedList<Path>();
-            var charlimit = iswin ? 0x7FFF : 0xFF;
-            for (int matched = 0; matcher.find(); matched++) {
-                var matchedstring = matcher.group();
-                if (matchedstring.length() <= charlimit) {
-                    fileList.add(Path.of(matchedstring));
-                }
-            }
+            var fileList = new LinkedList<Path>(TextResolver.toFiles(Data,
+                    iswin ? WINDOWS_PATTERN : LINUX_PATTERN,
+                    iswin ? 0x7FFF : 0xFF));
             if (!fileList.isEmpty()) {
                 return fileList;
             }
-            LoggingHelper.getLogger(LOGGERNAME).log(Level.WARNING, "No Configuration matched the Text provided: {0}", Data);
+            LoggingHelper.getLogger(LOGGERNAME).log(Level.WARNING, "The dropped text is not a link or a file that exists");
             return Data;
         }
         return null;
@@ -456,6 +403,19 @@ public class DragStegnoProcessor implements FlavorProcessor {
     private void publishURI(final URI FileLink) {
         ImageListener.HandleURI(FileLink);
     }
+
+    /**
+     * publishes the file, if the link is the one of a file.
+     */
+    private void publishLink(final URI link) {
+        var file = TextResolver.toFile(link);
+        if (file != null) {
+            publishFiles(List.of(file));
+        } else {
+            publishURI(link);
+        }
+    }
+
     private void publishTextData(final String data) {
         ImageListener.HandleTextData(data);
     }

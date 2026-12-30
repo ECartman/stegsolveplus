@@ -38,6 +38,7 @@ import com.aeongames.edi.utils.visual.panels.JAeonTabPane;
 import com.aeongames.edi.utils.visual.ImageScaleComponents;
 import com.aeongames.stegsolveplus.ui.dnd.ImageInputListener;
 import com.aeongames.stegsolveplus.ui.dnd.DragStegnoProcessor;
+import com.aeongames.stegsolveplus.ui.dnd.TextResolver;
 import com.aeongames.stegsolveplus.StegnoTools.StegnoAnalyzer;
 import com.aeongames.edi.utils.datatransfer.dnd.DragAndDropHelper;
 import com.aeongames.stegsolveplus.ui.tabcomponents.JStegnoTabbedPane;
@@ -326,15 +327,17 @@ public class MainFrame extends javax.swing.JFrame {
      * thread.
      */
     private boolean openLink(String responce) {
-        if (Objects.isNull(responce) || !DragStegnoProcessor.URL_PATTERN.matcher(responce).matches()) {
+        if (Objects.isNull(responce) || responce.isBlank()) {
             return false;
         }
-        URI uri = URI.create(responce);
-        var scheme = uri.getScheme();
-        if (scheme != null ? scheme.equalsIgnoreCase("file") : false) {
-            var list = new ArrayList<Path>();
-            list.add(Path.of(uri));
-            return loadImages(list);
+        URI uri = TextResolver.toLink(responce);
+        if (Objects.isNull(uri)) {
+            showNothingToOpen();
+            return false;
+        }
+        var file = TextResolver.toFile(uri);
+        if (Objects.nonNull(file)) {
+            return loadImages(List.of(file));
         } else {
             try {
                 newURLTab(uri.toURL());
@@ -569,10 +572,20 @@ public class MainFrame extends javax.swing.JFrame {
         }
     }
 
+    /**
+     * tells the user that a text cannot be opened. the message is shown later,
+     * because the program that dropped the text waits for us.
+     */
+    private void showNothingToOpen() {
+        SwingUtilities.invokeLater(() -> JOptionPane.showMessageDialog(this,
+                "This text is not a valid link, or a file that exists.",
+                "Nothing to open", JOptionPane.INFORMATION_MESSAGE));
+    }
+
     private void ProcessDropedText(String data) {
         if (SwingUtilities.isEventDispatchThread()) {
             //TODO PROCESS CREATE A NEW TAB
-            //for now there is nothing to open. it is not a link or a file.
+            showNothingToOpen();
             return;
         }
         try {
