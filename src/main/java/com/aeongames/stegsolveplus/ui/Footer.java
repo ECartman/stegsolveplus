@@ -34,7 +34,7 @@ public class Footer extends javax.swing.JPanel {
 
         public StatusPojo() {
             Bindings = new ArrayList<>(3);
-            StatusBarText.setValue("Welcome To StegnoSolve+");
+            StatusBarText.setValue("Welcome to StegnoSolve+");
         }
 
         //<editor-fold defaultstate="collapsed" desc="Binds">

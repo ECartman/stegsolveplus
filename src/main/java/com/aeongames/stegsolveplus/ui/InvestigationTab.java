@@ -118,7 +118,7 @@ public class InvestigationTab extends Tab {
                 //fail. TODO: add the means to read error from the process.
                 ThumbGridPanel.setLayout(null);
                 ThumbGridPanel.removeAll();
-                var err = new ErrorGlassPane(new ErrorData("Error Loading file.", Analyst.exceptionNow().getMessage(), Analyst.exceptionNow()),
+                var err = new ErrorGlassPane(new ErrorData("Error loading the file.", Analyst.exceptionNow().getMessage(), Analyst.exceptionNow()),
                         (t) -> {
                             this.Close(true);
                         });
@@ -127,7 +127,7 @@ public class InvestigationTab extends Tab {
                 err.setVisible(true);
                 ThumbGridPanel.invalidate();
                 ThumbGridPanel.repaint();
-                pFooter.setFooterText(String.format("analysis Finish with errors for: %s", Analyst.getSourceName()));
+                pFooter.setFooterText(String.format("The analysis finished with errors: %s", Analyst.getSourceName()));
                 //Notify the Parent our work is done. 
                 setAvailable();
                 return;
@@ -156,7 +156,7 @@ public class InvestigationTab extends Tab {
             ThumbGridPanel.repaint();
             InvestigationTab.this.repaint();
             if (Analyst.isDone()) {
-                pFooter.setFooterText(String.format("analysis Finish for: %s", Analyst.getSourceName()));
+                pFooter.setFooterText(String.format("The analysis finished: %s", Analyst.getSourceName()));
                 //Notify the Parent our work is done. 
                 setAvailable();
             }
@@ -175,7 +175,7 @@ public class InvestigationTab extends Tab {
                 //fail. TODO: add the means to read error from the process.
                 ThumbGridPanel.setLayout(null);
                 ThumbGridPanel.removeAll();
-                var err = new ErrorGlassPane(new ErrorData("Error Loading file.", Analyst.exceptionNow().getMessage(), Analyst.exceptionNow()),
+                var err = new ErrorGlassPane(new ErrorData("Error loading the file.", Analyst.exceptionNow().getMessage(), Analyst.exceptionNow()),
                         (t) -> {
                             this.Close(true);
                         });
@@ -184,7 +184,7 @@ public class InvestigationTab extends Tab {
                 err.setVisible(true);
                 ThumbGridPanel.invalidate();
                 ThumbGridPanel.repaint();
-                pFooter.setFooterText(String.format("analysis Finish with errors for: %s", Analyst.getSourceName()));
+                pFooter.setFooterText(String.format("The analysis finished with errors: %s", Analyst.getSourceName()));
                 //Notify the Parent our work is done. 
                 setAvailable();
                 return;
@@ -238,7 +238,7 @@ public class InvestigationTab extends Tab {
 
     public void startAnalysis() {
         if (!Analyst.isDone()) {
-            pFooter.setFooterText(String.format("Analysing File: %s", Analyst.getSourceName()));
+            pFooter.setFooterText(String.format("Analyzing: %s", Analyst.getSourceName()));
             setBusy();
             Analyst.RunTransformations(getCallback());
             AnalysisTabs.setEnabledAt(1, true);
@@ -247,7 +247,7 @@ public class InvestigationTab extends Tab {
     
     public void TextAnalize() {
        if (txtFileText01.getText().strip().isBlank()) {
-            pFooter.setFooterText(String.format("Analysing text from File: %s", Analyst.getSourceName()));
+            pFooter.setFooterText(String.format("Analyzing the text of: %s", Analyst.getSourceName()));
             setBusy();
             Analyst.RunTextAnalisys((t) -> {
                 setAvailable();
@@ -268,7 +268,7 @@ public class InvestigationTab extends Tab {
      */
     private void SetTitleInternal(Path FilePath) {
         var Filename = FilePath.getFileName().toString().strip();
-        pFooter.setFooterText(String.format("Ready File: %s", Filename));
+        pFooter.setFooterText(String.format("Loading the file: %s", Filename));
         var extension = Filename;
         if (Objects.nonNull(Filename) && Filename.length() > 20) {
             var StartExtensionIndex = Filename.lastIndexOf('.');
@@ -296,7 +296,7 @@ public class InvestigationTab extends Tab {
         var Filename = Link.getPath();//Link.getFile();
         var index = Filename.lastIndexOf('/');
         Filename = Filename.substring(index < 0 ? 0 : index).strip();
-        pFooter.setFooterText(String.format("analizing Link: %s", Link.toString()));
+        pFooter.setFooterText(String.format("Loading the link: %s", Link.toString()));
         var extension = Filename;
         if (Filename != null && Filename.length() > 20) {
             var StartExtensionIndex = Filename.lastIndexOf('.');//get the file type
@@ -424,7 +424,7 @@ public class InvestigationTab extends Tab {
 
         txtcharset01.setText("Single Byte Characters");
 
-        txtcharset02.setText("Wide Character");
+        txtcharset02.setText("Wide Characters");
 
         txtFileText2.setColumns(20);
         txtFileText2.setRows(5);
@@ -475,7 +475,7 @@ public class InvestigationTab extends Tab {
                 .addContainerGap())
         );
 
-        AnalysisTabs.addTab("Text And Metadata", new javax.swing.ImageIcon(getClass().getResource("/com/aeongames/stegsolveplus/ui/filedata.png")), ImgInfoPanel); // NOI18N
+        AnalysisTabs.addTab("Text and Metadata", new javax.swing.ImageIcon(getClass().getResource("/com/aeongames/stegsolveplus/ui/filedata.png")), ImgInfoPanel); // NOI18N
 
         javax.swing.GroupLayout jPanel2Layout = new javax.swing.GroupLayout(jPanel2);
         jPanel2.setLayout(jPanel2Layout);

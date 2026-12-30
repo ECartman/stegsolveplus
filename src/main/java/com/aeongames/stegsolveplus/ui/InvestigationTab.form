@@ -122,8 +122,8 @@
             <Container class="javax.swing.JPanel" name="ImgInfoPanel">
               <Constraints>
                 <Constraint layoutClass="org.netbeans.modules.form.compat2.layouts.support.JTabbedPaneSupportLayout" value="org.netbeans.modules.form.compat2.layouts.support.JTabbedPaneSupportLayout$JTabbedPaneConstraintsDescription">
-                  <JTabbedPaneConstraints tabName="Text And Metadata">
-                    <Property name="tabTitle" type="java.lang.String" value="Text And Metadata"/>
+                  <JTabbedPaneConstraints tabName="Text and Metadata">
+                    <Property name="tabTitle" type="java.lang.String" value="Text and Metadata"/>
                     <Property name="tabIcon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
                       <Image iconType="3" name="/com/aeongames/stegsolveplus/ui/filedata.png"/>
                     </Property>
@@ -228,7 +228,7 @@
                 </Component>
                 <Component class="javax.swing.JLabel" name="txtcharset02">
                   <Properties>
-                    <Property name="text" type="java.lang.String" value="Wide Character"/>
+                    <Property name="text" type="java.lang.String" value="Wide Characters"/>
                   </Properties>
                 </Component>
                 <Container class="javax.swing.JScrollPane" name="jScrollPane4">

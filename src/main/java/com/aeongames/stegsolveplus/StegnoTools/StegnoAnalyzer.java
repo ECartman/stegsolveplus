@@ -334,16 +334,16 @@ public class StegnoAnalyzer {
             String Stage;
             try {
                 if (Imageholder.getFileSource() != null) {
-                    Stage = (String.format("Loading the File %s", Imageholder.getFileSource().getFileName().toString()));
+                    Stage = (String.format("Loading the file %s", Imageholder.getFileSource().getFileName().toString()));
                 } else {
-                    Stage = String.format("Loading the URL %s", Imageholder.getURLSource().getPath());
+                    Stage = String.format("Loading the link %s", Imageholder.getURLSource().getPath());
                 }
                 publish(Stage);
                 Imageholder.LoadImage((t) -> publish(t), (percent) -> LinkPojo.ReportProgress(percent));
                 LinkPojo.ReportMetadata(Imageholder.getMetadataCopy());
                 ImageCache = new CanvasContainer(Imageholder);
             } catch (IOException ex) {
-                Stage = String.format("Unable to Load the Image for Analysis due a error: %s", ex.getMessage());
+                Stage = String.format("Unable to load the image for analysis due to an error: %s", ex.getMessage());
                 publish(Stage);
                 loger.log(Level.SEVERE, "Error Loading the underline Image from the provided Source", ex);
                 throw ex;//rethow so the Future class traps the error at the setException
@@ -401,7 +401,7 @@ public class StegnoAnalyzer {
             if (ImageCache == null) {
                 throw new NullPointerException("Image is not yet loadead");
             }
-            var Stage = "Image is loaded. Starting Transformation Analysis.";
+            var Stage = "The image is loaded. Starting the analysis.";
             loger.log(Level.INFO, Stage);
             return RunTrasFormations(Stage);
         }
