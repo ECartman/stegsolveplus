@@ -144,13 +144,19 @@ public class StringExtractor {
 
     /**
      * looks for texts on the data and reports each one without its line end. a
-     * text ends at a line end or at any data that is not printable.
+     * text ends at a line end or at any data that is not printable.<br>
+     * {@link StandardCharsets#UTF_16} does not tell the byte order. so for Latin
+     * characters we look for both orders, at any position.
      *
      * @param bis the data to read, up to its end.
      * @param ReporterFuntion receives each text.
      * @throws IOException if the data cannot be read.
      */
     public void readFromBuffer(BufferedInputStream bis, Consumer<String> ReporterFuntion) throws IOException {
+        if (onlyLatinChars && UTF_16.equals(charset)) {
+            readWideText(bis, ReporterFuntion);
+            return;
+        }
         //the decoder, the bytes and the text are kept between reads. as a text or
         //a character can start on one block and end on the next one.
         var decoder = charset.newDecoder()
@@ -188,6 +194,49 @@ public class StringExtractor {
             }
             characters.clear();
         } while (result.isOverflow());
+    }
+
+    /**
+     * on both byte orders a wide Latin text is a printable byte, a zero, a
+     * printable byte, a zero and so on. we look for that. reading the data once
+     * for each order would report the same text twice.
+     */
+    private void readWideText(BufferedInputStream bis, Consumer<String> ReporterFuntion) throws IOException {
+        var block = new byte[BLOCK_SIZE];
+        var text = new StringBuilder();
+        boolean zeroBeforeText = false;
+        int previous = -1;
+        int bytesRead;
+        while ((bytesRead = bis.read(block)) != -1) {
+            for (int i = 0; i < bytesRead; i++) {
+                int current = block[i] & 0xFF;
+                boolean isText = current != '\n' && current != '\r' && isPrintable((char) current, true);
+                boolean continues = previous == 0 ? isText : current == 0;
+                if (!continues) {
+                    reportWideText(text, zeroBeforeText || previous == 0, ReporterFuntion);
+                }
+                if (isText) {
+                    if (text.isEmpty()) {
+                        zeroBeforeText = previous == 0;
+                    }
+                    text.append((char) current);
+                }
+                previous = current;
+            }
+        }
+        reportWideText(text, zeroBeforeText || previous == 0, ReporterFuntion);
+    }
+
+    /**
+     * @param isComplete false if there is no zero before nor after the text.
+     * then one of the characters at the ends is not part of it and does not
+     * count for the minimal length.
+     */
+    private void reportWideText(StringBuilder text, boolean isComplete, Consumer<String> ReporterFuntion) {
+        if (!isComplete && text.length() <= MinLen) {
+            text.setLength(0);
+        }
+        reportText(text, ReporterFuntion);
     }
 
     /**
