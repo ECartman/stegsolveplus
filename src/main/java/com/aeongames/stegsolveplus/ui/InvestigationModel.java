@@ -51,21 +51,21 @@ public class InvestigationModel {
     
     public void linkMetadataComponent(JTextComponent Metadatatxt) {
         if (Objects.nonNull(bind)) {
-            bind.Unbound();
+            bind.unbind();
         }
         bind = new JtextComponentAppendUpdateBind(Metadatatxt, MetadataTransport);
     }
     
     public void linkFiletxtFirst(JTextComponent textFileStrings ) {
         if (Objects.nonNull(filetextfirstbind)) {
-            filetextfirstbind.Unbound();
+            filetextfirstbind.unbind();
         }
         bind = new JtextComponentAppendUpdateBind(textFileStrings, FileBinarytoStrings);
     }
     
     public void linkFiletxtSecond(JTextComponent textFileStrings ) {
         if (Objects.nonNull(filetextsecondtbind)) {
-            filetextsecondtbind.Unbound();
+            filetextsecondtbind.unbind();
         }
         bind = new JtextComponentAppendUpdateBind(textFileStrings, FileSecondBinarytoStrings);
     }
