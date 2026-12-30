@@ -87,6 +87,11 @@ public class StegnoAnalyzer {
      */
     private final WrappedImage Imageholder;
     private CanvasContainer ImageCache;
+    /**
+     * the only copy that the window shows. the calculations do not use it. so
+     * the original stays safe even if this one is changed.
+     */
+    private volatile BufferedImage DisplayCopy;
     private static final Logger loger = LoggingHelper.getLogger("StegnoAnalyzer");
     private FileLoaderWorker LoaderWorker;
     private TransformationWorker TransformationWorker;
@@ -190,11 +195,11 @@ public class StegnoAnalyzer {
         return null;
     }
 
+    /**
+     * @return the copy of the image to show. or null if it is not yet loaded.
+     */
     protected BufferedImage getUnEditedCopy() {
-        if (Imageholder.isImageLoaded()) {
-            return Imageholder.getImageCopy();
-        }
-        return null;
+        return DisplayCopy;
     }
 
     private BufferedImage Forthofbyte(int part) {
@@ -343,7 +348,8 @@ public class StegnoAnalyzer {
                 loger.log(Level.SEVERE, "Error Loading the underline Image from the provided Source", ex);
                 throw ex;//rethow so the Future class traps the error at the setException
             }
-            return Imageholder.getImageCopy();
+            DisplayCopy = Imageholder.getImageCopy();
+            return DisplayCopy;
         }
 
         @Override
