@@ -1,5 +1,5 @@
 /* 
- *  Copyright © 2025 Eduardo Vindas Cordoba.
+ *  Copyright © 2025,2026 Eduardo Vindas Cordoba.
  *  
  *  This Source Code Form is subject to the terms of the Mozilla Public
  *  License, v. 2.0. If a copy of the MPL was not distributed with this
@@ -7,8 +7,8 @@
  * 
  */
 /*
-due the usage of Metadata Extractor we need to abstain from using the Module functionality 
-as this package is not modular. */
+Metadata Extractor has a module name, but it is not a real module (it does not have a module-info). 
+so we need to abstain from using the Module functionality. */
 module StegnoSolverPlus {
     requires java.base;
     requires transitive java.desktop;
@@ -22,6 +22,5 @@ module StegnoSolverPlus {
     exports com.aeongames.stegsolveplus.app;
     requires com.aeongames.edi.utils;
     requires com.aeongames.edi.utils.pojo;
-    requires metadata.extractor; //--> this module does not use Java Modules. thus this will show a warning. 
-                                 //either we patch it ourselves or live with the warning or remove modularity from this project. 
+    requires com.drew.metadata; //--> Metadata Extractor
 }

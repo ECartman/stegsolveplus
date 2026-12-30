@@ -66,11 +66,11 @@ The program uses these libraries:
 |---|---|---|
 | [AeonEdUtils](https://github.com/ECartman/AeonEdUtils) 1.9 | Downloads, drag and drop, and logs | MPL 2.0 |
 | [AeonPojoBindingLib](https://github.com/ECartman/AeonPojoBindingLib) 2.0 | Connects the data with the window | MPL 2.0 |
-| [Metadata Extractor](https://github.com/drewnoakes/metadata-extractor) 2.19.0, by Drew Noakes | Reads the metadata of the images | Apache 2.0 |
-| [Radiance](https://github.com/kirill-grouchnikov/radiance) 8.0.0, by Kirill Grouchnikov | The look of the window | BSD 3-Clause |
-| [Apache Commons Text](https://commons.apache.org/proper/commons-text/) 1.13.1 | Works with text | Apache 2.0 |
+| [Metadata Extractor](https://github.com/drewnoakes/metadata-extractor) 2.22.0, by Drew Noakes | Reads the metadata of the images | Apache 2.0 |
+| [Radiance](https://github.com/kirill-grouchnikov/radiance) 9.0.0, by Kirill Grouchnikov | The look of the window | BSD 3-Clause |
+| [Apache Commons Text](https://commons.apache.org/proper/commons-text/) 1.15.0 | Works with text | Apache 2.0 |
 
-These libraries bring three more: [Apache Commons Lang](https://commons.apache.org/proper/commons-lang/) 3.17.0 (Apache 2.0), [Ephemeral](https://github.com/kirill-grouchnikov/ephemeral) 1.0.0 (Apache 2.0) and [Adobe XMP Core](https://central.sonatype.com/artifact/com.adobe.xmp/xmpcore/6.1.11) 6.1.11 (BSD 3-Clause). The tests use [JUnit 5](https://junit.org/junit5/) (EPL 2.0), which is not part of the program.
+These libraries bring three more: [Apache Commons Lang](https://commons.apache.org/proper/commons-lang/) 3.20.0 (Apache 2.0), [Ephemeral](https://github.com/kirill-grouchnikov/ephemeral) 2.0.0 (Apache 2.0) and [Adobe XMP Core](https://central.sonatype.com/artifact/com.adobe.xmp/xmpcore/6.1.11) 6.1.11 (BSD 3-Clause). The tests use [JUnit 6](https://junit.org/) (EPL 2.0), which is not part of the program.
 
 ## Where the idea comes from
 
