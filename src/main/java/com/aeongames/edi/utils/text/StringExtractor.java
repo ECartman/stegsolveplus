@@ -1,5 +1,5 @@
 /* 
- *  Copyright © 2025 Eduardo Vindas Cordoba.
+ *  Copyright © 2025,2026 Eduardo Vindas Cordoba.
  *  
  *  This Source Code Form is subject to the terms of the Mozilla Public
  *  License, v. 2.0. If a copy of the MPL was not distributed with this
@@ -84,6 +84,11 @@ public class StringExtractor {
     public static final int LAST_LATIN_CHAR = 0x7e;
 
     /**
+     * takes the place of the bytes that are not valid for the character set.
+     */
+    private static final String INVALID_DATA = "\uFFFD";
+
+    /**
      * creates a new instance of StringExtractor that will use the defined
      * character set and look for string that at least contains a certain amount
      * of characters.
@@ -130,18 +135,24 @@ public class StringExtractor {
      */
     private static boolean isPrintable(char ch, boolean onlyLatin) {
         if (onlyLatin) {
-            return (ch >= FIRST_LATIN_CHAR && ch <= LAST_LATIN_CHAR) || ch == '\n' || ch == '\r' && ch == '\t';
+            return (ch >= FIRST_LATIN_CHAR && ch <= LAST_LATIN_CHAR) || ch == '\n' || ch == '\r' || ch == '\t';
         }
         return !(Character.isISOControl(ch) && ch != '\n' && ch != '\r' && ch != '\t');
     }
 
+    /**
+     * looks for texts on the bytes and reports each one without its line end. a
+     * text ends at a line end or at any data that is not printable.
+     */
     private void DecoderReport(byte[] bytes, Charset charset, Consumer<String> ReporterFuntion) {
         StringBuilder builder = new StringBuilder();
         ByteBuffer byteBuffer = ByteBuffer.wrap(bytes);
         CharBuffer charBuffer = CharBuffer.allocate(bytes.length * MaxBytesPerchar(charset));
         CharsetDecoder decoder = charset.newDecoder()
-                .onMalformedInput(CodingErrorAction.IGNORE)
-                .onUnmappableCharacter(CodingErrorAction.IGNORE);
+                //invalid bytes are replaced and not ignored. as they need to end the text.
+                .onMalformedInput(CodingErrorAction.REPLACE)
+                .onUnmappableCharacter(CodingErrorAction.REPLACE)
+                .replaceWith(INVALID_DATA);
 
         var result = decoder.decode(byteBuffer, charBuffer, false);
         if (result.isError()) {
@@ -155,23 +166,24 @@ public class StringExtractor {
         charBuffer.flip();
         while (charBuffer.hasRemaining()) {
             char c = charBuffer.get();
-            if (isPrintable(c, onlyLatinChars)) {
+            if (isPrintable(c, onlyLatinChars) && c != '\n' && c != '\r' && c != INVALID_DATA.charAt(0)) {
                 builder.append(c);
-                if (c == '\n') {
-                    var resultstr = builder.toString();
-                    if (!resultstr.isBlank() && resultstr.trim().length() >= MinLen) {
-                        ReporterFuntion.accept(resultstr);
-                    }
-                    builder.delete(0, builder.length());
-                }
+            } else {
+                reportText(builder, ReporterFuntion);
             }
         }
         byteBuffer.compact();
-        if (!builder.isEmpty() && builder.length() >= MinLen) {
-            var stringresult = builder.toString();
-            if (!stringresult.isBlank()) {
-                ReporterFuntion.accept(stringresult);
-            }
+        reportText(builder, ReporterFuntion);
+    }
+
+    /**
+     * reports the text if it is long enough and clears the builder.
+     */
+    private void reportText(StringBuilder builder, Consumer<String> ReporterFuntion) {
+        var text = builder.toString();
+        builder.setLength(0);
+        if (text.strip().length() >= MinLen) {
+            ReporterFuntion.accept(text);
         }
     }
 

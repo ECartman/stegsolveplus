@@ -257,6 +257,10 @@ public final class WrappedImage {
     }
 
     private final int MIN_STRING = 3;
+    /**
+     * the amount of characters to collect before the text box is updated.
+     */
+    private static final int TEXT_GROUP_SIZE = 8192;
 
     /**
      * handles the BufferStream of the image and read the text data
@@ -278,9 +282,18 @@ public final class WrappedImage {
 
     private void ReadStringfrom(PropertyPojo<String> reporter, int MinStringLenght, Charset Encoding, BufferedInputStream bis, boolean onlyLatin) throws IOException {
         StringExtractor ext = new StringExtractor(Encoding, MinStringLenght, onlyLatin);
+        //a file can contain thousands of small texts. so we send them in groups.
+        var pending = new StringBuilder();
         ext.readFromBuffer(bis, (t) -> {
-            reporter.setValue(t);
+            pending.append(t).append('\n');
+            if (pending.length() >= TEXT_GROUP_SIZE) {
+                reporter.setValue(pending.toString());
+                pending.setLength(0);
+            }
         });
+        if (!pending.isEmpty()) {
+            reporter.setValue(pending.toString());
+        }
     }
 
     /**
