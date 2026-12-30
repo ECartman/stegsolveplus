@@ -339,7 +339,7 @@ public class StegnoAnalyzer {
                     Stage = String.format("Loading the URL %s", Imageholder.getURLSource().getPath());
                 }
                 publish(Stage);
-                Imageholder.LoadImage((t) -> publish(t));               
+                Imageholder.LoadImage((t) -> publish(t), (percent) -> LinkPojo.ReportProgress(percent));
                 LinkPojo.ReportMetadata(Imageholder.getMetadataCopy());
                 ImageCache = new CanvasContainer(Imageholder);
             } catch (IOException ex) {
@@ -366,6 +366,9 @@ public class StegnoAnalyzer {
                 results = get();
             } catch (InterruptedException | ExecutionException ex) {
                 loger.log(Level.SEVERE, "Error loading the image", ex);
+            }
+            if (Objects.nonNull(LinkPojo) && Objects.nonNull(Imageholder.getURLSource())) {
+                LinkPojo.ReportProgress(0);
             }
             if (Callback != null) {
                 Callback.accept(results);

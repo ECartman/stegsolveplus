@@ -19,13 +19,12 @@ import java.nio.file.Path;
 import java.io.IOException;
 import java.nio.file.Files;
 import javax.imageio.ImageIO;
-import java.net.URLConnection;
 import java.util.logging.Level;
 import java.nio.charset.Charset;
 import java.awt.image.DataBuffer;
 import com.drew.metadata.Metadata;
-import java.net.HttpURLConnection;
 import java.util.function.Consumer;
+import java.util.function.IntConsumer;
 import java.io.BufferedInputStream;
 import java.io.ByteArrayInputStream;
 import java.awt.image.BufferedImage;
@@ -36,6 +35,8 @@ import com.drew.imaging.ImageMetadataReader;
 import com.aeongames.edi.utils.pojo.PropertyPojo;
 import com.drew.imaging.ImageProcessingException;
 import com.aeongames.edi.utils.error.LoggingHelper;
+import com.aeongames.edi.utils.web.LinkReader;
+import com.aeongames.edi.utils.web.ProgressListener;
 import com.aeongames.edi.utils.text.StringExtractor;
 import java.nio.charset.StandardCharsets;
 
@@ -56,9 +57,9 @@ import java.nio.charset.StandardCharsets;
 public final class WrappedImage {
 
     /**
-     * timeout to read a file from URL
+     * the name that the servers get when we download an image.
      */
-    private static final int URLTIMEOUT = 1000;//1 sec timout.
+    private static final String PROGRAM_NAME = "stegsolveplus";
     /**
      * this is the image we will use as "original". all the calculations read it
      * and none of them should write on it. this class will not provide it, only
@@ -81,6 +82,16 @@ public final class WrappedImage {
      * to write into they would take more time. for our pro
      */
     private Object ImageDataReference = null;
+
+    /**
+     * the data of the link. so the text comes from the same data than the image,
+     * and the link is only downloaded once. null if the source is a file.
+     */
+    private byte[] LinkData = null;
+    /**
+     * the first warning of Java about the data of the image, or null.
+     */
+    private String ImageProblem;
 
     /**
      * the File Path of the image to source
@@ -214,6 +225,19 @@ public final class WrappedImage {
     }
 
     public void LoadImage(Consumer<String> ReporterFuntion) throws IOException {
+        LoadImage(ReporterFuntion, (percent) -> {
+        });
+    }
+
+    /**
+     * loads the image from its source.
+     *
+     * @param ReporterFuntion gets the text of the current step.
+     * @param ProgressFuntion gets the percent of the download, or -1 if the
+     * server does not send the size. a file does not report it.
+     * @throws IOException if the image cannot be read.
+     */
+    public void LoadImage(Consumer<String> ReporterFuntion, IntConsumer ProgressFuntion) throws IOException {
         if (ReporterFuntion == null) {
             ReporterFuntion = (t) -> {
             };
@@ -223,11 +247,12 @@ public final class WrappedImage {
         } else if (Objects.nonNull(PathSource)) {
             handleFileSource(ReporterFuntion);
         } else if (Objects.nonNull(UrlSource)) {
-            handleURLSource(ReporterFuntion);
+            handleURLSource(ReporterFuntion, ProgressFuntion);
         }
         ReporterFuntion.accept("setting Color Buffers");
         setupDataBuffer();
-        ReporterFuntion.accept("Finishing Processing the Image.");
+        ReporterFuntion.accept(Objects.isNull(ImageProblem) ? "Finishing Processing the Image."
+                : String.format("Warning: the image is damaged or not complete (%s)", ImageProblem));
     }
 
     public void LoadImageText(ImageReporter ReporterObject) throws IOException {
@@ -255,7 +280,33 @@ public final class WrappedImage {
             LoggingHelper.getLogger("ReadOnlyBuffImage").log(Level.SEVERE, "Unable to read Image Metadata", MetaErr);
         }
         ReporterFuntion.accept("Reading the Image Raster and Image pixel data");
-        originalImage = ImageIO.read(new ByteArrayInputStream(data));
+        originalImage = readPixels(data);
+    }
+
+    /**
+     * the same as {@link ImageIO#read(java.io.InputStream)}, but it keeps the
+     * first warning. Java opens a JPG that is not complete, and only sends a
+     * warning.
+     */
+    private BufferedImage readPixels(byte[] data) throws IOException {
+        try (var stream = ImageIO.createImageInputStream(new ByteArrayInputStream(data))) {
+            var readers = ImageIO.getImageReaders(stream);
+            if (!readers.hasNext()) {
+                return null;
+            }
+            var reader = readers.next();
+            try {
+                reader.addIIOReadWarningListener((source, warning) -> {
+                    if (Objects.isNull(ImageProblem)) {
+                        ImageProblem = warning;
+                    }
+                });
+                reader.setInput(stream, true, true);
+                return reader.read(0, reader.getDefaultReadParam());
+            } finally {
+                reader.dispose();
+            }
+        }
     }
 
     private final int MIN_STRING = 3;
@@ -348,34 +399,41 @@ public final class WrappedImage {
         }
     }
 
-    private void handleURLSource(Consumer<String> ReporterFuntion) throws IOException {
-        URLConnection connection;
-        try {
-            ReporterFuntion.accept("Setting The Connection");
-            connection = UrlSource.openConnection();
-            connection.setConnectTimeout(URLTIMEOUT);
-            connection.setReadTimeout(URLTIMEOUT);
-            ReporterFuntion.accept("Stablishing The Connection");
-            connection.connect();
-            // Make sure response code is in the 200 range.
-            if (connection instanceof HttpURLConnection httpconn) {
-                if (httpconn.getResponseCode() / 100 != 2) {
-                    ReporterFuntion.accept(String.format("unable to Connect error: %d", httpconn.getResponseCode()));
-                    LoggingHelper.getLogger("ReadOnlyBuffImage").log(Level.SEVERE, "Connection did not open with code 200");
-                    return;
+    private static String readableSize(long bytes) {
+        return bytes < 1024 * 1024 ? String.format("%d KB", (bytes + 1023) / 1024) : String.format("%.1f MB", bytes / (1024.0 * 1024.0));
+    }
+
+    /**
+     * sends the progress to the window, but only when it looks different.
+     */
+    private static ProgressListener downloadReporter(Consumer<String> ReporterFuntion, IntConsumer ProgressFuntion) {
+        return new ProgressListener() {
+            private String lastText = "";
+
+            @Override
+            public void progress(long downloaded, long total) {
+                int percent = total > 0 ? (int) (downloaded * 100 / total) : -1;
+                var text = percent < 0 ? String.format("Downloading: %s", readableSize(downloaded))
+                        : String.format("Downloading: %s of %s (%d%%)", readableSize(downloaded), readableSize(total), percent);
+                if (!text.equals(lastText)) {
+                    lastText = text;
+                    ReporterFuntion.accept(text);
+                    ProgressFuntion.accept(percent);
                 }
             }
-            //if we unable to determine the type of connection we open... oh well
-            //proceed with assumption it will work...
-            ReporterFuntion.accept("Lookingup Data Lenght.");
-            int datasize = connection.getContentLength();
-            ReporterFuntion.accept(String.format("data Size Reported as: %d", datasize));
-            try (var stream = connection.getInputStream()) {
-                ReadImage(stream.readAllBytes(), ReporterFuntion);
-            }
+        };
+    }
+
+    private void handleURLSource(Consumer<String> ReporterFuntion, IntConsumer ProgressFuntion) throws IOException {
+        try {
+            ReporterFuntion.accept(String.format("Connecting to %s", UrlSource.getHost()));
+            ProgressFuntion.accept(-1);
+            LinkData = new LinkReader(PROGRAM_NAME).read(UrlSource, downloadReporter(ReporterFuntion, ProgressFuntion));
+            ReporterFuntion.accept(String.format("Downloaded data size: %d", LinkData.length));
+            ReadImage(LinkData, ReporterFuntion);
         } catch (IOException ex) {
-            ReporterFuntion.accept("Connection Failed.");
-            LoggingHelper.getLogger("ReadOnlyBuffImage").log(Level.SEVERE, "Unable to open a Connection or read the data", ex);
+            ReporterFuntion.accept("Unable to download the Image.");
+            LoggingHelper.getLogger("ReadOnlyBuffImage").log(Level.SEVERE, "Unable to download or read the data", ex);
             throw ex;
         }
     }
@@ -409,34 +467,9 @@ public final class WrappedImage {
     }
 
     private void handleURLtextSource(ImageReporter ReporterObject) throws IOException {
-        URLConnection connection;
-        try {
-            ReporterObject.StatusText.setValue("Setting The Connection");
-            connection = UrlSource.openConnection();
-            connection.setConnectTimeout(URLTIMEOUT);
-            connection.setReadTimeout(URLTIMEOUT);
-            ReporterObject.StatusText.setValue("Stablishing The Connection");
-            connection.connect();
-            // Make sure response code is in the 200 range.
-            if (connection instanceof HttpURLConnection httpconn) {
-                if (httpconn.getResponseCode() / 100 != 2) {
-                    ReporterObject.StatusText.setValue(String.format("unable to Connect error: %d", httpconn.getResponseCode()));
-                    LoggingHelper.getLogger("ReadOnlyBuffImage").log(Level.SEVERE, "Connection did not open with code 200");
-                    return;
-                }
-            }
-            //if we unable to determine the type of connection we open... oh well
-            //proceed with assumption it will work...
-            ReporterObject.StatusText.setValue("Lookingup Data Lenght.");
-            int datasize = connection.getContentLength();
-            ReporterObject.StatusText.setValue(String.format("data Size Reported as: %d", datasize));
-            try (var bis = new BufferedInputStream(connection.getInputStream(), datasize)) {
-                ReadImageText(bis, datasize, ReporterObject);
-            }
-        } catch (IOException ex) {
-            ReporterObject.StatusText.setValue("Connection Failed.");
-            LoggingHelper.getLogger("ReadOnlyBuffImage").log(Level.SEVERE, "Unable to open a Connection or read the data", ex);
-            throw ex;
+        Objects.requireNonNull(LinkData, "the image is not yet loaded");
+        try (var bis = new BufferedInputStream(new ByteArrayInputStream(LinkData))) {
+            ReadImageText(bis, LinkData.length, ReporterObject);
         }
     }
 

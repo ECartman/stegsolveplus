@@ -1,5 +1,5 @@
 /* 
- * Copyright © 2024 Eduardo Vindas.
+ * Copyright © 2024,2026 Eduardo Vindas.
  * 
  * This Source Code Form is subject to the terms of the Mozilla Public
  * License, v. 2.0. If a copy of the MPL was not distributed with this
@@ -107,6 +107,14 @@ public class Footer extends javax.swing.JPanel {
     
         public PropertyPojo<String> getStatusBarPojo(){
         return myBidings.StatusBarText;
+    }
+
+    public PropertyPojo<Integer> getProgressPojo() {
+        return myBidings.Progressamt;
+    }
+
+    public BooleanPropertyPojo getIndeterminatePojo() {
+        return myBidings.Indeterminated;
     }
 
     /**
