@@ -17,6 +17,19 @@ examples:
 
 ![image](https://github.com/user-attachments/assets/cf0bce75-f9ae-4f17-a1fc-2e76e0396233)
 
+## Build and run
+
+You need Java 21 and Maven.
+
+1. Run `mvn install` in [AeonPojoBindingLib](https://github.com/ECartman/AeonPojoBindingLib) and in [AeonEdUtils](https://github.com/ECartman/AeonEdUtils). The `pom.xml` of this project has the versions that it needs.
+2. Run `mvn package` in this project. It creates two files in `target`. The one that ends with `jar-with-dependencies.jar` has everything inside, so you can copy it and run it alone:
+
+```
+java -jar StegsolvePlus-0.7.5-jar-with-dependencies.jar
+```
+
+The program creates a `Logs` folder where you run it.
+
 ## License
 
 Copyright © 2008-2026 Eduardo Vindas Cordoba.
