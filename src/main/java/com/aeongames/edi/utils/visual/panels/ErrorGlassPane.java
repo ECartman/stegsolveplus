@@ -116,7 +116,7 @@ public class ErrorGlassPane extends javax.swing.JPanel {
         LbErrorTittle.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
         LbErrorTittle.setIcon(new javax.swing.ImageIcon(getClass().getResource("/com/aeongames/stegsolveplus/ui/reporterr.png"))); // NOI18N
         LbErrorTittle.setText("Error");
-        LbErrorTittle.setToolTipText("Error on Execution");
+        LbErrorTittle.setToolTipText("Execution error");
         if(errdata!=null&&errdata.getErrorTittle()!=null){
             LbErrorTittle.setText(errdata.getErrorTittle());
             LbErrorTittle.setToolTipText(errdata.getErrorTittle());
@@ -143,7 +143,7 @@ public class ErrorGlassPane extends javax.swing.JPanel {
         });
 
         jLabel1.setIcon(new javax.swing.ImageIcon(getClass().getResource("/com/aeongames/stegsolveplus/ui/rightarrow.png"))); // NOI18N
-        jLabel1.setText("Click Here To Show Error Stack");
+        jLabel1.setText("Click here to show the error details");
         jLabel1.addMouseListener(new java.awt.event.MouseAdapter() {
             public void mouseClicked(java.awt.event.MouseEvent evt) {
                 jLabel1ShowStack(evt);

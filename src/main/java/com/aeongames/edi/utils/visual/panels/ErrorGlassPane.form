@@ -167,7 +167,7 @@
                           <Image iconType="3" name="/com/aeongames/stegsolveplus/ui/reporterr.png"/>
                         </Property>
                         <Property name="text" type="java.lang.String" value="Error"/>
-                        <Property name="toolTipText" type="java.lang.String" value="Error on Execution"/>
+                        <Property name="toolTipText" type="java.lang.String" value="Execution error"/>
                       </Properties>
                       <AuxValues>
                         <AuxValue name="JavaCodeGenerator_InitCodePost" type="java.lang.String" value="if(errdata!=null&amp;&amp;errdata.getErrorTittle()!=null){&#xa;LbErrorTittle.setText(errdata.getErrorTittle());&#xa;LbErrorTittle.setToolTipText(errdata.getErrorTittle());&#xa;}"/>
@@ -219,7 +219,7 @@
                             <Property name="icon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
                               <Image iconType="3" name="/com/aeongames/stegsolveplus/ui/rightarrow.png"/>
                             </Property>
-                            <Property name="text" type="java.lang.String" value="Click Here To Show Error Stack"/>
+                            <Property name="text" type="java.lang.String" value="Click here to show the error details"/>
                           </Properties>
                           <Events>
                             <EventHandler event="mouseClicked" listener="java.awt.event.MouseListener" parameters="java.awt.event.MouseEvent" handler="jLabel1ShowStack"/>

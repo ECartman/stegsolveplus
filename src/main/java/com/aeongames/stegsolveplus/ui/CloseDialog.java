@@ -91,7 +91,7 @@ public class CloseDialog extends javax.swing.JDialog {
             }
         });
 
-        jLabel1.setText(String.format("<html>Are you sure you want to Exit %s?", bundle.getString("app.name.short")));
+        jLabel1.setText(String.format("<html>Are you sure you want to exit %s?", bundle.getString("app.name.short")));
 
         jLabel2.setIcon(new javax.swing.ImageIcon(getClass().getResource("/com/aeongames/stegsolveplus/ui/exit.png"))); // NOI18N
 

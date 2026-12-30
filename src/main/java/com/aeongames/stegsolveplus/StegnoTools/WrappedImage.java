@@ -19,6 +19,8 @@ import java.nio.file.Path;
 import java.io.IOException;
 import java.nio.file.Files;
 import javax.imageio.ImageIO;
+import javax.imageio.ImageReader;
+import javax.imageio.event.IIOReadUpdateListener;
 import java.util.logging.Level;
 import java.nio.charset.Charset;
 import java.awt.image.DataBuffer;
@@ -31,6 +33,8 @@ import java.awt.image.BufferedImage;
 import java.awt.image.DataBufferInt;
 import java.awt.image.DataBufferByte;
 import java.nio.file.StandardOpenOption;
+import com.drew.imaging.FileType;
+import com.drew.imaging.FileTypeDetector;
 import com.drew.imaging.ImageMetadataReader;
 import com.aeongames.edi.utils.pojo.PropertyPojo;
 import com.drew.imaging.ImageProcessingException;
@@ -249,9 +253,9 @@ public final class WrappedImage {
         } else if (Objects.nonNull(UrlSource)) {
             handleURLSource(ReporterFuntion, ProgressFuntion);
         }
-        ReporterFuntion.accept("setting Color Buffers");
+        ReporterFuntion.accept("Setting the color buffers");
         setupDataBuffer();
-        ReporterFuntion.accept(Objects.isNull(ImageProblem) ? "Finishing Processing the Image."
+        ReporterFuntion.accept(Objects.isNull(ImageProblem) ? "Finished processing the image."
                 : String.format("Warning: the image is damaged or not complete (%s)", ImageProblem));
     }
 
@@ -274,13 +278,109 @@ public final class WrappedImage {
      */
     private void ReadImage(byte[] data, Consumer<String> ReporterFuntion) throws IOException {
         try {
-            ReporterFuntion.accept("Reading Image metadata");
+            ReporterFuntion.accept("Reading the image metadata");
             Imagemetadata = ImageMetadataReader.readMetadata(new ByteArrayInputStream(data), data.length);
         } catch (ImageProcessingException MetaErr) {
             LoggingHelper.getLogger("ReadOnlyBuffImage").log(Level.SEVERE, "Unable to read Image Metadata", MetaErr);
+        } catch (IOException | RuntimeException MetaErr) {
+            //the file is damaged. but the pixels can still be fine.
+            ImageProblem = describe(MetaErr);
+            LoggingHelper.getLogger("ReadOnlyBuffImage").log(Level.SEVERE, "Unable to read Image Metadata", MetaErr);
         }
-        ReporterFuntion.accept("Reading the Image Raster and Image pixel data");
-        originalImage = readPixels(data);
+        ReporterFuntion.accept("Reading the pixels of the image");
+        try {
+            originalImage = readPixels(data);
+        } catch (IOException ex) {
+            originalImage = recoverPixels(data);
+            if (Objects.isNull(originalImage)) {
+                throw ex;
+            }
+            if (Objects.isNull(ImageProblem)) {
+                ImageProblem = describe(ex);
+            }
+            LoggingHelper.getLogger("ReadOnlyBuffImage").log(Level.WARNING, "The image is damaged, only a part of it was read", ex);
+        }
+        if (Objects.isNull(originalImage)) {
+            //Java does not send an error if it does not know the format.
+            throw new IOException(unsupportedMessage(data));
+        }
+    }
+
+    private static String unsupportedMessage(byte[] data) {
+        var type = FileType.Unknown;
+        try {
+            type = FileTypeDetector.detectFileType(new ByteArrayInputStream(data));
+        } catch (IOException ex) {
+            //it is too short to know what it is.
+        }
+        return String.format("%s. The supported formats are PNG, JPG, GIF, BMP and TIFF.", type == FileType.Unknown
+                ? "This is not an image, or its format is not known" : String.format("The format %s is not supported", type.getName()));
+    }
+
+    private static String describe(Exception ex) {
+        return Objects.requireNonNullElse(ex.getMessage(), "the data ends too early");
+    }
+
+    /**
+     * reads the part of a damaged image that comes before the damage. the rest
+     * of the image stays empty.
+     *
+     * @return the image, or null if no part of it can be read.
+     */
+    private static BufferedImage recoverPixels(byte[] data) {
+        try (var stream = ImageIO.createImageInputStream(new ByteArrayInputStream(data))) {
+            var reader = ImageIO.getImageReaders(stream).next();
+            var counter = new UpdateCounter();
+            BufferedImage result = null;
+            try {
+                reader.addIIOReadUpdateListener(counter);
+                reader.setInput(stream, true, true);
+                result = reader.getImageTypes(0).next().createBufferedImage(reader.getWidth(0), reader.getHeight(0));
+                var parameters = reader.getDefaultReadParam();
+                parameters.setDestination(result);
+                reader.read(0, parameters);
+            } catch (IOException expected) {
+                //the damage. what was read before it is already in the result.
+            } finally {
+                reader.dispose();
+            }
+            return counter.updates > 0 ? result : null;
+        } catch (IOException | RuntimeException ex) {
+            return null;
+        }
+    }
+
+    /**
+     * counts how many times the reader wrote pixels.
+     */
+    private static final class UpdateCounter implements IIOReadUpdateListener {
+
+        private int updates = 0;
+
+        @Override
+        public void imageUpdate(ImageReader source, BufferedImage image, int minX, int minY, int width, int height, int periodX, int periodY, int[] bands) {
+            updates++;
+        }
+
+        @Override
+        public void passStarted(ImageReader source, BufferedImage image, int pass, int minPass, int maxPass, int minX, int minY, int periodX, int periodY, int[] bands) {
+        }
+
+        @Override
+        public void passComplete(ImageReader source, BufferedImage image) {
+        }
+
+        @Override
+        public void thumbnailPassStarted(ImageReader source, BufferedImage image, int pass, int minPass, int maxPass, int minX, int minY, int periodX, int periodY, int[] bands) {
+        }
+
+        @Override
+        public void thumbnailUpdate(ImageReader source, BufferedImage image, int minX, int minY, int width, int height, int periodX, int periodY, int[] bands) {
+        }
+
+        @Override
+        public void thumbnailPassComplete(ImageReader source, BufferedImage image) {
+        }
     }
 
     /**
@@ -325,9 +425,9 @@ public final class WrappedImage {
     private void ReadImageText(BufferedInputStream bis, int filesize, ImageReporter ReporterObject) throws IOException {
         //set the buffer mark to go back in the buffer. 
         bis.mark((int) filesize + 1);
-        ReporterObject.StatusText.setValue("attempting to read Text From the File bytes.");
+        ReporterObject.StatusText.setValue("Reading the text from the bytes of the file.");
         ReadStringfrom(ReporterObject.ImageBinaryTextSingleByte, MIN_STRING, StandardCharsets.UTF_8, bis, true);
-        ReporterObject.StatusText.setValue("Resetting The Stream");
+        ReporterObject.StatusText.setValue("Resetting the stream");
         bis.reset();
         ReadStringfrom(ReporterObject.ImageBinaryTextWide, MIN_STRING, StandardCharsets.UTF_16, bis, true);
         bis.reset(); // Reset to the beginning for ImageIO
@@ -390,10 +490,10 @@ public final class WrappedImage {
     private void handleFileSource(Consumer<String> ReporterFuntion) throws IOException {
         try {
             var data = Files.readAllBytes(PathSource);
-            ReporterFuntion.accept(String.format("The File to be loaded is of size: %d", data.length));
+            ReporterFuntion.accept(String.format("The size of the file is %d bytes", data.length));
             ReadImage(data, ReporterFuntion);
         } catch (IOException ex) {
-            ReporterFuntion.accept("Fail to Read The file.");
+            ReporterFuntion.accept("Failed to read the file.");
             LoggingHelper.getLogger("ReadOnlyBuffImage").log(Level.SEVERE, "IO Exception loading the Image", ex);
             throw ex;
         }
@@ -429,10 +529,10 @@ public final class WrappedImage {
             ReporterFuntion.accept(String.format("Connecting to %s", UrlSource.getHost()));
             ProgressFuntion.accept(-1);
             LinkData = new LinkReader(PROGRAM_NAME).read(UrlSource, downloadReporter(ReporterFuntion, ProgressFuntion));
-            ReporterFuntion.accept(String.format("Downloaded data size: %d", LinkData.length));
+            ReporterFuntion.accept(String.format("Downloaded %d bytes", LinkData.length));
             ReadImage(LinkData, ReporterFuntion);
         } catch (IOException ex) {
-            ReporterFuntion.accept("Unable to download the Image.");
+            ReporterFuntion.accept("Unable to download the image.");
             LoggingHelper.getLogger("ReadOnlyBuffImage").log(Level.SEVERE, "Unable to download or read the data", ex);
             throw ex;
         }
@@ -443,9 +543,9 @@ public final class WrappedImage {
         int filesize = 8192;
         try {
             filesize = (int) Files.size(PathSource);
-            ReporterObject.StatusText.setValue(String.format("The File to be loaded is of size: %d", filesize));
+            ReporterObject.StatusText.setValue(String.format("The size of the file is %d bytes", filesize));
         } catch (IOException ex) {
-            ReporterObject.StatusText.setValue("Failed to Read the Filesize Attribute from the file.");
+            ReporterObject.StatusText.setValue("Failed to read the size of the file.");
             LoggingHelper.getLogger("ReadOnlyBuffImage").log(Level.SEVERE, "Unable to determine File Size", ex);
         }
         /*
@@ -460,7 +560,7 @@ public final class WrappedImage {
         try (var bis = new BufferedInputStream(Files.newInputStream(PathSource, StandardOpenOption.READ), filesize)) {
             ReadImageText(bis, filesize, ReporterObject);
         } catch (IOException ex) {
-            ReporterObject.StatusText.setValue("Fail to Read The file.");
+            ReporterObject.StatusText.setValue("Failed to read the file.");
             LoggingHelper.getLogger("ReadOnlyBuffImage").log(Level.SEVERE, "IO Exception loading the Image", ex);
             throw ex;
         }

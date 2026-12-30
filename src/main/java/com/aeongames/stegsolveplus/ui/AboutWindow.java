@@ -83,6 +83,7 @@ public class AboutWindow extends javax.swing.JDialog {
         txtAboutInfo.setColumns(20);
         txtAboutInfo.setLineWrap(true);
         txtAboutInfo.setRows(5);
+        txtAboutInfo.setWrapStyleWord(true);
         txtAboutInfo.setText(bundle.getString("app.about"));
         jScrollPane1.setViewportView(txtAboutInfo);
 

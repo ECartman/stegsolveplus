@@ -106,7 +106,7 @@ public class MainFrame extends javax.swing.JFrame {
      */
     private String getLinkFromPrompt() {
         var UIresponse = JOptionPane.showInputDialog(this,
-                "Please Provide a Image Url to Load",
+                "Please enter the URL of an image",
                 "URL Request", JOptionPane.QUESTION_MESSAGE,
                 new ImageIcon(this.getIconImage().getScaledInstance(50, 50, Image.SCALE_FAST),
                         "AppIcon"), null, null);
@@ -158,7 +158,7 @@ public class MainFrame extends javax.swing.JFrame {
         });
 
         FileMenu.setText("File");
-        FileMenu.setToolTipText("File Menu");
+        FileMenu.setToolTipText("File menu");
 
         MOpenFile.setAccelerator(javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_O, java.awt.event.InputEvent.CTRL_DOWN_MASK));
         MOpenFile.setIcon(new javax.swing.ImageIcon(getClass().getResource("/com/aeongames/stegsolveplus/ui/file_open_20dp_opsz20.png"))); // NOI18N
@@ -217,7 +217,7 @@ public class MainFrame extends javax.swing.JFrame {
         jMenu1.add(MOrunAnalysis);
 
         jMenuItem1.setAccelerator(javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_F8, 0));
-        jMenuItem1.setText("ReadImageText");
+        jMenuItem1.setText("Read Image Text");
         jMenuItem1.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 jMenuItem1ActionPerformed(evt);
@@ -248,7 +248,7 @@ public class MainFrame extends javax.swing.JFrame {
         jMenu2.add(jMenuItem3);
 
         executeGC.setText("Execute GC");
-        executeGC.setToolTipText("Attemp to Clean Any Dangling Bits of Data from Memory.");
+        executeGC.setToolTipText("Attempts to clean unused data from the memory.");
         executeGC.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 executeGCActionPerformed(evt);

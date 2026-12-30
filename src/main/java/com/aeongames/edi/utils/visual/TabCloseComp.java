@@ -184,7 +184,7 @@ public class TabCloseComp extends javax.swing.JPanel {
     private class TabButton extends JButton {
 
         public TabButton() {
-            setToolTipText("close this tab");
+            setToolTipText("Close this tab");
             setUI(new BasicButtonUI());
             //Make it transparent
             setContentAreaFilled(false);
