@@ -33,6 +33,8 @@ import java.awt.image.BufferedImage;
 import java.awt.image.DataBufferInt;
 import java.awt.image.DataBufferByte;
 import java.nio.file.StandardOpenOption;
+import com.drew.imaging.FileType;
+import com.drew.imaging.FileTypeDetector;
 import com.drew.imaging.ImageMetadataReader;
 import com.aeongames.edi.utils.pojo.PropertyPojo;
 import com.drew.imaging.ImageProcessingException;
@@ -298,6 +300,21 @@ public final class WrappedImage {
             }
             LoggingHelper.getLogger("ReadOnlyBuffImage").log(Level.WARNING, "The image is damaged, only a part of it was read", ex);
         }
+        if (Objects.isNull(originalImage)) {
+            //Java does not send an error if it does not know the format.
+            throw new IOException(unsupportedMessage(data));
+        }
+    }
+
+    private static String unsupportedMessage(byte[] data) {
+        var type = FileType.Unknown;
+        try {
+            type = FileTypeDetector.detectFileType(new ByteArrayInputStream(data));
+        } catch (IOException ex) {
+            //it is too short to know what it is.
+        }
+        return String.format("%s. The supported formats are PNG, JPG, GIF, BMP and TIFF.", type == FileType.Unknown
+                ? "This is not an image, or its format is not known" : String.format("The format %s is not supported", type.getName()));
     }
 
     private static String describe(Exception ex) {

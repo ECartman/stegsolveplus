@@ -13,6 +13,7 @@ import com.aeongames.stegsolveplus.ui.InvestigationModel;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -27,6 +28,7 @@ import javax.swing.JTextArea;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -88,6 +90,13 @@ class DamagedImageTest {
     void anImageWithoutPixelsIsAnError() throws IOException {
         byte[] data = create("png");
         assertThrows(IOException.class, () -> load(Arrays.copyOf(data, 60), new ArrayList<>()));
+    }
+
+    @ParameterizedTest
+    @CsvSource({"RIFF1234WEBPVP8X12345678, The format WebP is not supported", "this is only text, This is not an image", "'', This is not an image"})
+    void aFormatThatJavaCannotReadHasAClearError(String data, String message) {
+        var error = assertThrows(IOException.class, () -> load(data.getBytes(StandardCharsets.US_ASCII), new ArrayList<>()));
+        assertTrue(error.getMessage().startsWith(message), error.getMessage());
     }
 
     @Test
