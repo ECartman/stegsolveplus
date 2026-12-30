@@ -19,10 +19,13 @@ import java.net.InetAddress;
 import java.net.ServerSocket;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import javax.imageio.ImageIO;
+import javax.swing.JProgressBar;
 import javax.swing.JTextArea;
 import javax.swing.SwingUtilities;
 import javax.swing.text.JTextComponent;
@@ -128,6 +131,32 @@ class LinkTest {
         assertTrue(finished.await(20, TimeUnit.SECONDS));
         waitForText((JTextComponent) field(tab, "txtFileText01"), "hidden message");
         assertEquals(1, downloads.get());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"/image.jpg", "/nosize.jpg", "/cut.jpg", "/missing.jpg"})
+    void theFooterShowsTheDownload(String path) throws Exception {
+        var tab = open(path);
+        var footer = (Footer) field(tab, "pFooter");
+        var texts = new CopyOnWriteArrayList<String>();
+        var percents = new CopyOnWriteArrayList<Integer>();
+        var unknown = new CopyOnWriteArrayList<Boolean>();
+        footer.getStatusBarPojo().addPropertyListener((source, value) -> texts.add(value));
+        footer.getProgressPojo().addPropertyListener((source, value) -> percents.add(value));
+        footer.getIndeterminatePojo().addPropertyListener((source, value) -> unknown.add(value));
+        load(tab);
+        assertTrue(texts.contains("Connecting to 127.0.0.1"), texts::toString);
+        assertTrue(unknown.contains(true));
+        assertEquals(path.equals("/image.jpg"), percents.contains(100));
+        assertEquals(path.equals("/image.jpg"), texts.stream().anyMatch(text -> text.endsWith("(100%)")), texts::toString);
+        assertEquals(!path.equals("/missing.jpg"), texts.stream().anyMatch(text -> text.startsWith("Downloading: ")), texts::toString);
+        assertEquals(0, footer.getProgressPojo().getValue());
+        assertFalse(footer.getIndeterminatePojo().getValue());
+        SwingUtilities.invokeAndWait(() -> {
+            var bar = Arrays.stream(footer.getComponents()).filter(JProgressBar.class::isInstance).map(JProgressBar.class::cast).findFirst().orElseThrow();
+            assertEquals(0, bar.getValue());
+            assertFalse(bar.isIndeterminate());
+        });
     }
 
     @ParameterizedTest

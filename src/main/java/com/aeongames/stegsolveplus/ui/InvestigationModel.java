@@ -9,6 +9,7 @@
  */
 package com.aeongames.stegsolveplus.ui;
 
+import com.aeongames.edi.utils.pojo.BooleanPropertyPojo;
 import com.aeongames.edi.utils.pojo.PropertyPojo;
 import com.aeongames.edi.utils.visual.link.JtextComponentAppendUpdateBind;
 import com.drew.metadata.Directory;
@@ -32,6 +33,8 @@ public class InvestigationModel {
     private PropertyPojo<String> FileBinarytoStrings = PropertyPojo.newStringPojo();    
     private PropertyPojo<String> FileSecondBinarytoStrings = PropertyPojo.newStringPojo();
     private PropertyPojo<String> StatusBarText;
+    private PropertyPojo<Integer> ProgressPercent;
+    private BooleanPropertyPojo ProgressUnknown;
 
     public PropertyPojo<String> getSingleByteTextPojo(){
         return FileBinarytoStrings;
@@ -68,6 +71,23 @@ public class InvestigationModel {
 
     public void setStatusBarTextPojo(PropertyPojo<String> statusbar) {
         StatusBarText = Objects.requireNonNull(statusbar, "the Status Bar Pojo Should not be null");
+    }
+
+    public void setProgressPojos(PropertyPojo<Integer> percent, BooleanPropertyPojo unknown) {
+        ProgressPercent = Objects.requireNonNull(percent, "the progress Pojo Should not be null");
+        ProgressUnknown = Objects.requireNonNull(unknown, "the unknown progress Pojo Should not be null");
+    }
+
+    /**
+     * it can be called from any thread. the binds update the window.
+     *
+     * @param percent from 0 to 100, or -1 if the progress is not known.
+     */
+    public void ReportProgress(int percent) {
+        if (Objects.nonNull(ProgressPercent)) {
+            ProgressUnknown.setValue(percent < 0);
+            ProgressPercent.setValue(Math.max(percent, 0));
+        }
     }
 
     public void ReportStatus(List<String> chunks) {

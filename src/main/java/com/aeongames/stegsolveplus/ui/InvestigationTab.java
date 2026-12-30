@@ -86,6 +86,7 @@ public class InvestigationTab extends Tab {
         //TODO:model.linkCharsetLabelfirst(txtcharset01);
         //TODO:model.linkCharsetLabelSecond(txtcharset02);
         model.setStatusBarTextPojo(pFooter.getStatusBarPojo());
+        model.setProgressPojos(pFooter.getProgressPojo(), pFooter.getIndeterminatePojo());
         return model;
     }
 

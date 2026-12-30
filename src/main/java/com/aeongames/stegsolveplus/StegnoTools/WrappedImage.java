@@ -24,6 +24,7 @@ import java.nio.charset.Charset;
 import java.awt.image.DataBuffer;
 import com.drew.metadata.Metadata;
 import java.util.function.Consumer;
+import java.util.function.IntConsumer;
 import java.io.BufferedInputStream;
 import java.io.ByteArrayInputStream;
 import java.awt.image.BufferedImage;
@@ -35,6 +36,7 @@ import com.aeongames.edi.utils.pojo.PropertyPojo;
 import com.drew.imaging.ImageProcessingException;
 import com.aeongames.edi.utils.error.LoggingHelper;
 import com.aeongames.edi.utils.web.LinkReader;
+import com.aeongames.edi.utils.web.ProgressListener;
 import com.aeongames.edi.utils.text.StringExtractor;
 import java.nio.charset.StandardCharsets;
 
@@ -219,6 +221,19 @@ public final class WrappedImage {
     }
 
     public void LoadImage(Consumer<String> ReporterFuntion) throws IOException {
+        LoadImage(ReporterFuntion, (percent) -> {
+        });
+    }
+
+    /**
+     * loads the image from its source.
+     *
+     * @param ReporterFuntion gets the text of the current step.
+     * @param ProgressFuntion gets the percent of the download, or -1 if the
+     * server does not send the size. a file does not report it.
+     * @throws IOException if the image cannot be read.
+     */
+    public void LoadImage(Consumer<String> ReporterFuntion, IntConsumer ProgressFuntion) throws IOException {
         if (ReporterFuntion == null) {
             ReporterFuntion = (t) -> {
             };
@@ -228,7 +243,7 @@ public final class WrappedImage {
         } else if (Objects.nonNull(PathSource)) {
             handleFileSource(ReporterFuntion);
         } else if (Objects.nonNull(UrlSource)) {
-            handleURLSource(ReporterFuntion);
+            handleURLSource(ReporterFuntion, ProgressFuntion);
         }
         ReporterFuntion.accept("setting Color Buffers");
         setupDataBuffer();
@@ -353,10 +368,36 @@ public final class WrappedImage {
         }
     }
 
-    private void handleURLSource(Consumer<String> ReporterFuntion) throws IOException {
+    private static String readableSize(long bytes) {
+        return bytes < 1024 * 1024 ? String.format("%d KB", (bytes + 1023) / 1024) : String.format("%.1f MB", bytes / (1024.0 * 1024.0));
+    }
+
+    /**
+     * sends the progress to the window, but only when it looks different.
+     */
+    private static ProgressListener downloadReporter(Consumer<String> ReporterFuntion, IntConsumer ProgressFuntion) {
+        return new ProgressListener() {
+            private String lastText = "";
+
+            @Override
+            public void progress(long downloaded, long total) {
+                int percent = total > 0 ? (int) (downloaded * 100 / total) : -1;
+                var text = percent < 0 ? String.format("Downloading: %s", readableSize(downloaded))
+                        : String.format("Downloading: %s of %s (%d%%)", readableSize(downloaded), readableSize(total), percent);
+                if (!text.equals(lastText)) {
+                    lastText = text;
+                    ReporterFuntion.accept(text);
+                    ProgressFuntion.accept(percent);
+                }
+            }
+        };
+    }
+
+    private void handleURLSource(Consumer<String> ReporterFuntion, IntConsumer ProgressFuntion) throws IOException {
         try {
-            ReporterFuntion.accept("Downloading the Image");
-            LinkData = new LinkReader(PROGRAM_NAME).read(UrlSource);
+            ReporterFuntion.accept(String.format("Connecting to %s", UrlSource.getHost()));
+            ProgressFuntion.accept(-1);
+            LinkData = new LinkReader(PROGRAM_NAME).read(UrlSource, downloadReporter(ReporterFuntion, ProgressFuntion));
             ReporterFuntion.accept(String.format("Downloaded data size: %d", LinkData.length));
             ReadImage(LinkData, ReporterFuntion);
         } catch (IOException ex) {
