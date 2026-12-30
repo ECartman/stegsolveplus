@@ -20,7 +20,6 @@ import com.aeongames.edi.utils.text.LabelText;
 import java.util.concurrent.ExecutionException;
 import com.aeongames.edi.utils.visual.panels.ImagePanel;
 import com.aeongames.edi.utils.visual.ImageScaleComponents;
-import org.pushingpixels.radiance.theming.internal.RadianceSynapse;
 
 /**
  * a Panel that Displays a loading screen until a image is setup to be display.
@@ -238,7 +237,6 @@ public class ImagePreviewPanel extends javax.swing.JPanel {
         ImagThumbpanel.setBackground(new java.awt.Color(255, 255, 255));
         ImagThumbpanel.setArcHeight(20);
         ImagThumbpanel.setArcWidth(20);
-        ImagThumbpanel.putClientProperty(RadianceSynapse.COLORIZATION_FACTOR, 1.0);
 
         jPanel1.setBorder(javax.swing.BorderFactory.createBevelBorder(javax.swing.border.BevelBorder.RAISED));
 

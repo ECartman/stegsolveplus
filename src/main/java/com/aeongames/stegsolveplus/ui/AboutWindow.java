@@ -10,7 +10,6 @@ package com.aeongames.stegsolveplus.ui;
 
 import java.awt.Image;
 import javax.swing.ImageIcon;
-import org.pushingpixels.radiance.theming.internal.RadianceSynapse;
 
 /**
  *
@@ -26,8 +25,6 @@ public class AboutWindow extends javax.swing.JDialog {
     public AboutWindow(java.awt.Frame parent, boolean modal) {
         super(parent, modal);
         initComponents();
-        //for the RADIANCE UI this will set the panner NOT to morph colors when painting.
-        jPanel1.putClientProperty(RadianceSynapse.COLORIZATION_FACTOR, 1.0);
         setTitle(String.format("About %s",bundle.getString("app.name")));
         txtAboutInfo.setCaretPosition(0);
     }
