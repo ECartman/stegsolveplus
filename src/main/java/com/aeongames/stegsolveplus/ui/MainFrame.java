@@ -456,10 +456,12 @@ public class MainFrame extends javax.swing.JFrame {
         return loadImages(pathList);
     }
 
-    private boolean loadImages(final List<Path> FileList) {        
-        if (FileList.isEmpty()) {
+    private boolean loadImages(final List<Path> requestedFiles) {
+        if (requestedFiles.isEmpty()) {
             return false;
         }
+        //a copy, because the provided list might not allow changes.
+        final var FileList = new ArrayList<Path>(requestedFiles);
         //do the fast check if already has a tab avail
         for (var iterator = FileList.iterator(); iterator.hasNext();) {
             Path next = iterator.next();
