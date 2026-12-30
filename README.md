@@ -2,8 +2,9 @@
 This is A Tool Currently Work In progress 
 that is inteded to facilitate doing steganographic analysis. and to do in a way 
 that is as much automated.
-we do a reimplementation of stegsolve using java and based on the aproach that Caesum took for his tool (Stegsolve) 
-to Help and eventually automate solve Stegnography challenges or to get clues easier. 
+The goal is to help to solve steganography challenges, or to get clues more easily, and to automate it in the future.
+
+The idea was inspired by **Stegsolve**, the tool by Caesum. I studied what that tool does, but this project does not copy any of its code: everything stegsolveplus does is my own implementation.
 
 the tool Support opening files via File menu or using Drag and Drop 
 (in the future we would like to pull data from the Clipboard.) 
