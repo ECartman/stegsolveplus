@@ -17,6 +17,7 @@ import java.util.Objects;
 import java.awt.Dimension;
 import java.nio.file.Path;
 import java.io.IOException;
+import java.nio.channels.ClosedByInterruptException;
 import java.nio.file.Files;
 import java.nio.file.NoSuchFileException;
 import javax.imageio.ImageIO;
@@ -538,6 +539,8 @@ public final class WrappedImage {
             LinkData = new LinkReader(PROGRAM_NAME).read(UrlSource, downloadReporter(ReporterFuntion, ProgressFuntion));
             ReporterFuntion.accept(String.format("Downloaded %d bytes", LinkData.length));
             ReadImage(LinkData, ReporterFuntion);
+        } catch (ClosedByInterruptException ex) {
+            throw ex; //the tab was closed. it is not an error of the link.
         } catch (IOException ex) {
             ReporterFuntion.accept("Unable to download the image.");
             LoggingHelper.getLogger("ReadOnlyBuffImage").log(Level.SEVERE, "Unable to download or read the data", ex);

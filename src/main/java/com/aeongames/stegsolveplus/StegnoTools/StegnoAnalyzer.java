@@ -16,6 +16,7 @@ import java.awt.Color;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
+import java.nio.channels.ClosedByInterruptException;
 import java.net.URL;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -360,8 +361,13 @@ public class StegnoAnalyzer {
                 }
                 publish(Stage);
                 Imageholder.LoadImage((t) -> publish(t), (percent) -> LinkPojo.ReportProgress(percent));
+                if (isCancelled()) {
+                    return null;
+                }
                 LinkPojo.ReportMetadata(Imageholder.getMetadataCopy());
                 ImageCache = new CanvasContainer(Imageholder);
+            } catch (ClosedByInterruptException ex) {
+                throw ex; //the tab was closed. there is nothing to report.
             } catch (IOException ex) {
                 Stage = String.format("Unable to load the image for analysis due to an error: %s", ex.getMessage());
                 publish(Stage);
