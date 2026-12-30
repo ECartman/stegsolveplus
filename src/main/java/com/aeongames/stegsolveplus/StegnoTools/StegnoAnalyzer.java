@@ -384,6 +384,9 @@ public class StegnoAnalyzer {
             BufferedImage results = null;
             try {
                 results = get();
+            } catch (CancellationException ex) {
+                //the tab was closed. an error here can also stop the end of other tabs.
+                loger.log(Level.INFO, "The load of the image was cancelled");
             } catch (InterruptedException | ExecutionException ex) {
                 loger.log(Level.SEVERE, "Error loading the image", ex);
             }

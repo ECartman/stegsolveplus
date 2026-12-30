@@ -13,6 +13,8 @@ import com.aeongames.stegsolveplus.StegnoTools.StegnoAnalyzer;
 import java.awt.image.BufferedImage;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
@@ -21,6 +23,8 @@ import javax.swing.SwingUtilities;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -95,6 +99,50 @@ class BusyTabTest {
         assertTrue(footer(tab).startsWith("The analysis finished: "), footer(tab));
         SwingUtilities.invokeAndWait(tab::TextAnalize);
         waitUntilReady(tab);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"good.png", "text.png", "missing.png"})
+    void theTabIsBusyOnlyWhileItLoads(String name) throws Exception {
+        Files.writeString(folder.resolve("text.png"), "only text");
+        var tab = open(folder.resolve(name));
+        var changes = new CopyOnWriteArrayList<Object>();
+        tab.addBusyListener(event -> changes.add(event.getNewValue()));
+        SwingUtilities.invokeAndWait(() -> {
+            tab.startLoad();
+            assertTrue(tab.isBusy());
+        });
+        waitUntilReady(tab);
+        assertEquals(List.of(true, false), changes);
+        SwingUtilities.invokeAndWait(tab::startLoad);
+        assertFalse(tab.isBusy(), "it must not load again");
+    }
+
+    @Test
+    void closingATabThatLoadsMakesItReady() throws Exception {
+        var tab = open(good);
+        SwingUtilities.invokeAndWait(() -> {
+            tab.startLoad();
+            tab.Close(true);
+        });
+        waitUntilReady(tab);
+    }
+
+    @Test
+    void closingATabDoesNotStopTheOthers() throws Exception {
+        var errors = new CopyOnWriteArrayList<Throwable>();
+        SwingUtilities.invokeAndWait(() -> Thread.currentThread().setUncaughtExceptionHandler((thread, error) -> errors.add(error)));
+        for (int i = 0; i < 5; i++) {
+            var closed = open(good);
+            var other = open(good);
+            SwingUtilities.invokeAndWait(() -> {
+                closed.startLoad();
+                other.startLoad();
+                closed.Close(true);
+            });
+            waitUntilReady(other);
+        }
+        assertEquals(List.of(), errors);
     }
 
     @Test

@@ -193,6 +193,7 @@ public class InvestigationTab extends Tab {
                 showError("Error loading the file.");
                 return;
             }
+            setAvailable();
             Originalimg.SetImage(image, true);
         };
     }
@@ -512,8 +513,19 @@ public class InvestigationTab extends Tab {
     }// </editor-fold>//GEN-END:initComponents
 
     private void formComponentShown(java.awt.event.ComponentEvent evt) {//GEN-FIRST:event_formComponentShown
-        Analyst.LoadImageData(getImageLoadCallback());
+        startLoad();
     }//GEN-LAST:event_formComponentShown
+
+    /**
+     * loads the image. the tab is busy until the image or an error is shown. it
+     * is called each time that the tab is shown, but only the first one loads.
+     */
+    void startLoad() {
+        if (!isBusy && !Analyst.isLoadFinished()) {
+            setBusy();
+            Analyst.LoadImageData(getImageLoadCallback());
+        }
+    }
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private com.aeongames.edi.utils.visual.panels.JImageTabPane AnalysisTabs;

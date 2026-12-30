@@ -606,6 +606,7 @@ public class MainFrame extends javax.swing.JFrame {
                 DragAndDrophelper.unRegisterTarget(panel);
                 panel.setVisible(false);
             }
+            tab.startLoad();
             Tabcreated = true;
         }
         return Tabcreated;
