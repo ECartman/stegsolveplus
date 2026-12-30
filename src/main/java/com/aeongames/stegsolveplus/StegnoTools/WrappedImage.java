@@ -19,12 +19,10 @@ import java.nio.file.Path;
 import java.io.IOException;
 import java.nio.file.Files;
 import javax.imageio.ImageIO;
-import java.net.URLConnection;
 import java.util.logging.Level;
 import java.nio.charset.Charset;
 import java.awt.image.DataBuffer;
 import com.drew.metadata.Metadata;
-import java.net.HttpURLConnection;
 import java.util.function.Consumer;
 import java.io.BufferedInputStream;
 import java.io.ByteArrayInputStream;
@@ -36,6 +34,7 @@ import com.drew.imaging.ImageMetadataReader;
 import com.aeongames.edi.utils.pojo.PropertyPojo;
 import com.drew.imaging.ImageProcessingException;
 import com.aeongames.edi.utils.error.LoggingHelper;
+import com.aeongames.edi.utils.web.LinkReader;
 import com.aeongames.edi.utils.text.StringExtractor;
 import java.nio.charset.StandardCharsets;
 
@@ -56,9 +55,9 @@ import java.nio.charset.StandardCharsets;
 public final class WrappedImage {
 
     /**
-     * timeout to read a file from URL
+     * the name that the servers get when we download an image.
      */
-    private static final int URLTIMEOUT = 1000;//1 sec timout.
+    private static final String PROGRAM_NAME = "stegsolveplus";
     /**
      * this is the image we will use as "original". all the calculations read it
      * and none of them should write on it. this class will not provide it, only
@@ -81,6 +80,12 @@ public final class WrappedImage {
      * to write into they would take more time. for our pro
      */
     private Object ImageDataReference = null;
+
+    /**
+     * the data of the link. so the text comes from the same data than the image,
+     * and the link is only downloaded once. null if the source is a file.
+     */
+    private byte[] LinkData = null;
 
     /**
      * the File Path of the image to source
@@ -349,33 +354,14 @@ public final class WrappedImage {
     }
 
     private void handleURLSource(Consumer<String> ReporterFuntion) throws IOException {
-        URLConnection connection;
         try {
-            ReporterFuntion.accept("Setting The Connection");
-            connection = UrlSource.openConnection();
-            connection.setConnectTimeout(URLTIMEOUT);
-            connection.setReadTimeout(URLTIMEOUT);
-            ReporterFuntion.accept("Stablishing The Connection");
-            connection.connect();
-            // Make sure response code is in the 200 range.
-            if (connection instanceof HttpURLConnection httpconn) {
-                if (httpconn.getResponseCode() / 100 != 2) {
-                    ReporterFuntion.accept(String.format("unable to Connect error: %d", httpconn.getResponseCode()));
-                    LoggingHelper.getLogger("ReadOnlyBuffImage").log(Level.SEVERE, "Connection did not open with code 200");
-                    return;
-                }
-            }
-            //if we unable to determine the type of connection we open... oh well
-            //proceed with assumption it will work...
-            ReporterFuntion.accept("Lookingup Data Lenght.");
-            int datasize = connection.getContentLength();
-            ReporterFuntion.accept(String.format("data Size Reported as: %d", datasize));
-            try (var stream = connection.getInputStream()) {
-                ReadImage(stream.readAllBytes(), ReporterFuntion);
-            }
+            ReporterFuntion.accept("Downloading the Image");
+            LinkData = new LinkReader(PROGRAM_NAME).read(UrlSource);
+            ReporterFuntion.accept(String.format("Downloaded data size: %d", LinkData.length));
+            ReadImage(LinkData, ReporterFuntion);
         } catch (IOException ex) {
-            ReporterFuntion.accept("Connection Failed.");
-            LoggingHelper.getLogger("ReadOnlyBuffImage").log(Level.SEVERE, "Unable to open a Connection or read the data", ex);
+            ReporterFuntion.accept("Unable to download the Image.");
+            LoggingHelper.getLogger("ReadOnlyBuffImage").log(Level.SEVERE, "Unable to download or read the data", ex);
             throw ex;
         }
     }
@@ -409,34 +395,9 @@ public final class WrappedImage {
     }
 
     private void handleURLtextSource(ImageReporter ReporterObject) throws IOException {
-        URLConnection connection;
-        try {
-            ReporterObject.StatusText.setValue("Setting The Connection");
-            connection = UrlSource.openConnection();
-            connection.setConnectTimeout(URLTIMEOUT);
-            connection.setReadTimeout(URLTIMEOUT);
-            ReporterObject.StatusText.setValue("Stablishing The Connection");
-            connection.connect();
-            // Make sure response code is in the 200 range.
-            if (connection instanceof HttpURLConnection httpconn) {
-                if (httpconn.getResponseCode() / 100 != 2) {
-                    ReporterObject.StatusText.setValue(String.format("unable to Connect error: %d", httpconn.getResponseCode()));
-                    LoggingHelper.getLogger("ReadOnlyBuffImage").log(Level.SEVERE, "Connection did not open with code 200");
-                    return;
-                }
-            }
-            //if we unable to determine the type of connection we open... oh well
-            //proceed with assumption it will work...
-            ReporterObject.StatusText.setValue("Lookingup Data Lenght.");
-            int datasize = connection.getContentLength();
-            ReporterObject.StatusText.setValue(String.format("data Size Reported as: %d", datasize));
-            try (var bis = new BufferedInputStream(connection.getInputStream(), datasize)) {
-                ReadImageText(bis, datasize, ReporterObject);
-            }
-        } catch (IOException ex) {
-            ReporterObject.StatusText.setValue("Connection Failed.");
-            LoggingHelper.getLogger("ReadOnlyBuffImage").log(Level.SEVERE, "Unable to open a Connection or read the data", ex);
-            throw ex;
+        Objects.requireNonNull(LinkData, "the image is not yet loaded");
+        try (var bis = new BufferedInputStream(new ByteArrayInputStream(LinkData))) {
+            ReadImageText(bis, LinkData.length, ReporterObject);
         }
     }
 

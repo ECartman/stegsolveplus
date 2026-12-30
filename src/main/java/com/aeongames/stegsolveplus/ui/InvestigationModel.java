@@ -1,5 +1,5 @@
 /* 
- *  Copyright © 2025 Eduardo Vindas Cordoba.
+ *  Copyright © 2025-2026 Eduardo Vindas Cordoba.
  *  
  *  This Source Code Form is subject to the terms of the Mozilla Public
  *  License, v. 2.0. If a copy of the MPL was not distributed with this
@@ -56,14 +56,14 @@ public class InvestigationModel {
         if (Objects.nonNull(filetextfirstbind)) {
             filetextfirstbind.unbind();
         }
-        bind = new JtextComponentAppendUpdateBind(textFileStrings, FileBinarytoStrings);
+        filetextfirstbind = new JtextComponentAppendUpdateBind(textFileStrings, FileBinarytoStrings);
     }
     
     public void linkFiletxtSecond(JTextComponent textFileStrings ) {
         if (Objects.nonNull(filetextsecondtbind)) {
             filetextsecondtbind.unbind();
         }
-        bind = new JtextComponentAppendUpdateBind(textFileStrings, FileSecondBinarytoStrings);
+        filetextsecondtbind = new JtextComponentAppendUpdateBind(textFileStrings, FileSecondBinarytoStrings);
     }
 
     public void setStatusBarTextPojo(PropertyPojo<String> statusbar) {

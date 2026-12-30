@@ -1,0 +1,158 @@
+/*
+ *
+ * Copyright © 2026 Eduardo Vindas.
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at https://mozilla.org/MPL/2.0/.
+ *
+ */
+package com.aeongames.stegsolveplus.ui;
+
+import com.aeongames.stegsolveplus.StegnoTools.StegnoAnalyzer;
+import java.awt.image.BufferedImage;
+import java.io.BufferedReader;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.net.InetAddress;
+import java.net.ServerSocket;
+import java.net.URI;
+import java.nio.charset.StandardCharsets;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
+import javax.imageio.ImageIO;
+import javax.swing.JTextArea;
+import javax.swing.SwingUtilities;
+import javax.swing.text.JTextComponent;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/**
+ * checks that the images of a link are opened, and only if they are complete.
+ */
+class LinkTest {
+
+    private final AtomicInteger downloads = new AtomicInteger();
+    private ServerSocket server;
+    private byte[] file;
+
+    @BeforeEach
+    void startServer() throws Exception {
+        var image = new ByteArrayOutputStream();
+        assertTrue(ImageIO.write(new BufferedImage(64, 64, BufferedImage.TYPE_3BYTE_BGR), "jpg", image));
+        image.write("hidden message".getBytes(StandardCharsets.US_ASCII));
+        file = image.toByteArray();
+        server = new ServerSocket(0, 50, InetAddress.getLoopbackAddress());
+        var thread = new Thread(() -> {
+            while (true) {
+                try (var client = server.accept()) {
+                    var in = new BufferedReader(new InputStreamReader(client.getInputStream(), StandardCharsets.ISO_8859_1));
+                    String path = in.readLine().split(" ")[1];
+                    while (!in.readLine().isEmpty()) {
+                        //the headers are not needed
+                    }
+                    downloads.incrementAndGet();
+                    String head = path.startsWith("/missing") ? "404 Not Found\r\nContent-Length: 0\r\n"
+                            : path.startsWith("/nosize") ? "200 OK\r\n" : "200 OK\r\nContent-Length: " + file.length + "\r\n";
+                    var out = client.getOutputStream();
+                    out.write(("HTTP/1.1 " + head + "Connection: close\r\n\r\n").getBytes(StandardCharsets.ISO_8859_1));
+                    if (!path.startsWith("/missing")) {
+                        out.write(file, 0, path.startsWith("/cut") ? file.length - 20 : file.length);
+                    }
+                    out.flush();
+                } catch (IOException ex) {
+                    if (server.isClosed()) {
+                        return;
+                    }
+                }
+            }
+        });
+        thread.setDaemon(true);
+        thread.start();
+    }
+
+    @AfterEach
+    void stopServer() throws IOException {
+        server.close();
+    }
+
+    private InvestigationTab open(String path) throws Exception {
+        var tab = new InvestigationTab[1];
+        var link = URI.create("http://127.0.0.1:" + server.getLocalPort() + path).toURL();
+        SwingUtilities.invokeAndWait(() -> tab[0] = new InvestigationTab(link));
+        return tab[0];
+    }
+
+    private static Object field(InvestigationTab tab, String name) throws Exception {
+        var field = InvestigationTab.class.getDeclaredField(name);
+        field.setAccessible(true);
+        return field.get(tab);
+    }
+
+    private static BufferedImage load(InvestigationTab tab) throws Exception {
+        var result = new BufferedImage[1];
+        var loaded = new CountDownLatch(1);
+        ((StegnoAnalyzer) field(tab, "Analyst")).LoadImageData(image -> {
+            result[0] = image;
+            loaded.countDown();
+        });
+        assertTrue(loaded.await(20, TimeUnit.SECONDS));
+        return result[0];
+    }
+
+    private static void waitForText(JTextComponent box, String text) throws Exception {
+        long limit = System.currentTimeMillis() + 5_000;
+        while (!box.getText().contains(text) && System.currentTimeMillis() < limit) {
+            Thread.sleep(20);
+        }
+        assertTrue(box.getText().contains(text), "the box has: " + box.getText());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"/image.jpg", "/nosize.jpg"})
+    void theImageAndTheTextUseOneDownload(String path) throws Exception {
+        var tab = open(path);
+        var image = load(tab);
+        assertNotNull(image);
+        assertEquals(64, image.getWidth());
+        waitForText((JTextComponent) field(tab, "Metadatatxt"), "Image Width");
+        var finished = new CountDownLatch(1);
+        ((StegnoAnalyzer) field(tab, "Analyst")).RunTextAnalisys(ok -> finished.countDown());
+        assertTrue(finished.await(20, TimeUnit.SECONDS));
+        waitForText((JTextComponent) field(tab, "txtFileText01"), "hidden message");
+        assertEquals(1, downloads.get());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"/cut.jpg", "/missing.jpg"})
+    void anIncompleteImageIsNotShown(String path) throws Exception {
+        var tab = open(path);
+        assertNull(load(tab));
+        assertInstanceOf(IOException.class, ((StegnoAnalyzer) field(tab, "Analyst")).exceptionNow());
+    }
+
+    @Test
+    void eachBoxHasItsOwnConnection() throws Exception {
+        var model = new InvestigationModel();
+        var oldBox = new JTextArea();
+        var newBox = new JTextArea();
+        var secondBox = new JTextArea();
+        model.linkMetadataComponent(new JTextArea());
+        model.linkFiletxtFirst(oldBox);
+        model.linkFiletxtFirst(newBox);
+        model.linkFiletxtSecond(secondBox);
+        model.linkMetadataComponent(new JTextArea());
+        model.getSingleByteTextPojo().setValue("one");
+        model.getWideTextPojo().setValue("two");
+        waitForText(newBox, "one");
+        waitForText(secondBox, "two");
+        assertEquals("", oldBox.getText());
+    }
+}

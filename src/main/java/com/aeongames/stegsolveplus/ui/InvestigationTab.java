@@ -1,5 +1,5 @@
 /*
- * Copyright © 2024-2025 Eduardo Vindas.
+ * Copyright © 2024-2026 Eduardo Vindas.
  * 
  * This Source Code Form is subject to the terms of the Mozilla Public
  * License, v. 2.0. If a copy of the MPL was not distributed with this
@@ -54,13 +54,7 @@ public class InvestigationTab extends Tab {
     public InvestigationTab(Path FilePath) {
         FilePath = Objects.requireNonNull(FilePath, "provided path is null");
         initComponents();
-        LinkingPojo=new InvestigationModel();
-        LinkingPojo.linkMetadataComponent(Metadatatxt);
-        LinkingPojo.linkFiletxtFirst(txtFileText01);
-        LinkingPojo.linkFiletxtSecond(txtFileText2);        
-        //TODO:LinkingPojo.linkCharsetLabelfirst(txtcharset01);
-        //TODO:LinkingPojo.linkCharsetLabelSecond(txtcharset02);
-        LinkingPojo.setStatusBarTextPojo(pFooter.getStatusBarPojo());
+        LinkingPojo = createModel();
         SetTitleInternal(FilePath);
         ThumbClickListener = generateThumbReader();
         Analyst = new StegnoAnalyzer(FilePath);
@@ -72,13 +66,27 @@ public class InvestigationTab extends Tab {
     public InvestigationTab(URL Link) {
         Link = Objects.requireNonNull(Link, "provided Link is null");
         initComponents();
-        LinkingPojo=new InvestigationModel();
-        LinkingPojo.linkMetadataComponent(Metadatatxt);
-        LinkingPojo.setStatusBarTextPojo(pFooter.getStatusBarPojo());
+        LinkingPojo = createModel();
         SetTitleInternal(Link);
         ThumbClickListener = generateThumbReader();
         Analyst = new StegnoAnalyzer(Link);
+        Analyst.setLinkingPojo(LinkingPojo);
         prepareAnalysis();
+    }
+
+    /**
+     * connects the components of this tab with the data of the analysis. it is
+     * the same for a file and for a link.
+     */
+    private InvestigationModel createModel() {
+        var model = new InvestigationModel();
+        model.linkMetadataComponent(Metadatatxt);
+        model.linkFiletxtFirst(txtFileText01);
+        model.linkFiletxtSecond(txtFileText2);
+        //TODO:model.linkCharsetLabelfirst(txtcharset01);
+        //TODO:model.linkCharsetLabelSecond(txtcharset02);
+        model.setStatusBarTextPojo(pFooter.getStatusBarPojo());
+        return model;
     }
 
     private PropertyChangeListener generateThumbReader() {
