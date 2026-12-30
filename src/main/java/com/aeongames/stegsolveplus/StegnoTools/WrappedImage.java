@@ -1,5 +1,5 @@
 /* 
- *  Copyright © 2025 Eduardo Vindas Cordoba.
+ *  Copyright © 2025,2026 Eduardo Vindas Cordoba.
  *  
  *  This Source Code Form is subject to the terms of the Mozilla Public
  *  License, v. 2.0. If a copy of the MPL was not distributed with this
@@ -10,6 +10,8 @@ package com.aeongames.stegsolveplus.StegnoTools;
 
 import java.net.URL;
 import java.awt.Color;
+import java.awt.color.ColorSpace;
+import java.awt.image.ColorModel;
 import java.util.Objects;
 import java.awt.Dimension;
 import java.nio.file.Path;
@@ -528,21 +530,59 @@ public final class WrappedImage {
     }
 
     private int getColorDefaultMethod(int Channel, int x, int y) {
-        int readvalue;
-        var data = originalImage.getRaster().getDataElements(x, y, null);
-        switch (Channel) {
+        return readColor(originalImage, Channel, x, y);
+    }
+
+    /**
+     * reads the color of a pixel. {@link ColorModel#getRed(Object)} applies the
+     * sRGB curve to gray images and that changes the bits. thus for gray images
+     * we read the value stored on the raster.
+     */
+    private static int readColor(BufferedImage image, int Channel, int x, int y) {
+        var model = image.getColorModel();
+        if (Channel != ImageColorUtilities.ALPHA && isGray(model)) {
+            int value = image.getRaster().getSample(x, y, 0);
+            return is16Bit(model) ? value >>> 8 : value;
+        }
+        var data = image.getRaster().getDataElements(x, y, null);
+        return switch (Channel) {
             case ImageColorUtilities.ALPHA ->
-                readvalue = originalImage.getColorModel().getAlpha(data);
+                model.getAlpha(data);
             case ImageColorUtilities.RED ->
-                readvalue = originalImage.getColorModel().getRed(data);
+                model.getRed(data);
             case ImageColorUtilities.GREEN ->
-                readvalue = originalImage.getColorModel().getGreen(data);
+                model.getGreen(data);
             case ImageColorUtilities.BLUE ->
-                readvalue = originalImage.getColorModel().getBlue(data);
+                model.getBlue(data);
             default ->
                 throw new IndexOutOfBoundsException(String.format("Invalid Channel %d", Channel));
-        }
-        return readvalue;
+        };
+    }
+
+    private static boolean isGray(ColorModel model) {
+        return model.getColorSpace().getType() == ColorSpace.TYPE_GRAY;
+    }
+
+    private static boolean is16Bit(ColorModel model) {
+        return model.getComponentSize(0) == 16;
+    }
+
+    /**
+     * the color functions return only the upper 8 bits of each color.
+     *
+     * @return true if this is a gray image that also has 8 lower bits.
+     */
+    public boolean hasLowGrayBits() {
+        return isGray(originalImage.getColorModel()) && is16Bit(originalImage.getColorModel());
+    }
+
+    /**
+     * @param LinearPosition the linear position on the Image.
+     * @return the lower 8 bits of the pixel of a 16 bit gray image.
+     */
+    int getLowGrayBits(int LinearPosition) {
+        var pos = ImageColorUtilities.getPointForIndex(originalImage.getWidth(), LinearPosition);
+        return originalImage.getRaster().getSample(pos.x, pos.y, 0) & ImageColorUtilities.MAXUBYTE;
     }
 
     /**
@@ -757,23 +797,22 @@ public final class WrappedImage {
     private static void cloneChannelDefault(int Channel, BufferedImage srcimg, int totalpixels, int DestType, byte[] Destdata) {
         for (int i = 0; i < totalpixels; i++) {
             var pos = ImageColorUtilities.getPointForIndex(srcimg.getWidth(), i);
-            var data = srcimg.getRaster().getDataElements(pos.x, pos.y, null);
             var baseindex = DestType != BufferedImage.TYPE_BYTE_GRAY ? ImageColorUtilities.getRawIndexForImageIndex(3, i) : i;
             switch (Channel) {
                 case ImageColorUtilities.ALPHA -> {//check if hasAlphaChannel maybe? 
                     Destdata[baseindex + (DestType == BufferedImage.TYPE_BYTE_GRAY ? 0 : 2)]
-                            = (byte) srcimg.getColorModel().getAlpha(data);
+                            = (byte) readColor(srcimg, Channel, pos.x, pos.y);
                 }
                 case ImageColorUtilities.RED -> {
                     Destdata[baseindex + (DestType == BufferedImage.TYPE_BYTE_GRAY ? 0 : 2)]
-                            = (byte) srcimg.getColorModel().getRed(data);
+                            = (byte) readColor(srcimg, Channel, pos.x, pos.y);
                 }
                 case ImageColorUtilities.GREEN ->
                     Destdata[baseindex + (DestType == BufferedImage.TYPE_BYTE_GRAY ? 0 : 1)]
-                            = (byte) srcimg.getColorModel().getGreen(data);
+                            = (byte) readColor(srcimg, Channel, pos.x, pos.y);
                 case ImageColorUtilities.BLUE -> {
                     Destdata[baseindex]
-                            = (byte) srcimg.getColorModel().getBlue(data);
+                            = (byte) readColor(srcimg, Channel, pos.x, pos.y);
                 }
             }
         }
