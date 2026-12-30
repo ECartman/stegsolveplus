@@ -87,6 +87,7 @@ public class InvestigationTab extends Tab {
         //TODO:model.linkCharsetLabelSecond(txtcharset02);
         model.setStatusBarTextPojo(pFooter.getStatusBarPojo());
         model.setProgressPojos(pFooter.getProgressPojo(), pFooter.getIndeterminatePojo());
+        Originalimg.followStatus(pFooter.getStatusBarPojo(), pFooter.getProgressPojo(), pFooter.getIndeterminatePojo());
         return model;
     }
 
@@ -190,6 +191,7 @@ public class InvestigationTab extends Tab {
             if (image == null) {
                 AnalysisTabs.setEnabledAt(1, true);
                 AnalysisTabs.setSelectedIndex(1);
+                Originalimg.showLoadError("The details are in the Transformations tab.");
                 showError("Error loading the file.");
                 return;
             }

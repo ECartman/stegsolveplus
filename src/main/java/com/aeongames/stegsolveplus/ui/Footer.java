@@ -9,7 +9,6 @@ package com.aeongames.stegsolveplus.ui;
 
 import com.aeongames.edi.utils.pojo.BooleanPropertyPojo;
 import com.aeongames.edi.utils.pojo.PropertyPojo;
-import com.aeongames.edi.utils.text.LabelText;
 import com.aeongames.edi.utils.visual.link.BaseBinder;
 import com.aeongames.edi.utils.visual.link.JLabelComponentBind;
 import com.aeongames.edi.utils.visual.link.JprogressComponentBind;
@@ -63,36 +62,6 @@ public class Footer extends javax.swing.JPanel {
             return lbind;
         }
         //</editor-fold>
-    }
-    
-    private class RestrictedLabel extends JLabel {
-
-        public RestrictedLabel() {
-            addComponentListener(new java.awt.event.ComponentAdapter() {
-                @Override
-                public void componentResized(java.awt.event.ComponentEvent evt) {
-                    resetText();
-                }
-            });
-        }
-
-        String longText;
-
-        public void resetText() {
-            super.setText(LabelText.getTrimmedtoComponentsize(longText, this, 654));
-        }
-
-        @Override
-        public void setText(String text) {
-            longText = text;
-            super.setText(LabelText.getTrimmedtoComponentsize(text, this, 654));
-        }
-
-        @Override
-        public String getText() {
-            return longText;
-        }
-
     }
 
     private final StatusPojo myBidings = new StatusPojo();
@@ -167,7 +136,7 @@ public class Footer extends javax.swing.JPanel {
     private void initComponents() {
 
         AppProgressBar = new javax.swing.JProgressBar();
-        txtFooter = new RestrictedLabel();
+        txtFooter = new RestrictedLabel(654);
 
         txtFooter.setText(myBidings.StatusBarText.getValue());
 

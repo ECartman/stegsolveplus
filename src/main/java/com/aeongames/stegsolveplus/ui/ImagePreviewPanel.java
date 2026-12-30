@@ -8,18 +8,26 @@
  */
 package com.aeongames.stegsolveplus.ui;
 
+import java.util.List;
 import java.util.Objects;
+import java.util.ArrayList;
 import java.awt.CardLayout;
+import javax.swing.JComponent;
 import javax.swing.SwingWorker;
 import java.awt.image.BufferedImage;
 import java.awt.image.IndexColorModel;
 import java.awt.geom.AffineTransform;
 import javax.swing.event.AncestorEvent;
 import java.awt.image.AffineTransformOp;
-import com.aeongames.edi.utils.text.LabelText;
 import java.util.concurrent.ExecutionException;
+import com.aeongames.edi.utils.pojo.PropertyPojo;
+import com.aeongames.edi.utils.visual.link.BaseBinder;
+import com.aeongames.edi.utils.pojo.BooleanPropertyPojo;
 import com.aeongames.edi.utils.visual.panels.ImagePanel;
 import com.aeongames.edi.utils.visual.ImageScaleComponents;
+import com.aeongames.edi.utils.visual.link.JLabelComponentBind;
+import com.aeongames.edi.utils.visual.link.JprogressComponentBind;
+import com.aeongames.edi.utils.visual.link.MCBoolProbarIndeterminate;
 
 /**
  * a Panel that Displays a loading screen until a image is setup to be display.
@@ -32,6 +40,7 @@ public class ImagePreviewPanel extends javax.swing.JPanel {
     private static final String THUMBNAIL = "ImageView";
     private final String PreviewTitle;
     private final CardLayout Layout;
+    private final List<BaseBinder<?, ? extends JComponent>> StatusBinds = new ArrayList<>(3);
     private BufferedImage ImageToPreview;
 
     public ImagePreviewPanel() {
@@ -99,7 +108,42 @@ public class ImagePreviewPanel extends javax.swing.JPanel {
         }
     }
 
+    /**
+     * shows the status and the progress of the load, until there is an image or
+     * an error.
+     *
+     * @param status the text of the current step
+     * @param percent the progress from 0 to 100
+     * @param unknown true while the percent is not known
+     */
+    public final void followStatus(PropertyPojo<String> status, PropertyPojo<Integer> percent, BooleanPropertyPojo unknown) {
+        stopFollowingStatus();
+        jLabel1.setText("Loading " + PreviewTitle);
+        StatusBinds.add(new JLabelComponentBind(txtloading, status));
+        StatusBinds.add(new JprogressComponentBind(jProgressBar1, percent));
+        StatusBinds.add(new MCBoolProbarIndeterminate(jProgressBar1, unknown));
+    }
+
+    private void stopFollowingStatus() {
+        StatusBinds.forEach(BaseBinder::unbind);
+        StatusBinds.clear();
+    }
+
+    /**
+     * the image will not come. so it stops to look like it is loading.
+     *
+     * @param details the text to show below the title
+     */
+    public final void showLoadError(String details) {
+        stopFollowingStatus();
+        jLabel1.setText("The image could not be loaded");
+        txtloading.setText(details);
+        jProgressBar1.setIndeterminate(false);
+        jProgressBar1.setVisible(false);
+    }
+
     public final void SetImage(BufferedImage img, boolean KeepOriginal) {
+        stopFollowingStatus();
         ImageToPreview = img;
         if (KeepOriginal) {
             ImagePreviewPanel.setImage(ImageToPreview);
@@ -176,7 +220,7 @@ public class ImagePreviewPanel extends javax.swing.JPanel {
     private void initComponents() {
 
         LoadPanel = new com.aeongames.edi.utils.visual.panels.TranslucentPanel();
-        txtloading = new javax.swing.JLabel();
+        txtloading = new RestrictedLabel(200);
         jProgressBar1 = new javax.swing.JProgressBar();
         jLabel1 = new javax.swing.JLabel();
         ImagThumbpanel = new com.aeongames.edi.utils.visual.panels.TranslucentPanel();
@@ -194,13 +238,8 @@ public class ImagePreviewPanel extends javax.swing.JPanel {
 
         txtloading.setFont(new java.awt.Font(txtloading.getFont().getName(), 0, 15));
         txtloading.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
-        txtloading.setText(LabelText.getTrimmedtoComponentsize(PreviewTitle,txtloading,200));
+        txtloading.setText(PreviewTitle);
         txtloading.setToolTipText("");
-        txtloading.addComponentListener(new java.awt.event.ComponentAdapter() {
-            public void componentResized(java.awt.event.ComponentEvent evt) {
-                txtloadingComponentResized(evt);
-            }
-        });
 
         jProgressBar1.setIndeterminate(true);
 
@@ -297,10 +336,6 @@ public class ImagePreviewPanel extends javax.swing.JPanel {
 
         add(ImagThumbpanel, "ImageView");
     }// </editor-fold>//GEN-END:initComponents
-
-    private void txtloadingComponentResized(java.awt.event.ComponentEvent evt) {//GEN-FIRST:event_txtloadingComponentResized
-        txtloading.setText(LabelText.getTrimmedtoComponentsize(PreviewTitle, txtloading, 200));
-    }//GEN-LAST:event_txtloadingComponentResized
 
     private void ImagePreviewPanelMouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_ImagePreviewPanelMouseClicked
         //there is nothing to open until the image is loaded.
