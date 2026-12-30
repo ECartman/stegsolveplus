@@ -1,5 +1,5 @@
 /* 
- *  Copyright © 2024 Eduardo Vindas.
+ *  Copyright © 2024,2026 Eduardo Vindas.
  *  
  *  This Source Code Form is subject to the terms of the Mozilla Public
  *  License, v. 2.0. If a copy of the MPL was not distributed with this
@@ -277,6 +277,23 @@ public class CanvasContainer {
 
     BufferedImage getAlphaForIndex(int Index, Color FillColor) {
         return getColorForIndex(Index, ImageColorUtilities.ALPHA, FillColor);
+    }
+
+    /**
+     * creates a image for one of the lower 8 bits of a 16 bit gray image.
+     *
+     * @param Index the bit, 0 is the lowest one.
+     * @return a black and white image. black where the bit is set.
+     */
+    BufferedImage getLowGrayForIndex(int Index) {
+        checkValidChannel(Index, ImageColorUtilities.RED);
+        var image = ImageUtils.createBIemptyCopy(originalImageHolder.getDimensions(), BufferedImage.TYPE_BYTE_BINARY);
+        for (int i = 0; i < originalImageHolder.getTotalPixels(); i++) {
+            var pos = ImageColorUtilities.getPointForIndex(image.getWidth(), i);
+            var bit = (originalImageHolder.getLowGrayBits(i) >>> Index) & 0b1;
+            image.getRaster().setSample(pos.x, pos.y, 0, 1 - bit);
+        }
+        return image;
     }
 
     /**

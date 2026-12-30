@@ -1,6 +1,6 @@
 /*
  *
- * Copyright © 2024 Eduardo Vindas.
+ * Copyright © 2024,2026 Eduardo Vindas.
  *
  * This Source Code Form is subject to the terms of the Mozilla Public
  * License, v. 2.0. If a copy of the MPL was not distributed with this
@@ -310,6 +310,16 @@ public class StegnoAnalyzer {
         return storage;
     }
 
+    private List<Pair<String, BufferedImage>> getImagePerLowGrayBit(List<Pair<String, BufferedImage>> storage) {
+        storage = storage == null ? new ArrayList<>(8) : storage;
+        if (Imageholder.hasLowGrayBits()) {
+            for (int index = 0; index < 8; index++) {
+                storage.add(new Pair<>(String.format("Low Gray Bit at the %d bit (of 16)", index), ImageCache.getLowGrayForIndex(index)));
+            }
+        }
+        return storage;
+    }
+
     private class FileLoaderWorker extends SwingWorker<BufferedImage, String> {
 
         private Consumer<BufferedImage> Callback;
@@ -494,6 +504,18 @@ public class StegnoAnalyzer {
                         publish(e);
                     }
                     loger.log(Level.INFO, "Task: getImagePerBitOnAlphaChannel, Done");
+                    return list;
+                }
+            });
+            bookandStartListTask(stackListResult, new RecursiveTask<List<Pair<String, BufferedImage>>>() {
+                @Override
+                protected List<Pair<String, BufferedImage>> compute() {
+                    loger.log(Level.INFO, "Start getImagePerLowGrayBit Task");
+                    var list = getImagePerLowGrayBit(null);
+                    for (var e : list) {
+                        publish(e);
+                    }
+                    loger.log(Level.INFO, "Task: getImagePerLowGrayBit, Done");
                     return list;
                 }
             });
