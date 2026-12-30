@@ -367,7 +367,9 @@ public class StegnoAnalyzer {
                 LinkPojo.ReportMetadata(Imageholder.getMetadataCopy());
                 ImageCache = new CanvasContainer(Imageholder);
             } catch (ClosedByInterruptException ex) {
-                throw ex; //the tab was closed. there is nothing to report.
+                //the tab was closed. there is nothing to report to the window.
+                loger.log(Level.INFO, "The load was interrupted, the tab was closed", ex);
+                throw ex;
             } catch (IOException ex) {
                 Stage = String.format("Unable to load the image for analysis due to an error: %s", ex.getMessage());
                 publish(Stage);
