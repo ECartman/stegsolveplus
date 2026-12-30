@@ -546,7 +546,9 @@ public final class WrappedImage {
             ReporterFuntion.accept(String.format("Downloaded %d bytes", LinkData.length));
             ReadImage(LinkData, ReporterFuntion);
         } catch (ClosedByInterruptException ex) {
-            throw ex; //the tab was closed. it is not an error of the link.
+            //the tab was closed. it is not an error of the link.
+            LoggingHelper.getLogger("ReadOnlyBuffImage").log(Level.INFO, "The download was interrupted, the tab was closed", ex);
+            throw ex;
         } catch (IOException ex) {
             ReporterFuntion.accept("Unable to download the image.");
             LoggingHelper.getLogger("ReadOnlyBuffImage").log(Level.SEVERE, "Unable to download or read the data", ex);
