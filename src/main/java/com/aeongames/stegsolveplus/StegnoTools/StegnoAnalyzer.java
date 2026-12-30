@@ -245,9 +245,9 @@ public class StegnoAnalyzer {
             transform.getRaster().getDataBuffer().setElem(Index, InvertedColor);
             InvertedColor = Color.HSBtoRGB(invertedHue, HSV[1], invertedbright);
             transform2.getRaster().getDataBuffer().setElem(Index, InvertedColor);
-            InvertedColor = Color.HSBtoRGB(HSV[1], 1f - HSV[1], HSV[2]);
+            InvertedColor = Color.HSBtoRGB(HSV[0], 1f - HSV[1], HSV[2]);
             transform3.getRaster().getDataBuffer().setElem(Index, InvertedColor);
-            InvertedColor = Color.HSBtoRGB(HSV[1], HSV[1], invertedbright);
+            InvertedColor = Color.HSBtoRGB(HSV[0], HSV[1], invertedbright);
             transform4.getRaster().getDataBuffer().setElem(Index, InvertedColor);
         });
         var e = new Pair<>(TransformAnalysis.InvertHue.Name, transform);
