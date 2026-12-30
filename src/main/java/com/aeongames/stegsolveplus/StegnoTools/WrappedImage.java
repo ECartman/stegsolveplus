@@ -31,7 +31,6 @@ import java.nio.file.StandardOpenOption;
 import com.drew.imaging.ImageMetadataReader;
 import com.aeongames.edi.utils.pojo.PropertyPojo;
 import com.drew.imaging.ImageProcessingException;
-import com.aeongames.edi.utils.visual.ImageUtils;
 import com.aeongames.edi.utils.error.LoggingHelper;
 import com.aeongames.edi.utils.text.StringExtractor;
 import java.nio.charset.StandardCharsets;
@@ -92,7 +91,6 @@ public final class WrappedImage {
         private PropertyPojo<String> StatusText;
         private PropertyPojo<String> ImageBinaryTextSingleByte;
         private PropertyPojo<String> ImageBinaryTextWide;
-        private PropertyPojo<BufferedImage> ImageProperty;
 
         /**
          * @param StatusText the StatusText to set
@@ -115,12 +113,6 @@ public final class WrappedImage {
             this.ImageBinaryTextWide = ImageBinaryTextWide;
         }
 
-        /**
-         * @param ImageProperty the ImageProperty to set
-         */
-        public void setImageProperty(PropertyPojo<BufferedImage> ImageProperty) {
-            this.ImageProperty = ImageProperty;
-        }
     }
 
     // <editor-fold defaultstate="collapsed" desc="Constructors">
@@ -199,11 +191,6 @@ public final class WrappedImage {
         return getCloneofImage(originalImage);
     }
 
-    public BufferedImage getScaledImageCopy(int width, int height) {
-        Objects.requireNonNull(originalImage, "the image is not yet loaded");
-        return ImageUtils.getScaledInstance(originalImage, width, height, true);
-    }
-
     /**
      * gets a Copy of the image converted into gray scale.
      *
@@ -216,14 +203,6 @@ public final class WrappedImage {
         g.drawImage(originalImage, 0, 0, null);
         g.dispose();
         return transform;
-    }
-
-    /**
-     * if the image is not already provided and is not loaded loads it and setup
-     * the Single Image instance. as well as its metadata
-     */
-    public void LoadImage() throws IOException {
-        LoadImage(null);
     }
 
     public void LoadImage(Consumer<String> ReporterFuntion) throws IOException {
@@ -289,13 +268,6 @@ public final class WrappedImage {
         bis.mark((int) filesize + 1);
         ReporterObject.StatusText.setValue("attempting to read Text From the File bytes.");
         ReadStringfrom(ReporterObject.ImageBinaryTextSingleByte, MIN_STRING, StandardCharsets.UTF_8, bis, true);
-        /*
-        try {
-            ReporterObject.StatusText.setValue("Reading Image metadata");
-            Imagemetadata = ImageMetadataReader.readMetadata(bis, filesize);
-        } catch (ImageProcessingException MetaErr) {
-            LoggingHelper.getLogger("ReadOnlyBuffImage").log(Level.SEVERE, "Unable to read Image Metadata", MetaErr);
-        }*/
         ReporterObject.StatusText.setValue("Resetting The Stream");
         bis.reset();
         ReadStringfrom(ReporterObject.ImageBinaryTextWide, MIN_STRING, StandardCharsets.UTF_16, bis, true);
@@ -519,40 +491,6 @@ public final class WrappedImage {
     // </editor-fold>
     // <editor-fold defaultstate="collapsed" desc="Color Functions">
     /**
-     * gathers the Color information for the specified position
-     *
-     * @param Channel the color channel that most be one of the following:      <pre>
-     * {@link ImageColorUtilities#ALPHA}
-     * {@link ImageColorUtilities#RED}
-     * {@link ImageColorUtilities#GREEN}
-     * {@link #BLUE}
-     * </pre>
-     *
-     * @param x the X axis.
-     * @param y the Y axis.
-     * @return the color information as a integer value that is between 0 and
-     * 0xFF(255);
-     */
-    public int getColor(int Channel, int x, int y) {
-        if (Channel == ImageColorUtilities.ALPHA && !hasAlpha()) {
-            return ImageColorUtilities.MAXUBYTE;
-        }
-        var index = ImageColorUtilities.getIndexForPosition(originalImage.getWidth(), x, y);
-        int readvalue;
-        switch (ImageDataReference) {
-            case byte[] bytesData ->
-                readvalue = Byte.toUnsignedInt(ImageColorUtilities.getColorPixelByte(originalImage.getType(), hasAlpha(), bytesData, Channel, index));
-            case int[] IntegerData ->
-                readvalue = ImageColorUtilities.getColorPixelInt(originalImage.getType(), hasAlpha(), IntegerData, Channel, index);
-            case null ->
-                readvalue = getColorDefaultMethod(Channel, x, y);
-            default ->
-                readvalue = getColorDefaultMethod(Channel, x, y);
-        }
-        return readvalue;
-    }
-
-    /**
      * gathers the Color information for the specified position the color
      * information as a integer value that is between 0 and 0xFF(255) as a
      * integer. it should be safe to cast to short. or to use as Unsigned Byte
@@ -581,11 +519,7 @@ public final class WrappedImage {
                 readvalue = ImageColorUtilities.convertToUnsigned(ImageColorUtilities.getColorPixelByte(originalImage.getType(), hasAlpha(), bytesData, Channel, LinearPosition));
             case int[] IntegerData ->
                 readvalue = ImageColorUtilities.getColorPixelInt(originalImage.getType(), hasAlpha(), IntegerData, Channel, LinearPosition);
-            case null -> {
-                var pos = ImageColorUtilities.getPointForIndex(originalImage.getWidth(), LinearPosition);
-                readvalue = getColorDefaultMethod(Channel, pos.x, pos.y);
-            }
-            default -> {
+            case null, default -> {
                 var pos = ImageColorUtilities.getPointForIndex(originalImage.getWidth(), LinearPosition);
                 readvalue = getColorDefaultMethod(Channel, pos.x, pos.y);
             }
@@ -612,10 +546,7 @@ public final class WrappedImage {
     }
 
     /**
-     * returns the ARGB data for the desired position. if the
-     * {@code LinearPosition} is not known. you can call {@link ImageColorUtilities#getRGB(int, int)
-     * }
-     * with the X,Y coordinates
+     * returns the ARGB data for the desired position.
      *
      * @param LinearPosition the linear position on the Image where to gather
      * the color info.
@@ -639,24 +570,6 @@ public final class WrappedImage {
     }
 
     /**
-     *
-     * returns the ARGB data for the desired position.
-     *
-     * @param x the X coordinate of the image
-     * @param y the Y coordinate of the image
-     * @return an array that contains the data for ARGB data (in the order
-     * define by this class (aRGB))
-     * @see ImageColorUtilities#ALPHA
-     * @see ImageColorUtilities#RED
-     * @see ImageColorUtilities#GREEN
-     * @see ImageColorUtilities#BLUE
-     */
-    public Short[] getRGB(int x, int y) {
-        var position = ImageColorUtilities.getIndexForPosition((int) getDimensions().getWidth(), x, y);
-        return getRGB(position);
-    }
-
-    /**
      * return the alpha pixel "intensity" if any. if there is none it returns a
      * full opaque
      *
@@ -672,35 +585,16 @@ public final class WrappedImage {
         return getColor(ImageColorUtilities.ALPHA, LinearPosition);
     }
 
-    public int getAlpha(int x, int y) {
-        if (!hasAlpha()) {
-            return ImageColorUtilities.MAXUBYTE;//the image is fully opaque. 
-        }
-        return getColor(ImageColorUtilities.ALPHA, x, y);
-    }
-
     public int getRed(int LinearPosition) {
         return getColor(ImageColorUtilities.RED, LinearPosition);
-    }
-
-    public int getRed(int x, int y) {
-        return getColor(ImageColorUtilities.RED, x, y);
     }
 
     public int getGreen(int LinearPosition) {
         return getColor(ImageColorUtilities.GREEN, LinearPosition);
     }
 
-    public int getGreen(int x, int y) {
-        return getColor(ImageColorUtilities.GREEN, x, y);
-    }
-
     public int getBlue(int LinearPosition) {
         return getColor(ImageColorUtilities.BLUE, LinearPosition);
-    }
-
-    public int getBlue(int x, int y) {
-        return getColor(ImageColorUtilities.BLUE, x, y);
     }
 
     // </editor-fold>
@@ -724,14 +618,6 @@ public final class WrappedImage {
         return UrlSource;
     }
 
-    public String getSourceString() {
-        if (Objects.nonNull(PathSource)) {
-            return PathSource.toAbsolutePath().toString();
-        } else {
-            return UrlSource.toString();
-        }
-    }
-
     void feedBufferWithImageChannel(int type, DataBufferByte Destinationdatabuffer, int Channel) {
         //NOTE: Alpha channel will become visible on the "blue" or Red channel (if the image is not grey)
         switch (ImageDataReference) {
@@ -739,10 +625,7 @@ public final class WrappedImage {
                 cloneChannelBytes(originalImage.getType(), type, hasAlpha(), false, bytesData, Destinationdatabuffer, Channel);
             case int[] IntegerData ->
                 cloneChannelInt(originalImage.getType(), type, hasAlpha(), false, IntegerData, Destinationdatabuffer, Channel);
-            case null -> {
-                cloneChannelDefault(Channel, originalImage, getTotalPixels(), type, Destinationdatabuffer.getData());
-            }
-            default -> {
+            case null, default -> {
                 cloneChannelDefault(Channel, originalImage, getTotalPixels(), type, Destinationdatabuffer.getData());
             }
         }
@@ -755,24 +638,7 @@ public final class WrappedImage {
             }
             case int[] IntegerData ->
                 ImageColorUtilities.DrawSymetricInt(originalImage.getType(), type, DestAlpha, IntegerData, Destinationdatabuffer, Fill);
-            case null -> {
-                var rgbfill = ImageColorUtilities.getRGBArray(Fill);
-                var Destdata = Destinationdatabuffer.getData();
-                for (int i = 0; i < getTotalPixels(); i++) {//Should we do the loop once we know the type of buffer and avoid 1 computation?
-                    var pos = ImageColorUtilities.getPointForIndex(originalImage.getWidth(), i);
-                    var data = originalImage.getRaster().getDataElements(pos.x, pos.y, null);
-                    var green = originalImage.getColorModel().getGreen(data);
-                    var same = originalImage.getColorModel().getRed(data) == green
-                            && green == originalImage.getColorModel().getBlue(data);
-                    if (same) {
-                        var baseindex = i;//getRawIndexForImageIndex(3, i);
-                        Destdata[baseindex] = rgbfill[2];
-                        //Destdata[baseindex + 1] = rgbfill[1];
-                        //Destdata[baseindex + 2] = rgbfill[0];
-                    }
-                }
-            }
-            default -> {
+            case null, default -> {
                 var rgbfill = ImageColorUtilities.getRGBArray(Fill);
                 var Destdata = Destinationdatabuffer.getData();
                 for (int i = 0; i < getTotalPixels(); i++) {//Should we do the loop once we know the type of buffer and avoid 1 computation?
@@ -802,35 +668,10 @@ public final class WrappedImage {
                     readvalue = ImageColorUtilities.convertToUnsigned(ImageColorUtilities.getColorPixelByte(getType(), hasAlpha(), bytesData, Channel, i));
                 case int[] IntegerData ->
                     readvalue = ImageColorUtilities.getColorPixelInt(getType(), hasAlpha(), IntegerData, Channel, i);
-                case null -> {
+                case null, default -> {
                     var pos = ImageColorUtilities.getPointForIndex(originalImage.getWidth(), i);
-                    var data = originalImage.getRaster().getDataElements(pos.x, pos.y, null);
-                    switch (Channel) {
-                        case ImageColorUtilities.ALPHA ->
-                            readvalue = originalImage.getColorModel().getAlpha(data);
-                        case ImageColorUtilities.RED ->
-                            readvalue = originalImage.getColorModel().getRed(data);
-                        case ImageColorUtilities.GREEN ->
-                            readvalue = originalImage.getColorModel().getGreen(data);
-                        case ImageColorUtilities.BLUE ->
-                            readvalue = originalImage.getColorModel().getBlue(data);
-                    }
+                    readvalue = getColorDefaultMethod(Channel, pos.x, pos.y);
                 }
-                default -> {
-                    var pos = ImageColorUtilities.getPointForIndex(originalImage.getWidth(), i);
-                    var data = originalImage.getRaster().getDataElements(pos.x, pos.y, null);
-                    switch (Channel) {
-                        case ImageColorUtilities.ALPHA ->
-                            readvalue = originalImage.getColorModel().getAlpha(data);
-                        case ImageColorUtilities.RED ->
-                            readvalue = originalImage.getColorModel().getRed(data);
-                        case ImageColorUtilities.GREEN ->
-                            readvalue = originalImage.getColorModel().getGreen(data);
-                        case ImageColorUtilities.BLUE ->
-                            readvalue = originalImage.getColorModel().getBlue(data);
-                    }
-                }
-
             }
             //To consider. maybe dont set any color if not found. allow whatever is default on the provided image. 
             var CalculatedPixel = ((readvalue >>> Index) & 0b1) == 0b0 ? ImageColorUtilities.RGBMASK : Fill.getRGB();

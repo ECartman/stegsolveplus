@@ -45,10 +45,6 @@ public class InvestigationModel {
         return StatusBarText;
     }
     
-    public PropertyPojo<String> getMetadataPojo(){
-        return MetadataTransport;
-    }
-    
     public void linkMetadataComponent(JTextComponent Metadatatxt) {
         if (Objects.nonNull(bind)) {
             bind.unbind();

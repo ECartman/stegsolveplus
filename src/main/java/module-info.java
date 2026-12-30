@@ -17,7 +17,6 @@ module StegnoSolverPlus {
     requires transitive java.management;
     requires org.pushingpixels.radiance.common;
     requires org.pushingpixels.radiance.theming;
-    requires org.pushingpixels.radiance.component;
     requires org.apache.commons.text;
     requires org.apache.commons.lang3;
     exports com.aeongames.stegsolveplus.app;

@@ -56,8 +56,6 @@ import javax.swing.SwingWorker;
  */
 public class StegnoAnalyzer {
 
-    public static final String STATE_STAGE = "STATE_STAGE";
-    public static final String STAGE_ERROR = "STAGE_ERROR";
     public static final String ValidImagesFiles[] = ImageIO.getReaderFormatNames();
 
     public enum TransformAnalysis {
@@ -98,10 +96,6 @@ public class StegnoAnalyzer {
         Imageholder = new WrappedImage(File);
         LoaderWorker = new FileLoaderWorker();
         TransformationWorker = new TransformationWorker();
-    }
-
-    public StegnoAnalyzer(File file) {
-        this(file.toPath());
     }
 
     public StegnoAnalyzer(URL Address) {
@@ -203,37 +197,6 @@ public class StegnoAnalyzer {
         return null;
     }
 
-    /**
-     * https://stackoverflow.com/questions/687261/converting-rgb-to-grayscale-intensity
-     * https://en.wikipedia.org/wiki/Grayscale
-     * http://www.w3.org/Graphics/Color/sRGB
-     * https://github.com/WinMerge/freeimage/blob/master/Source/Utilities.h#L478
-     * https://stackoverflow.com/questions/9131678/convert-a-rgb-image-to-grayscale-image-reducing-the-memory-in-java
-     *
-     * @return
-     */
-    private BufferedImage TranformGreyScaleSlow(boolean NoGamaCorrection) {
-        return ImageCache.MathOnPixels(BufferedImage.TYPE_BYTE_GRAY, RGB -> {
-            if (NoGamaCorrection) {
-                // Calculate luminance:
-                var lum = 0.2126f * RGB[ImageColorUtilities.RED]
-                        + 0.7152f * RGB[ImageColorUtilities.GREEN]
-                        + 0.0722f * RGB[ImageColorUtilities.BLUE];
-                return new Short[]{(short) (lum + 0.5F)};
-            }
-            // Normalize and gamma correct:Rec709 (HDTV)
-            var rr = Math.pow(RGB[ImageColorUtilities.RED] / 255.0f, 2.2f);
-            var gg = Math.pow(RGB[ImageColorUtilities.GREEN] / 255.0f, 2.2f);
-            var bb = Math.pow(RGB[ImageColorUtilities.BLUE] / 255.0f, 2.2f);
-            // Calculate luminance:
-            var lum = 0.2126f * rr + 0.7152f * gg + 0.0722f * bb;
-
-            // Gamma compand and rescale to byte range:
-            short grayLevel = (short) (255.0 * Math.pow(lum, 1.0 / 2.2));
-            return new Short[]{grayLevel};
-        });
-    }
-
     private BufferedImage Forthofbyte(int part) {
         var base = 0b11 << part * 2;
         var move = 6 - 2 * part;
@@ -298,34 +261,6 @@ public class StegnoAnalyzer {
     }
 
     /**
-     * Inverts the color of the image using HSV Rotation. <br>
-     * <a href="https://www.niwa.nu/2013/05/math-behind-colorspace-conversions-rgb-hsl/">Source
-     * 1</a>
-     * <a href="https://geraldbakker.nl/psnumbers/hsb-explained.html">Source
-     * 2</a>
-     *
-     * @return a instance of BufferImage with the inverted HUE colors.
-     */
-    private BufferedImage HueInversionHSV() {
-        //inverted hue 
-        return ImageCache.MathOnPixels(BufferedImage.TYPE_INT_ARGB, RGB -> {
-            float[] HSV = new float[3];
-            Color.RGBtoHSB(
-                    RGB[ImageColorUtilities.RED],
-                    RGB[ImageColorUtilities.GREEN],
-                    RGB[ImageColorUtilities.BLUE],
-                    HSV);
-            var InvertedColor = Color.HSBtoRGB((HSV[0] + 0.5f) % 1f, HSV[1], HSV[2]);
-            var results = new Short[4];
-            results[ImageColorUtilities.ALPHA] = (short) ((InvertedColor >> 24) & ImageColorUtilities.MAXUBYTE);
-            results[ImageColorUtilities.RED] = (short) ((InvertedColor >> 16) & ImageColorUtilities.MAXUBYTE);
-            results[ImageColorUtilities.GREEN] = (short) ((InvertedColor >> 8) & ImageColorUtilities.MAXUBYTE);
-            results[ImageColorUtilities.BLUE] = (short) (InvertedColor & ImageColorUtilities.MAXUBYTE);
-            return results;
-        });
-    }
-
-    /**
      * Inverts the RGB color of the image.
      *
      * @return a instance of BufferImage with the inverted color data
@@ -339,37 +274,6 @@ public class StegnoAnalyzer {
             results[ImageColorUtilities.BLUE] = (short) (ARGB[ImageColorUtilities.BLUE] ^ ImageColorUtilities.RGBMASK);
             return results;
         });
-    }
-
-    /**
-     * creates a new BufferedImage that is only White and a Fill Color.
-     *
-     * @param FillColor The fill Color to use to fill the pixels that contains
-     * data on the desired bit index to inspect. (if null the fill will be
-     * black)
-     * @param Index the color index of a ARGB(32 bit integer) value to inspect
-     * @return a new BufferedImage that is only White and a Fill Color. or null
-     * if the Index is invalid.
-     * @throws IndexOutOfBoundsException if the index is invalid.
-     */
-    private BufferedImage transformFromIndexBit(int Index, Color FillColor) {
-        if (Index >= 32 || Index < 0) {
-            //invalid index color data exist on a 32bit integer
-            throw new IndexOutOfBoundsException("the index cannot be less than 0 or larger than 31");
-            //return null;
-        }
-        FillColor = Objects.requireNonNullElse(FillColor, Color.BLACK);
-        //which channel?
-        if (Index < 8) {//blue channel
-            return ImageCache.getBlueForIndex(Index, FillColor);
-        }
-        if (Index < 16) {//green 
-            return ImageCache.getGreenForIndex(Index & 8, FillColor);
-        }
-        if (Index < 24) {//red
-            return ImageCache.getRedForIndex(Index & 8, FillColor);
-        }
-        return ImageCache.getAlphaForIndex(Index & 8, FillColor);
     }
 
     private List<Pair<String, BufferedImage>> getImagePerBitOnBlueChannel(List<Pair<String, BufferedImage>> storage) {
@@ -479,7 +383,6 @@ public class StegnoAnalyzer {
                 throw new NullPointerException("Image is not yet loadead");
             }
             var Stage = "Image is loaded. Starting Transformation Analysis.";
-            firePropertyChange(STATE_STAGE, null, Stage);
             loger.log(Level.INFO, Stage);
             return RunTrasFormations(Stage);
         }
@@ -711,8 +614,6 @@ public class StegnoAnalyzer {
                     return created;
                 }
             });
-            //list.add(new Pair<>("Grey Scale REC709 (gamma Corrected)", TranformGreyScaleSlow()));
-            //list.add(new Pair<>("Grey Scale REC709 fast", TranformGreyScaleSlow(true)));
             loger.log(Level.INFO, "Joining Tasks");
             while (!stack.isEmpty() && !isCancelled()) {
                 var poped = stack.pop();

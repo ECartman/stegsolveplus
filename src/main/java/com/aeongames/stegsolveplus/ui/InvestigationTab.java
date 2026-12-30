@@ -35,7 +35,6 @@ public class InvestigationTab extends Tab {
 
     public final class ChangePropertys {
         public static final String BUSY = "BUSY";
-        public static final String STATEINFO = "STATE_STRING";
     }
     private boolean isBusy = false;
     private final StegnoAnalyzer Analyst;
@@ -252,10 +251,6 @@ public class InvestigationTab extends Tab {
         addPropertyChangeListener(ChangePropertys.BUSY, listener);
     }
 
-    public void removeBusyListener(PropertyChangeListener listener) {
-        removePropertyChangeListener(ChangePropertys.BUSY, listener);
-    }
-
     /**
      * set the title for this tab to match the Path. if the filename is too long
      * the function truncates to 20 characters.
@@ -322,13 +317,6 @@ public class InvestigationTab extends Tab {
         if (!Analyst.isDone() && !Analyst.isCancelled()) {
             Analyst.stopAnalysis();
         }
-        /*
-        try {
-            Analyst.get();
-        } catch (InterruptedException | ExecutionException ex) {
-            LoggingHelper.getLogger(InvestigationTab.class.getName())
-                    .log(Level.INFO, "Exception on Results, This might be expected", ex);
-        }*/
         if (!force) {
             System.gc();
         }

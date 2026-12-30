@@ -9,12 +9,9 @@
  */
 package com.aeongames.stegsolveplus.ui;
 
-import java.awt.Color;
 import javax.swing.JFrame;
-import javax.swing.JRootPane;
 import javax.swing.UIManager;
 import java.util.logging.Level;
-import java.awt.IllegalComponentStateException;
 import javax.swing.UnsupportedLookAndFeelException;
 import static com.aeongames.stegsolveplus.ui.MainFrame.UIlogger;
 import org.pushingpixels.radiance.theming.api.skin.RadianceNightShadeLookAndFeel;
@@ -60,60 +57,5 @@ public class LafFunctions {
         }
         return result;
     }
-    // </editor-fold>  
-    
-        // <editor-fold defaultstate="collapsed" desc="LAF">
-    static void SetNimbusUI(JFrame frame) {
-        for (javax.swing.UIManager.LookAndFeelInfo info : javax.swing.UIManager.getInstalledLookAndFeels()) {
-            if ("Nimbus".equals(info.getName())) {
-                //nimbus dark mode.
-                UIManager.put("control", new Color(128, 128, 128));
-                UIManager.put("info", new Color(128, 128, 128));
-                UIManager.put("nimbusBase", new Color(18, 30, 49));
-                UIManager.put("nimbusAlertYellow", new Color(248, 187, 0));
-                UIManager.put("nimbusDisabledText", new Color(128, 128, 128));
-                UIManager.put("nimbusFocus", new Color(115, 164, 209));
-                UIManager.put("nimbusGreen", new Color(176, 179, 50));
-                UIManager.put("nimbusInfoBlue", new Color(66, 139, 221));
-                UIManager.put("nimbusLightBackground", new Color(18, 30, 49));
-                UIManager.put("nimbusOrange", new Color(191, 98, 4));
-                UIManager.put("nimbusRed", new Color(169, 46, 34));
-                UIManager.put("nimbusSelectedText", new Color(255, 255, 255));
-                UIManager.put("nimbusSelectionBackground", new Color(104, 93, 156));
-                UIManager.put("text", new Color(230, 230, 230));
-                SetUIClass(frame,info.getClassName());
-                break;
-            }
-        }
-    }
-
-    static void SetDefOSUI(JFrame frame) {
-        frame.setVisible(false);
-        SetUIClass(frame,UIManager.getSystemLookAndFeelClassName());
-        //this.setVisible(true);
-    }
-
-    static void setRadianceUI(JFrame frame) {
-        frame.setVisible(false);
-        SetUIClass(frame,RadianceNightShadeLookAndFeel.class.getName());
-        frame.setVisible(true);
-    }
-
-    static void SetUIClass(JFrame frame,String Name) {
-        frame.dispose();
-        trySetLaFByName(Name);
-        javax.swing.SwingUtilities.updateComponentTreeUI(frame);
-        var supdeco = UIManager.getLookAndFeel().getSupportsWindowDecorations();
-        try {
-            frame.setUndecorated(supdeco);
-        } catch (IllegalComponentStateException err) {
-        }
-        try {
-            frame.getRootPane().setWindowDecorationStyle(supdeco ? JRootPane.FRAME : JRootPane.NONE);
-        } catch (IllegalComponentStateException err) {
-        }
-        frame.revalidate();
-    }
-    // </editor-fold >
-
+    // </editor-fold>
 }
