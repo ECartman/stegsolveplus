@@ -155,9 +155,12 @@ public class InvestigationTab extends Tab {
      */
     private void showError(String title) {
         var error = Analyst.exceptionNow();
+        //the message alone can be only the name of a server, or nothing.
+        var description = error.getMessage() == null ? error.getClass().getSimpleName()
+                : String.format("%s: %s", error.getClass().getSimpleName(), error.getMessage());
         ThumbGridPanel.setLayout(null);
         ThumbGridPanel.removeAll();
-        var err = new ErrorGlassPane(new ErrorData(title, error.getMessage(), error),
+        var err = new ErrorGlassPane(new ErrorData(title, description, error),
                 (t) -> {
                     this.Close(true);
                 });
@@ -166,7 +169,7 @@ public class InvestigationTab extends Tab {
         err.setVisible(true);
         ThumbGridPanel.invalidate();
         ThumbGridPanel.repaint();
-        pFooter.setFooterText(String.format("The analysis finished with errors: %s", Analyst.getSourceName()));
+        pFooter.setFooterText(String.format("The analysis finished with errors. %s", description));
         //Notify the Parent our work is done. 
         setAvailable();
     }
