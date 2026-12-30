@@ -315,17 +315,19 @@ public class CanvasContainer {
      * checks if the provided Channel is Alpha. and if so check if the channel
      * is available on the image.
      * if this conditions are meet returns null. 
-     * if the conditions are not meet it returns a image filled with the fill color
-     * as can be assumed the image is fully opaque. 
-    * @param Channel the channel to check if is alpha
-     * @param FillColor the color to fill the image with. 
-     * @return 
+     * if the conditions are not meet it returns a image filled with the alpha
+     * value 255 (in blue). as can be assumed the image is fully opaque.
+     *
+     * @param Channel the channel to check if is alpha
+     * @return a solid blue image or null.
      */
     private BufferedImage getBaseImage(int Channel) {
         if (Channel == ImageColorUtilities.ALPHA && !originalImageHolder.hasAlpha()) {
-            var image = ImageUtils.createBIemptyCopy(originalImageHolder.getDimensions(), BufferedImage.TYPE_BYTE_BINARY);
-            var databuff = ((DataBufferByte) image.getRaster().getDataBuffer()).getData();
-            Arrays.fill(databuff, (byte) 0);
+            var image = ImageUtils.createBIemptyCopy(originalImageHolder.getDimensions(), BufferedImage.TYPE_3BYTE_BGR);
+            var data = ((DataBufferByte) image.getRaster().getDataBuffer()).getData();
+            for (int i = 0; i < data.length; i += 3) {
+                data[i] = (byte) ImageColorUtilities.MAXUBYTE;
+            }
             return image;
         }
         return null;
@@ -388,8 +390,8 @@ public class CanvasContainer {
      * for the Alpha channel. (in a visible format.)
      *
      * @return a BufferedImage with only the Blue Channel. the image is RGB. but
-     * only with the alpha data. shifted into a visible plane (either red or
-     * blue channel)
+     * only with the alpha data. from 0 (black, transparent) to 255 (blue,
+     * solid)
      */
     public BufferedImage getAlphaImage() {
         return getImageForChannel(false, ImageColorUtilities.ALPHA);

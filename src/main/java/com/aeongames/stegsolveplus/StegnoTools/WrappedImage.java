@@ -465,8 +465,7 @@ public final class WrappedImage {
         if (Objects.isNull(originalImage)) {
             return false;
         }
-        //originalImage.getColorModel().hasAlpha()
-        return originalImage.getAlphaRaster() != null;
+        return originalImage.getColorModel().hasAlpha();
     }
 
     /**
@@ -804,8 +803,7 @@ public final class WrappedImage {
             var baseindex = DestType != BufferedImage.TYPE_BYTE_GRAY ? ImageColorUtilities.getRawIndexForImageIndex(3, i) : i;
             switch (Channel) {
                 case ImageColorUtilities.ALPHA -> {//check if hasAlphaChannel maybe? 
-                    Destdata[baseindex + (DestType == BufferedImage.TYPE_BYTE_GRAY ? 0 : 2)]
-                            = (byte) readColor(srcimg, Channel, pos.x, pos.y);
+                    Destdata[baseindex] = (byte) readColor(srcimg, Channel, pos.x, pos.y);
                 }
                 case ImageColorUtilities.RED -> {
                     Destdata[baseindex + (DestType == BufferedImage.TYPE_BYTE_GRAY ? 0 : 2)]
