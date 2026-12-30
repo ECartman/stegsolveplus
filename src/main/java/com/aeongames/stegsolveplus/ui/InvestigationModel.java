@@ -98,7 +98,14 @@ public class InvestigationModel {
         }
     }
 
+    /**
+     * @param imageMetadata the metadata, or null if it could not be read.
+     */
     public void ReportMetadata(Metadata imageMetadata) {
+        if (Objects.isNull(imageMetadata)) {
+            MetadataTransport.setValue("ERROR: The metadata of the image cannot be read.\n");
+            return;
+        }
         for (Directory directory : imageMetadata.getDirectories()) {
             for (Tag tag : directory.getTags()) {
                 MetadataTransport.setValue(String.format("%s::\t %s:=\t %s%s", directory.getName(), tag.getTagName(), tag.getDescription(), "\n"));

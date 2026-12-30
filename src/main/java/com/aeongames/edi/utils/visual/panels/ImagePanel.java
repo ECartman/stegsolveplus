@@ -1,5 +1,5 @@
 /*
- * Copyright © 2008-2012,2024 Eduardo Vindas.
+ * Copyright © 2008-2012,2024,2026 Eduardo Vindas.
  *
  * This Source Code Form is subject to the terms of the Mozilla Public
  * License, v. 2.0. If a copy of the MPL was not distributed with this
@@ -146,32 +146,25 @@ public class ImagePanel extends javax.swing.JPanel {
         }
     }
 
-    static Image LoadDefault() {
-        if (DefaultImageLoaded == null) {
-            synchronized (ImagePanel.class) {
-                var res = ImagePanel.class.getResource(DEF_LOGO);
-                try {
-                    DefaultImageLoaded = new WeakReference<>(ImageIO.read(res));
-                } catch (IOException ex) {
-                    try {
-                        DefaultImageLoaded = new WeakReference<>(java.awt.Toolkit.getDefaultToolkit().getImage(res));
-                    } catch (Exception sub) {
-                        //we should print error if debug build. here. 
-                    }
-                }
+    static synchronized Image LoadDefault() {
+        //Java can remove the image of a weak reference at any time.
+        Image image = DefaultImageLoaded == null ? null : DefaultImageLoaded.get();
+        if (image == null) {
+            var res = ImagePanel.class.getResource(DEF_LOGO);
+            try {
+                image = ImageIO.read(res);
+            } catch (IOException ex) {
+                image = java.awt.Toolkit.getDefaultToolkit().getImage(res);
             }
+            DefaultImageLoaded = new WeakReference<>(image);
         }
-        return DefaultImageLoaded.get();
+        return image;
     }
 
     /**
      * read and sets the default image for the panel.
      */
     private void readDefault() {
-        if (DefaultImageLoaded != null && Objects.nonNull(DefaultImageLoaded.get())) {
-            this.RenderImage = DefaultImageLoaded.get();
-            return;
-        }
         RenderImage = LoadDefault();
     }
 
