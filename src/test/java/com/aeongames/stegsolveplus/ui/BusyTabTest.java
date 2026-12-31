@@ -84,7 +84,7 @@ class BusyTabTest {
         SwingUtilities.invokeAndWait(tab::startAnalysis);
         assertFalse(tab.isBusy());
         assertTrue(footer(tab).startsWith(message), footer(tab));
-        SwingUtilities.invokeAndWait(tab::TextAnalize);
+        SwingUtilities.invokeAndWait(tab::AnalyzeText);
         assertFalse(tab.isBusy());
         assertTrue(footer(tab).startsWith(message), footer(tab));
     }
@@ -97,7 +97,7 @@ class BusyTabTest {
         SwingUtilities.invokeAndWait(tab::startAnalysis);
         waitUntilReady(tab);
         assertTrue(footer(tab).startsWith("The analysis finished: "), footer(tab));
-        SwingUtilities.invokeAndWait(tab::TextAnalize);
+        SwingUtilities.invokeAndWait(tab::AnalyzeText);
         waitUntilReady(tab);
     }
 
@@ -180,7 +180,7 @@ class BusyTabTest {
         var tab = open(good);
         load(tab);
         Files.delete(good);
-        SwingUtilities.invokeAndWait(tab::TextAnalize);
+        SwingUtilities.invokeAndWait(tab::AnalyzeText);
         waitUntilReady(tab);
         assertEquals("The file does not exist.", footer(tab));
     }

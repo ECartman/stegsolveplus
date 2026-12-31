@@ -135,11 +135,11 @@ public class TabCloseComp extends javax.swing.JPanel {
     }
 
     public void setTitle(String text) {
-        LbTittle.setText(text.strip());
+        LbTitle.setText(text.strip());
     }
 
     public final String getTitle() {
-        return LbTittle.getText();
+        return LbTitle.getText();
     }
 
     public final void Update() {
@@ -252,7 +252,7 @@ public class TabCloseComp extends javax.swing.JPanel {
     private void initComponents() {
 
         Iconlb = new javax.swing.JLabel();
-        LbTittle = new javax.swing.JLabel();
+        LbTitle = new javax.swing.JLabel();
         jButton1 = new TabButton();
 
         setOpaque(false);
@@ -269,7 +269,7 @@ public class TabCloseComp extends javax.swing.JPanel {
             .addGroup(layout.createSequentialGroup()
                 .addComponent(Iconlb, javax.swing.GroupLayout.DEFAULT_SIZE, 15, Short.MAX_VALUE)
                 .addGap(0, 0, 0)
-                .addComponent(LbTittle, javax.swing.GroupLayout.DEFAULT_SIZE, 15, Short.MAX_VALUE)
+                .addComponent(LbTitle, javax.swing.GroupLayout.DEFAULT_SIZE, 15, Short.MAX_VALUE)
                 .addGap(0, 0, 0)
                 .addComponent(jButton1, javax.swing.GroupLayout.PREFERRED_SIZE, 14, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addGap(0, 0, 0))
@@ -277,13 +277,13 @@ public class TabCloseComp extends javax.swing.JPanel {
         layout.setVerticalGroup(
             layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addComponent(Iconlb, javax.swing.GroupLayout.DEFAULT_SIZE, 14, Short.MAX_VALUE)
-            .addComponent(LbTittle, javax.swing.GroupLayout.DEFAULT_SIZE, 14, Short.MAX_VALUE)
+            .addComponent(LbTitle, javax.swing.GroupLayout.DEFAULT_SIZE, 14, Short.MAX_VALUE)
             .addComponent(jButton1, javax.swing.GroupLayout.DEFAULT_SIZE, 14, Short.MAX_VALUE)
         );
     }// </editor-fold>//GEN-END:initComponents
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JLabel Iconlb;
-    private javax.swing.JLabel LbTittle;
+    private javax.swing.JLabel LbTitle;
     private javax.swing.JButton jButton1;
     // End of variables declaration//GEN-END:variables
 }

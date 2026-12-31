@@ -243,37 +243,37 @@ public final class WrappedImage {
         return transform;
     }
 
-    public void LoadImage(Consumer<String> ReporterFuntion) throws IOException {
-        LoadImage(ReporterFuntion, (percent) -> {
+    public void LoadImage(Consumer<String> ReporterFunction) throws IOException {
+        LoadImage(ReporterFunction, (percent) -> {
         });
     }
 
     /**
      * loads the image from its source.
      *
-     * @param ReporterFuntion gets the text of the current step.
-     * @param ProgressFuntion gets the percent of the download, or -1 if the
+     * @param ReporterFunction gets the text of the current step.
+     * @param ProgressFunction gets the percent of the download, or -1 if the
      * server does not send the size. a file does not report it.
      * @throws IOException if the image cannot be read.
      */
-    public void LoadImage(Consumer<String> ReporterFuntion, IntConsumer ProgressFuntion) throws IOException {
-        if (ReporterFuntion == null) {
-            ReporterFuntion = (t) -> {
+    public void LoadImage(Consumer<String> ReporterFunction, IntConsumer ProgressFunction) throws IOException {
+        if (ReporterFunction == null) {
+            ReporterFunction = (t) -> {
             };
         }
         if (Objects.nonNull(originalImage)) {
             //image was provided or is alredy set. 
         } else if (Objects.nonNull(PathSource)) {
-            handleFileSource(ReporterFuntion);
+            handleFileSource(ReporterFunction);
         } else if (Objects.nonNull(UrlSource)) {
-            handleURLSource(ReporterFuntion, ProgressFuntion);
+            handleURLSource(ReporterFunction, ProgressFunction);
         } else {
-            ReporterFuntion.accept(String.format("The size of the image file is %d bytes", FileData.length));
-            ReadImage(FileData, ReporterFuntion);
+            ReporterFunction.accept(String.format("The size of the image file is %d bytes", FileData.length));
+            ReadImage(FileData, ReporterFunction);
         }
-        ReporterFuntion.accept("Setting the color buffers");
+        ReporterFunction.accept("Setting the color buffers");
         setupDataBuffer();
-        ReporterFuntion.accept(Objects.isNull(ImageProblem) ? "Finished processing the image."
+        ReporterFunction.accept(Objects.isNull(ImageProblem) ? "Finished processing the image."
                 : String.format("Warning: the image is damaged or not complete (%s)", ImageProblem));
     }
 
@@ -294,9 +294,9 @@ public final class WrappedImage {
      * @param data the complete file.
      * @throws IOException if there is a Error reading the image.
      */
-    private void ReadImage(byte[] data, Consumer<String> ReporterFuntion) throws IOException {
+    private void ReadImage(byte[] data, Consumer<String> ReporterFunction) throws IOException {
         try {
-            ReporterFuntion.accept("Reading the image metadata");
+            ReporterFunction.accept("Reading the image metadata");
             Imagemetadata = ImageMetadataReader.readMetadata(new ByteArrayInputStream(data), data.length);
         } catch (ImageProcessingException MetaErr) {
             LoggingHelper.getLogger("ReadOnlyBuffImage").log(Level.SEVERE, "Unable to read Image Metadata", MetaErr);
@@ -305,7 +305,7 @@ public final class WrappedImage {
             ImageProblem = describe(MetaErr);
             LoggingHelper.getLogger("ReadOnlyBuffImage").log(Level.SEVERE, "Unable to read Image Metadata", MetaErr);
         }
-        ReporterFuntion.accept("Reading the pixels of the image");
+        ReporterFunction.accept("Reading the pixels of the image");
         try {
             originalImage = readPixels(data);
         } catch (IOException ex) {
@@ -451,8 +451,8 @@ public final class WrappedImage {
         bis.reset(); // Reset to the beginning for ImageIO
     }
 
-    private void ReadStringfrom(PropertyPojo<String> reporter, int MinStringLenght, Charset Encoding, BufferedInputStream bis, boolean onlyLatin) throws IOException {
-        StringExtractor ext = new StringExtractor(Encoding, MinStringLenght, onlyLatin);
+    private void ReadStringfrom(PropertyPojo<String> reporter, int MinStringLength, Charset Encoding, BufferedInputStream bis, boolean onlyLatin) throws IOException {
+        StringExtractor ext = new StringExtractor(Encoding, MinStringLength, onlyLatin);
         //a file can contain thousands of small texts. so we send them in groups.
         var pending = new StringBuilder();
         ext.readFromBuffer(bis, (t) -> {
@@ -509,15 +509,15 @@ public final class WrappedImage {
         return new IOException(String.format("The file does not exist: %s", ex.getFile()), ex);
     }
 
-    private void handleFileSource(Consumer<String> ReporterFuntion) throws IOException {
+    private void handleFileSource(Consumer<String> ReporterFunction) throws IOException {
         try {
             var data = Files.readAllBytes(PathSource);
-            ReporterFuntion.accept(String.format("The size of the file is %d bytes", data.length));
-            ReadImage(data, ReporterFuntion);
+            ReporterFunction.accept(String.format("The size of the file is %d bytes", data.length));
+            ReadImage(data, ReporterFunction);
         } catch (NoSuchFileException ex) {
             throw missingFile(ex);
         } catch (IOException ex) {
-            ReporterFuntion.accept("Failed to read the file.");
+            ReporterFunction.accept("Failed to read the file.");
             LoggingHelper.getLogger("ReadOnlyBuffImage").log(Level.SEVERE, "IO Exception loading the Image", ex);
             throw ex;
         }
@@ -571,13 +571,13 @@ public final class WrappedImage {
         }
     }
 
-    private void handleURLSource(Consumer<String> ReporterFuntion, IntConsumer ProgressFuntion) throws IOException {
-        var downloadReporter = new DownloadReporter(ReporterFuntion, ProgressFuntion);
+    private void handleURLSource(Consumer<String> ReporterFunction, IntConsumer ProgressFunction) throws IOException {
+        var downloadReporter = new DownloadReporter(ReporterFunction, ProgressFunction);
         try {
-            ReporterFuntion.accept(String.format("Connecting to %s", UrlSource.getHost()));
-            ProgressFuntion.accept(-1);
+            ReporterFunction.accept(String.format("Connecting to %s", UrlSource.getHost()));
+            ProgressFunction.accept(-1);
             FileData = new LinkReader(PROGRAM_NAME).read(UrlSource, downloadReporter);
-            ReadImage(FileData, ReporterFuntion);
+            ReadImage(FileData, ReporterFunction);
         } catch (ClosedByInterruptException ex) {
             //the tab was closed. it is not an error of the link.
             LoggingHelper.getLogger("ReadOnlyBuffImage").log(Level.INFO, downloadReporter.endText, ex);
@@ -868,13 +868,13 @@ public final class WrappedImage {
         }
     }
 
-    void feedBufferWithImageSymetric(DataBufferByte Destinationdatabuffer, int type, boolean DestAlpha, Color Fill) {
+    void feedBufferWithImageSymmetric(DataBufferByte Destinationdatabuffer, int type, boolean DestAlpha, Color Fill) {
         switch (ImageDataReference) {
             case byte[] bytesData -> {
-                ImageColorUtilities.DrawSymetricBytes(originalImage.getType(), type, hasAlpha(), DestAlpha, bytesData, Destinationdatabuffer, Fill);
+                ImageColorUtilities.DrawSymmetricBytes(originalImage.getType(), type, hasAlpha(), DestAlpha, bytesData, Destinationdatabuffer, Fill);
             }
             case int[] IntegerData ->
-                ImageColorUtilities.DrawSymetricInt(originalImage.getType(), type, DestAlpha, IntegerData, Destinationdatabuffer, Fill);
+                ImageColorUtilities.DrawSymmetricInt(originalImage.getType(), type, DestAlpha, IntegerData, Destinationdatabuffer, Fill);
             case null, default -> {
                 var rgbfill = ImageColorUtilities.getRGBArray(Fill);
                 var Destdata = Destinationdatabuffer.getData();

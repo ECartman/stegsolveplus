@@ -82,7 +82,7 @@ class MemoryImageTest {
         var tab = open(() -> new InvestigationTab("Image 1", image()));
         assertEquals(0x80123456, shown(tab).getRGB(3, 4));
         assertTrue(text(tab, "Metadatatxt").startsWith("This image has only pixels"));
-        SwingUtilities.invokeAndWait(tab::TextAnalize);
+        SwingUtilities.invokeAndWait(tab::AnalyzeText);
         assertFalse(tab.isBusy());
         assertEquals("This image has only pixels. There is no text of a file to read.", footer(tab));
         assertNull(tab.getImageResource());
@@ -100,7 +100,7 @@ class MemoryImageTest {
         var tab = open(() -> new InvestigationTab("Image 2", out.toByteArray()));
         assertEquals(0x80123456, shown(tab).getRGB(3, 4));
         assertTrue(text(tab, "Metadatatxt").contains("Image Width"));
-        SwingUtilities.invokeAndWait(tab::TextAnalize);
+        SwingUtilities.invokeAndWait(tab::AnalyzeText);
         waitFor(tab);
         assertTrue(text(tab, "txtFileText01").contains("hidden message"));
         assertNull(tab.getImageResource());
@@ -115,8 +115,8 @@ class MemoryImageTest {
     @Test
     void anotherFileOrLinkIsNotTheSameImage() throws Exception {
         var tab = open(() -> new InvestigationTab("Image 1", image()));
-        assertFalse(tab.IsAnalizing(Path.of("Image 1")));
-        assertFalse(tab.IsAnalizing(URI.create("https://example.com/Image").toURL()));
+        assertFalse(tab.IsAnalyzing(Path.of("Image 1")));
+        assertFalse(tab.IsAnalyzing(URI.create("https://example.com/Image").toURL()));
     }
 
     @Test

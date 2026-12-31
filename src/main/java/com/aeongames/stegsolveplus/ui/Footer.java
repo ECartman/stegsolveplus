@@ -27,7 +27,7 @@ public class Footer extends javax.swing.JPanel {
     private final class StatusPojo {
 
         public final ArrayList<BaseBinder<?, ? extends JComponent>> Bindings;
-        private final BooleanPropertyPojo Indeterminated = new BooleanPropertyPojo();
+        private final BooleanPropertyPojo Indeterminate = new BooleanPropertyPojo();
         private final PropertyPojo<Integer> Progressamt = new PropertyPojo<>(0);
         private final PropertyPojo<String> StatusBarText = PropertyPojo.newStringPojo();
 
@@ -45,7 +45,7 @@ public class Footer extends javax.swing.JPanel {
          * @return the binding if desired to be used or tracked by caller.
          */
         MCBoolProbarIndeterminate bindIndeterminateProgressBar(JProgressBar tobind) {
-            var statusBind = new MCBoolProbarIndeterminate(tobind, Indeterminated);
+            var statusBind = new MCBoolProbarIndeterminate(tobind, Indeterminate);
             Bindings.add(statusBind);
             return statusBind;
         }
@@ -64,26 +64,26 @@ public class Footer extends javax.swing.JPanel {
         //</editor-fold>
     }
 
-    private final StatusPojo myBidings = new StatusPojo();
+    private final StatusPojo myBindings = new StatusPojo();
 
     public enum ProgressState {
         Idle,
-        Indetermine,
+        Indeterminate,
         Progressing,
         Complete,
         INVALID
     }
     
         public PropertyPojo<String> getStatusBarPojo(){
-        return myBidings.StatusBarText;
+        return myBindings.StatusBarText;
     }
 
     public PropertyPojo<Integer> getProgressPojo() {
-        return myBidings.Progressamt;
+        return myBindings.Progressamt;
     }
 
     public BooleanPropertyPojo getIndeterminatePojo() {
-        return myBidings.Indeterminated;
+        return myBindings.Indeterminate;
     }
 
     /**
@@ -91,22 +91,22 @@ public class Footer extends javax.swing.JPanel {
      */
     public Footer() {
         initComponents();
-        myBidings.BindStatusBar(txtFooter);
-        myBidings.bindIndeterminateProgressBar(AppProgressBar);
-        myBidings.BindProgressBar(AppProgressBar);
+        myBindings.BindStatusBar(txtFooter);
+        myBindings.bindIndeterminateProgressBar(AppProgressBar);
+        myBindings.BindProgressBar(AppProgressBar);
     }
 
     public ProgressState SetProgressIndeterminate() {
-        myBidings.Indeterminated.setValue(true);
-        return ProgressState.Indetermine;
+        myBindings.Indeterminate.setValue(true);
+        return ProgressState.Indeterminate;
     }
 
     public ProgressState SetProgress(int CurrentProgress) {
         if (CurrentProgress >= 0 && CurrentProgress <= 100) {
-            myBidings.Indeterminated.setValue(false);
-            myBidings.Progressamt.setValue(CurrentProgress);
+            myBindings.Indeterminate.setValue(false);
+            myBindings.Progressamt.setValue(CurrentProgress);
             ProgressState currentState;
-            currentState = switch (myBidings.Progressamt.getValue()) {
+            currentState = switch (myBindings.Progressamt.getValue()) {
                 case 0 ->
                     ProgressState.Idle;
                 case 100 ->
@@ -124,7 +124,7 @@ public class Footer extends javax.swing.JPanel {
 
     public void setFooterText(String newText) {
         txtFooter.setToolTipText(newText);
-        myBidings.StatusBarText.setValue(newText);
+        myBindings.StatusBarText.setValue(newText);
     }
 
     /**
@@ -138,7 +138,7 @@ public class Footer extends javax.swing.JPanel {
         AppProgressBar = new javax.swing.JProgressBar();
         txtFooter = new RestrictedLabel(654);
 
-        txtFooter.setText(myBidings.StatusBarText.getValue());
+        txtFooter.setText(myBindings.StatusBarText.getValue());
 
         javax.swing.GroupLayout layout = new javax.swing.GroupLayout(this);
         this.setLayout(layout);

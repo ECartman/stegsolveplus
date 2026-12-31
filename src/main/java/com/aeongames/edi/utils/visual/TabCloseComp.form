@@ -22,7 +22,7 @@
           <Group type="102" alignment="0" attributes="0">
               <Component id="Iconlb" pref="15" max="32767" attributes="0"/>
               <EmptySpace min="-2" pref="0" max="-2" attributes="0"/>
-              <Component id="LbTittle" pref="15" max="32767" attributes="0"/>
+              <Component id="LbTitle" pref="15" max="32767" attributes="0"/>
               <EmptySpace min="-2" pref="0" max="-2" attributes="0"/>
               <Component id="jButton1" min="-2" pref="14" max="-2" attributes="0"/>
               <EmptySpace min="-2" pref="0" max="-2" attributes="0"/>
@@ -32,7 +32,7 @@
     <DimensionLayout dim="1">
       <Group type="103" groupAlignment="0" attributes="0">
           <Component id="Iconlb" alignment="0" pref="14" max="32767" attributes="2"/>
-          <Component id="LbTittle" alignment="0" pref="14" max="32767" attributes="2"/>
+          <Component id="LbTitle" alignment="0" pref="14" max="32767" attributes="2"/>
           <Component id="jButton1" alignment="0" pref="14" max="32767" attributes="0"/>
       </Group>
     </DimensionLayout>
@@ -45,7 +45,7 @@
         </Property>
       </Properties>
     </Component>
-    <Component class="javax.swing.JLabel" name="LbTittle">
+    <Component class="javax.swing.JLabel" name="LbTitle">
     </Component>
     <Component class="javax.swing.JButton" name="jButton1">
       <Properties>

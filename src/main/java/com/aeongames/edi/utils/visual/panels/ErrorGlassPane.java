@@ -51,8 +51,8 @@ public class ErrorGlassPane extends javax.swing.JPanel {
 
     private void update() {
         //errdata cannot... should not be null at this point. 
-        LbErrorTittle.setText(errdata.getErrorTittle());
-        LbErrorTittle.setToolTipText(errdata.getErrorTittle());
+        LbErrorTitle.setText(errdata.getErrorTittle());
+        LbErrorTitle.setToolTipText(errdata.getErrorTittle());
         txtmessage.setText(StringEscapeUtils.escapeHtml4(errdata.getErrorMessage()));
         txtstack.setText(errdata.getErrorStack());
     }
@@ -71,7 +71,7 @@ public class ErrorGlassPane extends javax.swing.JPanel {
         filler3 = new javax.swing.Box.Filler(new java.awt.Dimension(0, 10), new java.awt.Dimension(0, 10), new java.awt.Dimension(0, 500));
         translucentpanel2 = new com.aeongames.edi.utils.visual.panels.TranslucentPanel();
         jPanel2 = new javax.swing.JPanel();
-        LbErrorTittle = new javax.swing.JLabel();
+        LbErrorTitle = new javax.swing.JLabel();
         closebt = new SimpleCloseButton();
         jLabel2 = new javax.swing.JLabel();
         jPanel5 = new javax.swing.JPanel();
@@ -112,14 +112,14 @@ public class ErrorGlassPane extends javax.swing.JPanel {
 
         jPanel2.setOpaque(false);
 
-        LbErrorTittle.setFont(new java.awt.Font("Tahoma", 0, 14)); // NOI18N
-        LbErrorTittle.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
-        LbErrorTittle.setIcon(new javax.swing.ImageIcon(getClass().getResource("/com/aeongames/stegsolveplus/ui/reporterr.png"))); // NOI18N
-        LbErrorTittle.setText("Error");
-        LbErrorTittle.setToolTipText("Execution error");
+        LbErrorTitle.setFont(new java.awt.Font("Tahoma", 0, 14)); // NOI18N
+        LbErrorTitle.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
+        LbErrorTitle.setIcon(new javax.swing.ImageIcon(getClass().getResource("/com/aeongames/stegsolveplus/ui/reporterr.png"))); // NOI18N
+        LbErrorTitle.setText("Error");
+        LbErrorTitle.setToolTipText("Execution error");
         if(errdata!=null&&errdata.getErrorTittle()!=null){
-            LbErrorTittle.setText(errdata.getErrorTittle());
-            LbErrorTittle.setToolTipText(errdata.getErrorTittle());
+            LbErrorTitle.setText(errdata.getErrorTittle());
+            LbErrorTitle.setToolTipText(errdata.getErrorTittle());
         }
 
         closebt.addActionListener(new java.awt.event.ActionListener() {
@@ -199,7 +199,7 @@ public class ErrorGlassPane extends javax.swing.JPanel {
                 .addGroup(jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                     .addGroup(jPanel2Layout.createSequentialGroup()
                         .addContainerGap()
-                        .addComponent(LbErrorTittle, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                        .addComponent(LbErrorTitle, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
                         .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
                         .addComponent(closebt, javax.swing.GroupLayout.PREFERRED_SIZE, 17, javax.swing.GroupLayout.PREFERRED_SIZE))
                     .addGroup(jPanel2Layout.createSequentialGroup()
@@ -212,7 +212,7 @@ public class ErrorGlassPane extends javax.swing.JPanel {
             jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(jPanel2Layout.createSequentialGroup()
                 .addGroup(jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addComponent(LbErrorTittle, javax.swing.GroupLayout.PREFERRED_SIZE, 22, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(LbErrorTitle, javax.swing.GroupLayout.PREFERRED_SIZE, 22, javax.swing.GroupLayout.PREFERRED_SIZE)
                     .addComponent(closebt, javax.swing.GroupLayout.PREFERRED_SIZE, 17, javax.swing.GroupLayout.PREFERRED_SIZE))
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addGroup(jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
@@ -294,7 +294,7 @@ public class ErrorGlassPane extends javax.swing.JPanel {
         closebt.setVisible(false);
     }//GEN-LAST:event_formComponentShown
     // Variables declaration - do not modify//GEN-BEGIN:variables
-    private javax.swing.JLabel LbErrorTittle;
+    private javax.swing.JLabel LbErrorTitle;
     private javax.swing.JButton closebt;
     private javax.swing.Box.Filler filler1;
     private javax.swing.Box.Filler filler2;

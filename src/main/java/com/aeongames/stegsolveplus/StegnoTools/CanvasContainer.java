@@ -120,7 +120,7 @@ public class CanvasContainer {
      * image</li>
      * </ul>
      *
-     * @param TypeRequred the type of image should be one of the supported types
+     * @param TypeRequired the type of image should be one of the supported types
      * otherwise the function will throw a exception.
      * @return a empty image of the desired type.
      *
@@ -133,8 +133,8 @@ public class CanvasContainer {
      * @see BufferedImage#TYPE_INT_BGR
      * @see BufferedImage#TYPE_BYTE_GRAY
      */
-    private BufferedImage getSupportedEmptyCanvas(int TypeRequred) {
-        switch (TypeRequred) {
+    private BufferedImage getSupportedEmptyCanvas(int TypeRequired) {
+        switch (TypeRequired) {
             case BufferedImage.TYPE_3BYTE_BGR:
             case BufferedImage.TYPE_4BYTE_ABGR:
             case BufferedImage.TYPE_4BYTE_ABGR_PRE:
@@ -143,9 +143,9 @@ public class CanvasContainer {
             case BufferedImage.TYPE_INT_ARGB_PRE:
             case BufferedImage.TYPE_INT_BGR:
             case BufferedImage.TYPE_BYTE_GRAY:
-                return ImageUtils.createBIemptyCopy(originalImageHolder.getDimensions(), TypeRequred);
+                return ImageUtils.createBIemptyCopy(originalImageHolder.getDimensions(), TypeRequired);
             default:
-                throw new UnsupportedOperationException(String.format("%s: %d", "the specific Type of image is not Supported", TypeRequred));
+                throw new UnsupportedOperationException(String.format("%s: %d", "the specific Type of image is not Supported", TypeRequired));
         }
     }
 
@@ -154,7 +154,7 @@ public class CanvasContainer {
      * data for the image. and returns a image with the resulting data from the
      * function. for each pixel.
      *
-     * @param TypeRequred the type of image is desired as results. thus function
+     * @param TypeRequired the type of image is desired as results. thus function
      * supports: <pre>
      * {@link BufferedImage#TYPE_3BYTE_BGR}
      * {@link BufferedImage#TYPE_4BYTE_ABGR}
@@ -184,19 +184,19 @@ public class CanvasContainer {
      * provided function. TODO:: this class is consuming a lot of memory. due
      * big images transformations. we need to fix that...
      */
-    public BufferedImage MathOnPixels(int TypeRequred, Function<Short[], Short[]> MathFunction) {
+    public BufferedImage MathOnPixels(int TypeRequired, Function<Short[], Short[]> MathFunction) {
         //note if provided a unsupported type we could use whatever we want... or throw a error.
-        BufferedImage ResultImage = getSupportedEmptyCanvas(TypeRequred);
+        BufferedImage ResultImage = getSupportedEmptyCanvas(TypeRequired);
         var Destinationdatabuffer = ResultImage.getRaster().getDataBuffer();
         //todo: move the for and add this inside the byte buffer case 
-        var Translation = ImageColorUtilities.getColorOrder(TypeRequred);
+        var Translation = ImageColorUtilities.getColorOrder(TypeRequired);
         var hasAlpha = ResultImage.getAlphaRaster() != null;
         for (int i = 0; i < originalImageHolder.getTotalPixels(); i++) {
             var CalculatedPixel = MathFunction.apply(originalImageHolder.getRGB(i));
             switch (Destinationdatabuffer) {
                 case DataBufferByte bytesData -> {
                     var byteData = bytesData.getData();//alternative we can use bytesData.getSize() instead of the lenght and call .getElem to get the value. but note this taxes on byte to int convertion
-                    if (TypeRequred == BufferedImage.TYPE_BYTE_GRAY) {
+                    if (TypeRequired == BufferedImage.TYPE_BYTE_GRAY) {
                         if (CalculatedPixel.length == 1) {
                             byteData[i] = CalculatedPixel[0].byteValue();
                         } else {
@@ -379,7 +379,7 @@ public class CanvasContainer {
         var Destinationdatabuffer = (DataBufferByte) image.getRaster().getDataBuffer();
         /*fill the image with empty "canvas color" */
         Arrays.fill(Destinationdatabuffer.getData(), (byte) 0xFF);
-        originalImageHolder.feedBufferWithImageSymetric(Destinationdatabuffer, image.getType(), (image.getAlphaRaster() != null), Fill);
+        originalImageHolder.feedBufferWithImageSymmetric(Destinationdatabuffer, image.getType(), (image.getAlphaRaster() != null), Fill);
         return image;
     }
 

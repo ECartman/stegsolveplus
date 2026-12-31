@@ -28,7 +28,7 @@ public class InvestigationModel {
     //lets link a Pojo to the text 
     private JtextComponentAppendUpdateBind bind = null;
     private JtextComponentAppendUpdateBind filetextfirstbind = null;    
-    private JtextComponentAppendUpdateBind filetextsecondtbind = null;
+    private JtextComponentAppendUpdateBind filetextsecondbind = null;
     private PropertyPojo<String> MetadataTransport = PropertyPojo.newStringPojo();
     private PropertyPojo<String> FileBinarytoStrings = PropertyPojo.newStringPojo();    
     private PropertyPojo<String> FileSecondBinarytoStrings = PropertyPojo.newStringPojo();
@@ -63,10 +63,10 @@ public class InvestigationModel {
     }
     
     public void linkFiletxtSecond(JTextComponent textFileStrings ) {
-        if (Objects.nonNull(filetextsecondtbind)) {
-            filetextsecondtbind.unbind();
+        if (Objects.nonNull(filetextsecondbind)) {
+            filetextsecondbind.unbind();
         }
-        filetextsecondtbind = new JtextComponentAppendUpdateBind(textFileStrings, FileSecondBinarytoStrings);
+        filetextsecondbind = new JtextComponentAppendUpdateBind(textFileStrings, FileSecondBinarytoStrings);
     }
 
     public void setStatusBarTextPojo(PropertyPojo<String> statusbar) {

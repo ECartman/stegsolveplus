@@ -36,7 +36,7 @@ import com.aeongames.stegsolveplus.StegnoTools.StegnoAnalyzer;
  */
 public class InvestigationTab extends Tab {
 
-    public final class ChangePropertys {
+    public final class ChangeProperties {
         public static final String BUSY = "BUSY";
     }
     private boolean isBusy = false;
@@ -233,7 +233,7 @@ public class InvestigationTab extends Tab {
         };
     }
 
-    public boolean IsAnalizing(Path OtherFile) {
+    public boolean IsAnalyzing(Path OtherFile) {
         if (OtherFile == null) {
             return false;
         }
@@ -252,7 +252,7 @@ public class InvestigationTab extends Tab {
         }
     }
 
-    public boolean IsAnalizing(URL OtherFile) {
+    public boolean IsAnalyzing(URL OtherFile) {
         return OtherFile.toString().equals(Analyst.getAnalysisSource());
     }
 
@@ -294,7 +294,7 @@ public class InvestigationTab extends Tab {
         }
     }
     
-    public void TextAnalize() {
+    public void AnalyzeText() {
         if (!Analyst.hasFileData()) {
             pFooter.setFooterText("This image has only pixels. There is no text of a file to read.");
             return;
@@ -310,7 +310,7 @@ public class InvestigationTab extends Tab {
     }
     
     public void addBusyListener(PropertyChangeListener listener) {
-        addPropertyChangeListener(ChangePropertys.BUSY, listener);
+        addPropertyChangeListener(ChangeProperties.BUSY, listener);
     }
 
     /**
@@ -394,7 +394,7 @@ public class InvestigationTab extends Tab {
         var oldstate = isBusy;
         isBusy = true;
         pFooter.SetProgressIndeterminate();
-        firePropertyChange(ChangePropertys.BUSY, oldstate, isBusy);
+        firePropertyChange(ChangeProperties.BUSY, oldstate, isBusy);
     }
 
     @Override
@@ -402,7 +402,7 @@ public class InvestigationTab extends Tab {
         var oldstate = isBusy;
         isBusy = false;
         pFooter.SetProgress(0);
-        firePropertyChange(ChangePropertys.BUSY, oldstate, isBusy);
+        firePropertyChange(ChangeProperties.BUSY, oldstate, isBusy);
         ClearCursor();
     }
 
