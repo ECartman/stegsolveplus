@@ -95,7 +95,7 @@ public class DragStegnoProcessor implements FlavorProcessor {
         try {
             res = new PropertiesHelper(RESOURCEPATH, false, DragStegnoProcessor.class);
         } catch (IOException ex) {
-            LoggingHelper.getLogger(LOGGERNAME).log(Level.SEVERE, "unable to load Regular Expresion Resource app might crash", ex);
+            LoggingHelper.getLogger(LOGGERNAME).log(Level.SEVERE, "Unable to load the regular expressions. The program cannot continue", ex);
         }
         REGEX_RESOURCE = res;
     }
@@ -130,7 +130,7 @@ public class DragStegnoProcessor implements FlavorProcessor {
      */
     public DragStegnoProcessor(ImageInputListener listener) {
         ANALISIS_DIRECTORY = prepareTmpFolder();
-        ImageListener = Objects.requireNonNull(listener, "The listener Cannot be null");
+        ImageListener = Objects.requireNonNull(listener, "The listener cannot be null");
     }
 
     /**
@@ -142,10 +142,10 @@ public class DragStegnoProcessor implements FlavorProcessor {
     private Path prepareTmpFolder() {
         Path tmp = null;
         try {
-            tmp = Files.createTempDirectory("ImageAnalisis");
+            tmp = Files.createTempDirectory("ImageAnalysis");
             tmp.toFile().deleteOnExit();
         } catch (IOException ex) {
-            LoggingHelper.getLogger(DragStegnoProcessor.class.getName()).log(Level.SEVERE, "Unable to create TMP folder to analisis", ex);
+            LoggingHelper.getLogger(DragStegnoProcessor.class.getName()).log(Level.SEVERE, "Unable to create the temporary folder", ex);
         }
         return tmp;
     }
@@ -163,12 +163,12 @@ public class DragStegnoProcessor implements FlavorProcessor {
         try {
             ob = DropTransfeable.getTransferData(flav);
         } catch (UnsupportedFlavorException ex) {
-            log.log(Level.SEVERE, "Unsuported Flavor", ex);
+            log.log(Level.SEVERE, "The flavor is not supported", ex);
         } catch (IOException ex) {
-            log.log(Level.SEVERE, "IO unable to transfer data?", ex);
+            log.log(Level.SEVERE, "Unable to read the data", ex);
         }
         if (ob == null) {
-            log.log(Level.WARNING, "The Transferible Object cannot be read");
+            log.log(Level.WARNING, "The data has no content");
         }
         return ob;
     }
@@ -226,7 +226,7 @@ public class DragStegnoProcessor implements FlavorProcessor {
                     Files.copy(pathForFile, tmpcopy, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.COPY_ATTRIBUTES);
                     return tmpcopy;
                 } catch (IOException ex) {
-                    log.log(Level.SEVERE, "Fail to create a TMP copy", ex);
+                    log.log(Level.SEVERE, "Unable to copy the temporary file", ex);
                 }
             }
         }
@@ -252,12 +252,12 @@ public class DragStegnoProcessor implements FlavorProcessor {
                 try {
                     linkreturn = linkURI.toURL();
                 } catch (MalformedURLException e) {
-                    LoggingHelper.getLogger(LOGGERNAME).log(Level.WARNING, "The Transferible Object defines a Malformed URL", e);
+                    LoggingHelper.getLogger(LOGGERNAME).log(Level.WARNING, "The link is not valid", e);
                 }
             }
             default -> {
-                String tmp = Objects.isNull(ob) ? "Null Value" : ob.getClass().getName();
-                LoggingHelper.getLogger(LOGGERNAME).log(Level.WARNING, "The Transferible Object is NOT URL! reports as: {0}", tmp);
+                String tmp = Objects.isNull(ob) ? "nothing" : ob.getClass().getName();
+                LoggingHelper.getLogger(LOGGERNAME).log(Level.WARNING, "The data is not a link. Its type is: {0}", tmp);
             }
         }
         return linkreturn;
@@ -330,7 +330,7 @@ public class DragStegnoProcessor implements FlavorProcessor {
             //the listener tells the user that it cannot be opened.
             publishTextData(unknown);
         } else {
-            LoggingHelper.getLogger(LOGGERNAME).log(Level.INFO, "Detected Something that cannot be handled:");
+            LoggingHelper.getLogger(LOGGERNAME).log(Level.INFO, "The data has nothing that can be opened");
             return false;
         }
         return true;
@@ -398,7 +398,7 @@ public class DragStegnoProcessor implements FlavorProcessor {
             if (!fileList.isEmpty()) {
                 return fileList;
             }
-            LoggingHelper.getLogger(LOGGERNAME).log(Level.WARNING, "The dropped text is not a link or a file that exists");
+            LoggingHelper.getLogger(LOGGERNAME).log(Level.WARNING, "The text is not a link, an image or a file that exists");
             return Data;
         }
         return null;
