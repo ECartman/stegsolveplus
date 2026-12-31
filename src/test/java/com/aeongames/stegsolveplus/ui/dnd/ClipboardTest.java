@@ -25,6 +25,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Base64;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -41,6 +42,7 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 class ClipboardTest {
 
+    private static final DataFlavor URL_OBJECT = DragStegnoProcessor.Myflavors[1];
     private static final DataFlavor URI_LIST = DragStegnoProcessor.Myflavors[2];
     private final List<Object> received = new ArrayList<>();
     private final DragStegnoProcessor processor = new DragStegnoProcessor(new ImageInputListener() {
@@ -146,6 +148,48 @@ class ClipboardTest {
     void theLinkIsBetterThanThePixels() throws Exception {
         assertEquals(URI.create("https://example.com/a.png"), openOne(new Content(Map.of(
                 DataFlavor.imageFlavor, image(), DataFlavor.stringFlavor, "https://example.com/a.png"))));
+    }
+
+    /**
+     * removes the best source each time, and the next one must be opened.
+     */
+    @Test
+    void theMostCompleteDataIsFirst(@TempDir Path folder) throws Exception {
+        var file = Files.write(folder.resolve("image.png"), png());
+        var web = URI.create("https://example.com/a.png");
+        var pixels = image();
+        var data = new HashMap<DataFlavor, Object>(Map.of(
+                DataFlavor.javaFileListFlavor, List.of(file.toFile()),
+                URL_OBJECT, web.toURL(),
+                URI_LIST, "https://example.com/b.png",
+                DataFlavor.stringFlavor, file.toString(),
+                DataFlavor.imageFlavor, pixels));
+        assertEquals(List.of(file), openOne(new Content(data)));
+        received.clear();
+        data.remove(DataFlavor.javaFileListFlavor);
+        assertEquals(List.of(file), openOne(new Content(data)));
+        received.clear();
+        data.put(DataFlavor.stringFlavor, Base64.getEncoder().encodeToString(png()));
+        assertArrayEquals(png(), (byte[]) openOne(new Content(data)));
+        received.clear();
+        data.put(DataFlavor.stringFlavor, "the name of the page");
+        assertEquals(web, openOne(new Content(data)));
+        received.clear();
+        data.remove(URL_OBJECT);
+        assertEquals(URI.create("https://example.com/b.png"), openOne(new Content(data)));
+        received.clear();
+        data.remove(URI_LIST);
+        assertSame(pixels, openOne(new Content(data)));
+        received.clear();
+        data.remove(DataFlavor.imageFlavor);
+        assertEquals("text: the name of the page", openOne(new Content(data)));
+    }
+
+    @Test
+    void theLinkObjectOfAFileIsTheFile(@TempDir Path folder) throws Exception {
+        var file = Files.write(folder.resolve("a b.png"), png());
+        assertEquals(List.of(file), openOne(new Content(Map.of(URL_OBJECT, file.toUri().toURL(),
+                DataFlavor.stringFlavor, "https://example.com/a.png"))));
     }
 
     @Test

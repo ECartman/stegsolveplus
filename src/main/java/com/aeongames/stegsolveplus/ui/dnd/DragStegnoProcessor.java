@@ -26,7 +26,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
-import java.util.LinkedList;
 import java.util.List;
 import java.util.Objects;
 import java.util.logging.Level;
@@ -60,8 +59,8 @@ public class DragStegnoProcessor implements FlavorProcessor {
      */
     private static final String LOGGERNAME = "DataTransferLogger";
     /**
-     * the flavors this Class can handle, in the order that we prefer: first the
-     * ones that are closer to the original file.
+     * the flavors this Class can handle. {@link #handleFlavor} opens the one
+     * with the most complete data.
      * <br>
      * known limitation: a program can offer the same image in several flavors,
      * and they can be different. for example, the pixels do not have the
@@ -284,92 +283,75 @@ public class DragStegnoProcessor implements FlavorProcessor {
     //</editor-fold>
 
     //<editor-fold defaultstate="collapsed" desc="ProcessFlavor">
+    /**
+     * opens the source that has the most complete data. from the most to the
+     * least complete:
+     * <ol>
+     * <li>the files.</li>
+     * <li>a path, or the link of a file: it is the same file.</li>
+     * <li>an image written as Base64: it has all the bytes of its file.</li>
+     * <li>a web link: the site can change the image, and it can fail.</li>
+     * <li>the pixels: there is no metadata and no text.</li>
+     * </ol>
+     */
     @Override
     public boolean handleFlavor(DataFlavor flavor, StopSignalProvider stopProvider, Transferable transferData) throws DataTransferException {
-        if (flavor.isFlavorJavaFileListType()) {
-            //try to pull files. 
-            List<Path> fileList = preProcessFile(flavor, transferData);
+        if (transferData.isDataFlavorSupported(DataFlavor.javaFileListFlavor)) {
+            List<Path> fileList = preProcessFile(DataFlavor.javaFileListFlavor, transferData);
             if (fileList != null) {
                 publishFiles(fileList);
                 return true;
             }
         }
         //it is posible for the path list to be a file that was in reality a URL 
-        //Or fail to read. in such cases lets review if we can read URL or URI data.
-        if (transferData.isDataFlavorSupported(Myflavors[1])) {
-            flavor = Myflavors[1];
-            URL FileLink;
-            if ((FileLink = preProcessURL(flavor, transferData)) != null) {
-                //the link of the other program can have invalid characters
-                var link = TextResolver.toLink(FileLink.toString());
-                if (link != null) {
-                    publishLink(link);
-                } else {
-                    publishURL(FileLink);
-                }
-                return true;
-            }
-        }
-        if (transferData.isDataFlavorSupported(Myflavors[2])) {
-            flavor = Myflavors[2];
-            var links = preProcessURI(flavor, transferData);
-            var files = links.stream().map(TextResolver::toFile).filter(Objects::nonNull).toList();
-            if (!files.isEmpty()) {
-                publishFiles(files);
-                return true;
-            }
-            if (!links.isEmpty()) {
-                publishURI(links.getFirst());
-                return true;
-            }
-        }
-        if (transferData.isDataFlavorSupported(Myflavors[3])) {
-            flavor = Myflavors[3];
-            switch (preProcessText(flavor, transferData)) {
-                case URI uri -> {
-                    publishLink(uri);
-                    return true;
-                }
-                case URL url -> {
-                    publishURL(url);
-                    return true;
-                }
-                case byte[] file -> {
-                    ImageListener.HandleImageFile(file);
-                    return true;
-                }
-                case String data -> {
-                    //some programs copy an image and also a text about it
-                    if (publishPixels(transferData)) {
-                        return true;
-                    }
-                    //TODO: Remove or handle it better this is REALLY bad and slow. 
-                    //we might desire to handle the drag of text as a stream
-                    String DropData = data;
-                    publishTextData(DropData);
-                    return true;
-                }
-                case LinkedList<?> List -> {
-                    List<Path> fileList = new LinkedList<>();
-                    for (Object element : List) {
-                        if (element instanceof Path file) {
-                            fileList.add(file);
-                        }
-                    }
-                    if (!fileList.isEmpty()) {
-                        publishFiles(fileList);
-                        return true;
-                    }
-                }
-                case null, default -> {
-                }
-            }
-        }
-        if (publishPixels(transferData)) {
+        //Or fail to read. in such cases lets review the links and the text.
+        URL link = transferData.isDataFlavorSupported(Myflavors[1]) ? preProcessURL(Myflavors[1], transferData) : null;
+        //the link of the other program can have invalid characters
+        URI validLink = link == null ? null : TextResolver.toLink(link.toString());
+        List<URI> links = transferData.isDataFlavorSupported(Myflavors[2]) ? preProcessURI(Myflavors[2], transferData) : List.of();
+        Object text = transferData.isDataFlavorSupported(Myflavors[3]) ? preProcessText(Myflavors[3], transferData) : null;
+
+        var files = findFiles(validLink, links, text);
+        if (!files.isEmpty()) {
+            publishFiles(files);
+        } else if (text instanceof byte[] file) {
+            ImageListener.HandleImageFile(file);
+        } else if (validLink != null) {
+            publishURI(validLink);
+        } else if (link != null) {
+            publishURL(link);
+        } else if (!links.isEmpty()) {
+            publishURI(links.getFirst());
+        } else if (text instanceof URI textLink) {
+            publishURI(textLink);
+        } else if (publishPixels(transferData)) {
             return true;
+        } else if (text instanceof String unknown) {
+            //the listener tells the user that it cannot be opened
+            publishTextData(unknown);
+        } else {
+            LoggingHelper.getLogger(LOGGERNAME).log(Level.INFO, "Detected Something that cannot be handled:");
+            return false;
         }
-        LoggingHelper.getLogger(LOGGERNAME).log(Level.INFO, "Detected Something that cannot be handled:");
-        return false;
+        return true;
+    }
+
+    /**
+     * @return the files of the first source that has them.
+     */
+    private static List<Path> findFiles(URI link, List<URI> links, Object text) {
+        var file = link == null ? null : TextResolver.toFile(link);
+        if (file != null) {
+            return List.of(file);
+        }
+        var files = links.stream().map(TextResolver::toFile).filter(Objects::nonNull).toList();
+        if (!files.isEmpty()) {
+            return files;
+        }
+        if (text instanceof URI textLink && (file = TextResolver.toFile(textLink)) != null) {
+            return List.of(file);
+        }
+        return text instanceof List<?> paths ? paths.stream().map(Path.class::cast).toList() : List.of();
     }
     //</editor-fold>
 
@@ -405,9 +387,9 @@ public class DragStegnoProcessor implements FlavorProcessor {
              * testing. we already know how to do this from Clipboard tool but
              * we need testing to determine which approach is better.
              */
-            var fileList = new LinkedList<Path>(TextResolver.toFiles(Data,
+            var fileList = TextResolver.toFiles(Data,
                     iswin ? WINDOWS_PATTERN : LINUX_PATTERN,
-                    iswin ? 0x7FFF : 0xFF));
+                    iswin ? 0x7FFF : 0xFF);
             if (!fileList.isEmpty()) {
                 return fileList;
             }
@@ -454,18 +436,6 @@ public class DragStegnoProcessor implements FlavorProcessor {
 
     private void publishURI(final URI FileLink) {
         ImageListener.HandleURI(FileLink);
-    }
-
-    /**
-     * publishes the file, if the link is the one of a file.
-     */
-    private void publishLink(final URI link) {
-        var file = TextResolver.toFile(link);
-        if (file != null) {
-            publishFiles(List.of(file));
-        } else {
-            publishURI(link);
-        }
     }
 
     private void publishTextData(final String data) {
