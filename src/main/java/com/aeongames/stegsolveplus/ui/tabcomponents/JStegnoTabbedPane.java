@@ -54,12 +54,10 @@ public class JStegnoTabbedPane extends JAeonTabPane {
     }
 
     /**
-     * request the tabCloseComponent to update its title and information to be
-     * updated. TODO:: this can be implemented on 2 ways one setting the
-     * information on the tab close component. the other as a "change trigger or
-     * change listener fire event." either approach works.
+     * Updates the number and the title of the tabs, because they change when a
+     * tab is added or removed.
      *
-     * @param DirtyIndex the start index where the change took effect.
+     * @param DirtyIndex the first tab to update.
      */
     private void updateTabTitles(int DirtyIndex) {
         for (int x = DirtyIndex; x < getTabCount(); x++) {

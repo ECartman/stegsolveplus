@@ -373,7 +373,9 @@ public class InvestigationTab extends Tab {
         _InternalSetTitle(Filename);
     }
 
-    //TODO::do the actual cleanup. pop if wants to keep work open?
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public boolean Close(boolean force) {
         if (!Analyst.isDone() && !Analyst.isCancelled()) {
