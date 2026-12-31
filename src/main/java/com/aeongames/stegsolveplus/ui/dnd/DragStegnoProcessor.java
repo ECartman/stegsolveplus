@@ -60,7 +60,15 @@ public class DragStegnoProcessor implements FlavorProcessor {
      */
     private static final String LOGGERNAME = "DataTransferLogger";
     /**
-     * the flavors this Class can handle. it is important to note the order also
+     * the flavors this Class can handle, in the order that we prefer: first the
+     * ones that are closer to the original file.
+     * <br>
+     * known limitation: a program can offer the same image in several flavors,
+     * and they can be different. for example, the pixels do not have the
+     * metadata, and their colors can change. we use the first one that can be
+     * read, and we do not compare it with the others. if it fails later, for
+     * example in the download, we do not try the next one. also, Java does not
+     * keep the order in which the other program offers its flavors.
      */
     public static final DataFlavor[] Myflavors = new DataFlavor[]{
         DataFlavor.javaFileListFlavor,
