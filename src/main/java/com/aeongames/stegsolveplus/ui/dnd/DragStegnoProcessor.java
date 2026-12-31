@@ -121,7 +121,7 @@ public class DragStegnoProcessor implements FlavorProcessor {
      * The folder for our copies of temporary files, see {@link #PrepareFile}.
      * It is null if it cannot be created.
      */
-    private final Path ANALISIS_DIRECTORY;
+    private final Path ANALYSIS_DIRECTORY;
 
     /**
      * Creates a processor, and its folder for temporary files.
@@ -129,7 +129,7 @@ public class DragStegnoProcessor implements FlavorProcessor {
      * @param listener receives the images that are found.
      */
     public DragStegnoProcessor(ImageInputListener listener) {
-        ANALISIS_DIRECTORY = prepareTmpFolder();
+        ANALYSIS_DIRECTORY = prepareTmpFolder();
         ImageListener = Objects.requireNonNull(listener, "The listener cannot be null");
     }
 
@@ -154,14 +154,14 @@ public class DragStegnoProcessor implements FlavorProcessor {
      * Reads the data of one flavor. The errors are only written in the log.
      *
      * @param flav the flavor to read.
-     * @param DropTransfeable the data of the drop or of the clipboard.
+     * @param DropTransferable the data of the drop or of the clipboard.
      * @return the data, or null if it cannot be read.
      */
-    private Object getTransferibleData(DataFlavor flav, Transferable DropTransfeable) {
+    private Object getTransferableData(DataFlavor flav, Transferable DropTransferable) {
         var log = LoggingHelper.getLogger(LOGGERNAME);
         Object ob = null;
         try {
-            ob = DropTransfeable.getTransferData(flav);
+            ob = DropTransferable.getTransferData(flav);
         } catch (UnsupportedFlavorException ex) {
             log.log(Level.SEVERE, "The flavor is not supported", ex);
         } catch (IOException ex) {
@@ -179,11 +179,11 @@ public class DragStegnoProcessor implements FlavorProcessor {
      * because they are not images.
      *
      * @param Flavor the flavor of the list of files.
-     * @param DropTransfeable the data of the drop or of the clipboard.
+     * @param DropTransferable the data of the drop or of the clipboard.
      * @return the files, or null if there are none.
      */
-    private List<Path> preProcessFile(DataFlavor Flavor, Transferable DropTransfeable) {
-        var ob = getTransferibleData(Flavor, DropTransfeable);
+    private List<Path> preProcessFile(DataFlavor Flavor, Transferable DropTransferable) {
+        var ob = getTransferableData(Flavor, DropTransferable);
         if (ob instanceof List<?> FileList) {
             List<Path> ValidFiles = new ArrayList<>(FileList.size());
             for (var objFile : FileList) {
@@ -217,11 +217,11 @@ public class DragStegnoProcessor implements FlavorProcessor {
         if (!Potentialfile.exists() || !Potentialfile.canRead()) {
             return pathForFile;
         }
-        if (ANALISIS_DIRECTORY != null) {
-            var tmpfolder = ANALISIS_DIRECTORY.getParent();
+        if (ANALYSIS_DIRECTORY != null) {
+            var tmpfolder = ANALYSIS_DIRECTORY.getParent();
             if (tmpfolder.equals(pathForFile.getParent())) {
                 try {
-                    var tmpcopy = Files.createTempFile(ANALISIS_DIRECTORY, pathForFile.getFileName().toString(), null);
+                    var tmpcopy = Files.createTempFile(ANALYSIS_DIRECTORY, pathForFile.getFileName().toString(), null);
                     tmpcopy.toFile().deleteOnExit();
                     Files.copy(pathForFile, tmpcopy, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.COPY_ATTRIBUTES);
                     return tmpcopy;
@@ -239,11 +239,11 @@ public class DragStegnoProcessor implements FlavorProcessor {
      * Reads the link object.
      *
      * @param flavor the flavor of the link object.
-     * @param DropTransfeable the data of the drop or of the clipboard.
+     * @param DropTransferable the data of the drop or of the clipboard.
      * @return the link, or null if there is none or it is not valid.
      */
-    private URL preProcessURL(DataFlavor flavor, Transferable DropTransfeable) {
-        var ob = getTransferibleData(flavor, DropTransfeable);
+    private URL preProcessURL(DataFlavor flavor, Transferable DropTransferable) {
+        var ob = getTransferableData(flavor, DropTransferable);
         URL linkreturn = null;
         switch (ob) {
             case URL linkUrl ->
@@ -268,11 +268,11 @@ public class DragStegnoProcessor implements FlavorProcessor {
      * start with # are comments.
      *
      * @param flavor the flavor of the list of links.
-     * @param DropTransfeable the data of the drop or of the clipboard.
+     * @param DropTransferable the data of the drop or of the clipboard.
      * @return the valid links. Empty if there are none.
      */
-    private List<URI> preProcessURI(DataFlavor flavor, Transferable DropTransfeable) {
-        if (!(getTransferibleData(flavor, DropTransfeable) instanceof String list)) {
+    private List<URI> preProcessURI(DataFlavor flavor, Transferable DropTransferable) {
+        if (!(getTransferableData(flavor, DropTransferable) instanceof String list)) {
             return List.of();
         }
         return list.lines().filter(line -> !line.startsWith("#")).map(TextResolver::toLink).filter(Objects::nonNull).toList();
@@ -365,7 +365,7 @@ public class DragStegnoProcessor implements FlavorProcessor {
      * Reads the text, and finds what it has.
      *
      * @param flavor the flavor of the text.
-     * @param DropTransfeable the data of the drop or of the clipboard.
+     * @param DropTransferable the data of the drop or of the clipboard.
      * @return one of these:
      * <ul>
      * <li>{@code byte[]}: the file of an image that is written as Base64.</li>
@@ -375,8 +375,8 @@ public class DragStegnoProcessor implements FlavorProcessor {
      * <li>null: the text cannot be read.</li>
      * </ul>
      */
-    private Object preProcessText(DataFlavor flavor, Transferable DropTransfeable) {
-        var ob = getTransferibleData(flavor, DropTransfeable);
+    private Object preProcessText(DataFlavor flavor, Transferable DropTransferable) {
+        var ob = getTransferableData(flavor, DropTransferable);
         if (ob == null) {
             return null;
         }
@@ -414,7 +414,7 @@ public class DragStegnoProcessor implements FlavorProcessor {
      */
     private boolean publishPixels(Transferable transferData) {
         if (!transferData.isDataFlavorSupported(DataFlavor.imageFlavor)
-                || !(getTransferibleData(DataFlavor.imageFlavor, transferData) instanceof Image image)) {
+                || !(getTransferableData(DataFlavor.imageFlavor, transferData) instanceof Image image)) {
             return false;
         }
         if (image instanceof BufferedImage pixels) {

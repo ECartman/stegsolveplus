@@ -374,7 +374,7 @@ public class CanvasContainer {
      * {@link https://web.stanford.edu/class/cs101/image-6-grayscale-adva.html}
      *
      */
-    public BufferedImage getSymetricPixels(Color Fill) {
+    public BufferedImage getSymmetricPixels(Color Fill) {
         var image = ImageUtils.createBIemptyCopy(originalImageHolder.getDimensions(), BufferedImage.TYPE_BYTE_GRAY);
         var Destinationdatabuffer = (DataBufferByte) image.getRaster().getDataBuffer();
         /*fill the image with empty "canvas color" */

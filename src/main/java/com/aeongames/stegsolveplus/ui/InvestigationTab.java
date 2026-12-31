@@ -302,7 +302,7 @@ public class InvestigationTab extends Tab {
        if (txtFileText01.getText().strip().isBlank() && isImageReady()) {
             pFooter.setFooterText(String.format("Analyzing the text of: %s", Analyst.getSourceName()));
             setBusy();
-            Analyst.RunTextAnalisys((t) -> {
+            Analyst.RunTextAnalysis((t) -> {
                 setAvailable();
             });
             AnalysisTabs.setSelectedIndex(2);
