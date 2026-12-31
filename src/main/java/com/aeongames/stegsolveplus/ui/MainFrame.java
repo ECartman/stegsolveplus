@@ -7,6 +7,11 @@
  */
 package com.aeongames.stegsolveplus.ui;
 
+import com.aeongames.stegsolveplus.ui.dnd.ClipboardReader;
+import java.util.function.Function;
+import java.util.concurrent.ExecutionException;
+import java.awt.image.BufferedImage;
+import java.awt.datatransfer.Clipboard;
 import java.net.URI;
 import java.net.URL;
 import java.io.File;
@@ -75,6 +80,14 @@ public class MainFrame extends javax.swing.JFrame {
      * the Environment.(OS)
      */
     private DragAndDropHelper DragAndDrophelper;
+    /**
+     * reads the images of drag and drop, and of the clipboard.
+     */
+    private final DragStegnoProcessor ImageProcessor = new DragStegnoProcessor(getImageCallback());
+    /**
+     * how many images without a file or a link were opened. used for their name.
+     */
+    private int MemoryImages = 0;
     private final FrameStateBind UIPojos;
     private final PropertyChangeListener BusyStateCallback;
 
@@ -88,13 +101,13 @@ public class MainFrame extends javax.swing.JFrame {
             this.setIconImage(APP_ICON.getImage());
         }
         UIPojos = new FrameStateBind(MainTabPane);
-        UIPojos.bindEnabledComp(MOpenFile, MOpenLink/*,MOpenClipboard*/);
+        UIPojos.bindEnabledComp(MOpenFile, MOpenLink, MOpenClipboard);
         EnableDragAndDrop();
     }
 
     private PropertyChangeListener getBusyStateCallback() {
         return (evt) -> {
-            if (evt.getPropertyName().equals(InvestigationTab.ChangePropertys.BUSY) && evt.getSource() instanceof InvestigationTab) {
+            if (evt.getPropertyName().equals(InvestigationTab.ChangeProperties.BUSY) && evt.getSource() instanceof InvestigationTab) {
                 UIPojos.updateFrameEnabled();
             }
         };
@@ -181,10 +194,9 @@ public class MainFrame extends javax.swing.JFrame {
         });
         FileMenu.add(MOpenLink);
 
-        MOpenClipboard.setAccelerator(javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_P, java.awt.event.InputEvent.CTRL_DOWN_MASK));
+        MOpenClipboard.setAccelerator(javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_V, java.awt.event.InputEvent.CTRL_DOWN_MASK));
         MOpenClipboard.setIcon(new javax.swing.ImageIcon(getClass().getResource("/com/aeongames/stegsolveplus/ui/paste.png"))); // NOI18N
         MOpenClipboard.setText("Open Clipboard");
-        MOpenClipboard.setEnabled(false);
         MOpenClipboard.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 MOpenClipboardActionPerformed(evt);
@@ -326,13 +338,13 @@ public class MainFrame extends javax.swing.JFrame {
      * @return true if the link is a file that is still being opened in another
      * thread.
      */
-    private boolean openLink(String responce) {
-        if (Objects.isNull(responce) || responce.isBlank()) {
+    private boolean openLink(String response) {
+        if (Objects.isNull(response) || response.isBlank()) {
             return false;
         }
-        URI uri = TextResolver.toLink(responce);
+        URI uri = TextResolver.toLink(response);
         if (Objects.isNull(uri)) {
-            showNothingToOpen();
+            showNothingToOpen("This text is not a valid link, or a file that exists.");
             return false;
         }
         var file = TextResolver.toFile(uri);
@@ -357,8 +369,35 @@ public class MainFrame extends javax.swing.JFrame {
     }//GEN-LAST:event_MainTabPanePropertyChange
 
     private void MOpenClipboardActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_MOpenClipboardActionPerformed
-        // TODO add your handling code here:
+        UIPojos.runWithFrameDisabled(() -> openClipboard(getToolkit().getSystemClipboard()));
     }//GEN-LAST:event_MOpenClipboardActionPerformed
+
+    /**
+     * @return true, because the clipboard is read in another thread.
+     */
+    private boolean openClipboard(Clipboard clipboard) {
+        var reader = new ClipboardReader(clipboard, ImageProcessor);
+        new SwingWorker<Boolean, Void>() {
+            @Override
+            protected Boolean doInBackground() throws Exception {
+                return reader.open();
+            }
+
+            @Override
+            protected void done() {
+                UIPojos.updateFrameEnabled();
+                try {
+                    if (!get()) {
+                        showNothingToOpen("There is no image, file or link in the clipboard.");
+                    }
+                } catch (InterruptedException | ExecutionException ex) {
+                    UIlogger.log(Level.SEVERE, "unable to read the clipboard", ex);
+                    showNothingToOpen("The clipboard cannot be read. Another program may be using it, so please try again.");
+                }
+            }
+        }.execute();
+        return true;
+    }
 
     private void formWindowClosing(java.awt.event.WindowEvent evt) {//GEN-FIRST:event_formWindowClosing
         CloseRequested();
@@ -429,7 +468,7 @@ public class MainFrame extends javax.swing.JFrame {
 
     private void jMenuItem1ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jMenuItem1ActionPerformed
        if (MainTabPane.getSelectedComponent() instanceof InvestigationTab tab) {
-            tab.TextAnalize();
+            tab.AnalyzeText();
         }
     }//GEN-LAST:event_jMenuItem1ActionPerformed
 // </editor-fold>
@@ -558,13 +597,13 @@ public class MainFrame extends javax.swing.JFrame {
         return addTab(tab);
     }
 
-    private void ProcessDropedFiles(final List<Path> FileList) {
+    private void ProcessDroppedFiles(final List<Path> FileList) {
         if (SwingUtilities.isEventDispatchThread()) {
             UIPojos.runWithFrameDisabled(() -> loadImages(FileList));
             return;
         }
         try {
-            SwingUtilities.invokeAndWait(() -> this.ProcessDropedFiles(FileList));
+            SwingUtilities.invokeAndWait(() -> this.ProcessDroppedFiles(FileList));
         } catch (InterruptedException ex) {
             UIlogger.log(Level.SEVERE, "A call to UI was Interrupted", ex);
         } catch (InvocationTargetException ex) {
@@ -573,23 +612,21 @@ public class MainFrame extends javax.swing.JFrame {
     }
 
     /**
-     * tells the user that a text cannot be opened. the message is shown later,
+     * tells the user why nothing was opened. the message is shown later,
      * because the program that dropped the text waits for us.
      */
-    private void showNothingToOpen() {
-        SwingUtilities.invokeLater(() -> JOptionPane.showMessageDialog(this,
-                "This text is not a valid link, or a file that exists.",
+    private void showNothingToOpen(String reason) {
+        SwingUtilities.invokeLater(() -> JOptionPane.showMessageDialog(this, reason,
                 "Nothing to open", JOptionPane.INFORMATION_MESSAGE));
     }
 
-    private void ProcessDropedText(String data) {
+    private void ProcessDroppedText(String data) {
         if (SwingUtilities.isEventDispatchThread()) {
-            //TODO PROCESS CREATE A NEW TAB
-            showNothingToOpen();
+            showNothingToOpen("This text is not a valid link, a file that exists, or an image.");
             return;
         }
         try {
-            SwingUtilities.invokeAndWait(() -> this.ProcessDropedText(data));
+            SwingUtilities.invokeAndWait(() -> this.ProcessDroppedText(data));
         } catch (InterruptedException ex) {
             UIlogger.log(Level.SEVERE, "A call to UI was Interrupted", ex);
         } catch (InvocationTargetException ex) {
@@ -597,7 +634,7 @@ public class MainFrame extends javax.swing.JFrame {
         }
     }
 
-    private void ProcessDropedLinks(final URL link) {
+    private void ProcessDroppedLinks(final URL link) {
         if (SwingUtilities.isEventDispatchThread()) {
             UIPojos.runWithFrameDisabled(() -> {
                 newURLTab(link);
@@ -606,7 +643,31 @@ public class MainFrame extends javax.swing.JFrame {
             return;
         }
         try {
-            SwingUtilities.invokeAndWait(() -> this.ProcessDropedLinks(link));
+            SwingUtilities.invokeAndWait(() -> this.ProcessDroppedLinks(link));
+        } catch (InterruptedException ex) {
+            UIlogger.log(Level.SEVERE, "A call to UI was Interrupted", ex);
+        } catch (InvocationTargetException ex) {
+            UIlogger.log(Level.SEVERE, "Could not invoke the UI", ex);
+        }
+    }
+
+    /**
+     * opens an image that has no file and no link.
+     *
+     * @param create creates the tab with the provided name.
+     */
+    private void ProcessMemoryImage(final Function<String, InvestigationTab> create) {
+        if (SwingUtilities.isEventDispatchThread()) {
+            UIPojos.runWithFrameDisabled(() -> {
+                var tab = create.apply(String.format("Image %d", ++MemoryImages));
+                tab.addBusyListener(BusyStateCallback);
+                addTab(tab);
+                return false;
+            });
+            return;
+        }
+        try {
+            SwingUtilities.invokeAndWait(() -> this.ProcessMemoryImage(create));
         } catch (InterruptedException ex) {
             UIlogger.log(Level.SEVERE, "A call to UI was Interrupted", ex);
         } catch (InvocationTargetException ex) {
@@ -632,7 +693,7 @@ public class MainFrame extends javax.swing.JFrame {
     private int hasTabforFile(Path pathFile) {
         for (var index = 0; index < MainTabPane.getTabCount(); index++) {
             if (MainTabPane.getComponentAt(index) instanceof InvestigationTab tab) {
-                if (tab.IsAnalizing(pathFile)) {
+                if (tab.IsAnalyzing(pathFile)) {
                     return index;
                 }
             }
@@ -643,7 +704,7 @@ public class MainFrame extends javax.swing.JFrame {
     private int hasTabforLink(URL Link) {
         for (var index = 0; index < MainTabPane.getTabCount(); index++) {
             if (MainTabPane.getComponentAt(index) instanceof InvestigationTab tab) {
-                if (tab.IsAnalizing(Link)) {
+                if (tab.IsAnalyzing(Link)) {
                     return index;
                 }
             }
@@ -693,8 +754,7 @@ public class MainFrame extends javax.swing.JFrame {
         if (DragAndDrophelper == null) {
             DragAndDrophelper = new DragAndDropHelper(JAeonTabPane.J_AEON_TAB_FLAVOR);
             DragAndDrophelper.registerEventListener(getCallbackObject());
-            var processor = new DragStegnoProcessor(getImageCallback());
-            DragAndDrophelper.addFlavorHandler(processor, DragStegnoProcessor.Myflavors);
+            DragAndDrophelper.addFlavorHandler(ImageProcessor, DragStegnoProcessor.Myflavors);
         }
         GlassFileDnDPanel glasspane;
         if (getRootPane().getGlassPane() instanceof GlassFileDnDPanel glass) {
@@ -715,19 +775,19 @@ public class MainFrame extends javax.swing.JFrame {
             @Override
             public void HandleFileList(List<Path> fileList) {
                 //maybe we should disable if Busy Tabs > 0
-                ProcessDropedFiles(fileList);
+                ProcessDroppedFiles(fileList);
             }
 
             @Override
             public void HandleURL(URL FileLink) {
                 //maybe we should disable if Busy Tabs > 0
-                ProcessDropedLinks(FileLink);
+                ProcessDroppedLinks(FileLink);
             }
 
             @Override
             public void HandleURI(URI FileLink) {
                 try {
-                    ProcessDropedLinks(FileLink.toURL());
+                    ProcessDroppedLinks(FileLink.toURL());
                 } catch (MalformedURLException err) {
                     UIlogger.log(Level.SEVERE, "Could not convert the URI TO URL", err);
                 }
@@ -735,7 +795,17 @@ public class MainFrame extends javax.swing.JFrame {
 
             @Override
             public void HandleTextData(String data) {
-                ProcessDropedText(data);
+                ProcessDroppedText(data);
+            }
+
+            @Override
+            public void HandleImageFile(byte[] data) {
+                ProcessMemoryImage(name -> new InvestigationTab(name, data));
+            }
+
+            @Override
+            public void HandlePixels(BufferedImage pixels) {
+                ProcessMemoryImage(name -> new InvestigationTab(name, pixels));
             }
         };
     }
@@ -743,28 +813,28 @@ public class MainFrame extends javax.swing.JFrame {
     private DragDropEventListener getCallbackObject() {
         return new DragDropEventListener() {
             @Override
-            public void dragEvent(Component AffecteDnDComponent) {
-                if (AffecteDnDComponent == null) {
+            public void dragEvent(Component AffectedDnDComponent) {
+                if (AffectedDnDComponent == null) {
                     return;
                 }
-                if (AffecteDnDComponent instanceof GlassFileDnDPanel panel) {
+                if (AffectedDnDComponent instanceof GlassFileDnDPanel panel) {
                     panel.setInvisible(false);
                 }
             }
 
             @Override
-            public void dragExitEvent(Component AffecteDnDComponent) {
-                if (AffecteDnDComponent == null) {
+            public void dragExitEvent(Component AffectedDnDComponent) {
+                if (AffectedDnDComponent == null) {
                     return;
                 }
-                if (AffecteDnDComponent instanceof GlassFileDnDPanel panel) {
+                if (AffectedDnDComponent instanceof GlassFileDnDPanel panel) {
                     panel.setInvisible(true);
                 }
             }
 
             @Override
-            public void dropCompleteEvent(Component AffecteDnDComponent) {
-                if (AffecteDnDComponent instanceof GlassFileDnDPanel panel) {
+            public void dropCompleteEvent(Component AffectedDnDComponent) {
+                if (AffectedDnDComponent instanceof GlassFileDnDPanel panel) {
                     panel.setInvisible(true);
                 }
             }

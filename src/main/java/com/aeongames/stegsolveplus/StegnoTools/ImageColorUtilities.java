@@ -1,5 +1,5 @@
 /* 
- *  Copyright © 2025 Eduardo Vindas Cordoba.
+ *  Copyright © 2025-2026 Eduardo Vindas Cordoba.
  *  
  *  This Source Code Form is subject to the terms of the Mozilla Public
  *  License, v. 2.0. If a copy of the MPL was not distributed with this
@@ -266,7 +266,7 @@ public class ImageColorUtilities {
      * @param destBuffer the destination buffer of the search of Grey pixels
      * @param Fill the data to fill the resulting value.
      */
-    static void DrawSymetricGreyInt(final int[] SourceData, DataBufferByte destBuffer, byte Fill) {
+    static void DrawSymmetricGrayInt(final int[] SourceData, DataBufferByte destBuffer, byte Fill) {
         var destData = destBuffer.getData();
         for (int srcIndex = 0; srcIndex < SourceData.length; srcIndex++) {
             var mid = ((SourceData[srcIndex] >>> 8) & MAXUBYTE);
@@ -293,11 +293,11 @@ public class ImageColorUtilities {
      * @param destBuffer
      * @param Fill
      */
-    static void DrawSymetricBytes(int Type, int DestType, boolean srcHasAlpha, boolean DestHasAlpha, byte[] SrcBuffer, DataBufferByte destBuffer, Color Fill) {
-        DrawSymetricBytes(Type, DestType, srcHasAlpha, DestHasAlpha, SrcBuffer, destBuffer, getRGBArray(Fill));
+    static void DrawSymmetricBytes(int Type, int DestType, boolean srcHasAlpha, boolean DestHasAlpha, byte[] SrcBuffer, DataBufferByte destBuffer, Color Fill) {
+        DrawSymmetricBytes(Type, DestType, srcHasAlpha, DestHasAlpha, SrcBuffer, destBuffer, getRGBArray(Fill));
     }
 
-    static void DrawSymetricGreyBytes(boolean srcHasAlpha, byte[] SourceData, DataBufferByte destBuffer, byte Fill) {
+    static void DrawSymmetricGrayBytes(boolean srcHasAlpha, byte[] SourceData, DataBufferByte destBuffer, byte Fill) {
         final int FirstBytesPerPixel = srcHasAlpha ? 4 : 3;
         final int jumpPerPixel = FirstBytesPerPixel - 1;
         var destData = destBuffer.getData();
@@ -324,10 +324,10 @@ public class ImageColorUtilities {
      * @param destBuffer
      * @param RGBfill
      */
-    static void DrawSymetricBytes(int Type, int DestType, boolean srcHasAlpha, boolean DestHasAlpha, byte[] SourceData, DataBufferByte destBuffer, byte[] RGBfill) {
+    static void DrawSymmetricBytes(int Type, int DestType, boolean srcHasAlpha, boolean DestHasAlpha, byte[] SourceData, DataBufferByte destBuffer, byte[] RGBfill) {
         if (DestType == BufferedImage.TYPE_BYTE_GRAY) {
-            var fillIntesity = Math.min(Math.min(RGBfill[0], RGBfill[1]), RGBfill[2]);
-            DrawSymetricGreyBytes(srcHasAlpha, SourceData, destBuffer, (byte) fillIntesity);
+            var fillIntensity = Math.min(Math.min(RGBfill[0], RGBfill[1]), RGBfill[2]);
+            DrawSymmetricGrayBytes(srcHasAlpha, SourceData, destBuffer, (byte) fillIntensity);
             return;
         }
         final int FirstBytesPerPixel = srcHasAlpha ? 4 : 3;
@@ -360,8 +360,8 @@ public class ImageColorUtilities {
      * @param destBuffer
      * @param Fill
      */
-    static void DrawSymetricInt(int type, int DestType, boolean DestHasAlpha, int[] SrcBuffer, DataBufferByte destBuffer, Color Fill) {
-        DrawSymetricInt(type, DestType, DestHasAlpha, SrcBuffer, destBuffer, getRGBArray(Fill));
+    static void DrawSymmetricInt(int type, int DestType, boolean DestHasAlpha, int[] SrcBuffer, DataBufferByte destBuffer, Color Fill) {
+        DrawSymmetricInt(type, DestType, DestHasAlpha, SrcBuffer, destBuffer, getRGBArray(Fill));
     }
 
     /**
@@ -377,10 +377,10 @@ public class ImageColorUtilities {
      * @param destBuffer
      * @param RGBfill
      */
-    static void DrawSymetricInt(int type, int DestType, boolean DestHasAlpha, int[] SourceData, DataBufferByte destBuffer, byte[] RGBfill) {
+    static void DrawSymmetricInt(int type, int DestType, boolean DestHasAlpha, int[] SourceData, DataBufferByte destBuffer, byte[] RGBfill) {
         if (DestType == BufferedImage.TYPE_BYTE_GRAY) {
-            var fillIntesity = Math.min(Math.min(RGBfill[0], RGBfill[1]), RGBfill[2]);
-            DrawSymetricGreyInt(SourceData, destBuffer, (byte) fillIntesity);
+            var fillIntensity = Math.min(Math.min(RGBfill[0], RGBfill[1]), RGBfill[2]);
+            DrawSymmetricGrayInt(SourceData, destBuffer, (byte) fillIntensity);
             return;
         }
         final int SecondBytesPerPixel = DestHasAlpha ? 4 : 3;

@@ -1,6 +1,6 @@
 /*
  *
- * Copyright © 2008-2024 Eduardo Vindas.
+ * Copyright © 2008-2026 Eduardo Vindas.
  *
  * This Source Code Form is subject to the terms of the Mozilla Public
  * License, v. 2.0. If a copy of the MPL was not distributed with this
@@ -119,7 +119,7 @@ public class JImageTabPane extends javax.swing.JTabbedPane {
      * returns the current policy
      * @return the scale policy
      */
-    public ImageScaleComponents getBacgroundScalePolicy() {
+    public ImageScaleComponents getBackgroundScalePolicy() {
         return ScalePolicy;
     }
 

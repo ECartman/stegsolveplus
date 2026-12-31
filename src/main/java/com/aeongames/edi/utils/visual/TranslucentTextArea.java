@@ -1,5 +1,5 @@
 /*
- *  Copyright © 2008-2012 Eduardo Vindas.
+ *  Copyright © 2008-2026 Eduardo Vindas.
  *  
  *  This Source Code Form is subject to the terms of the Mozilla Public
  *  License, v. 2.0. If a copy of the MPL was not distributed with this
@@ -22,7 +22,7 @@ public class TranslucentTextArea extends JTextArea {
     public static final Color DEFCOL = new Color(219, 229, 241, DEFTRANSPARENCY); //r,g,b,alpha
     private int arcWidth = DEFAULTARC, arcHeight = DEFAULTARC;
     private Color ppColor = DEFCOL;
-    private int trasparency = DEFTRANSPARENCY;
+    private int transparency = DEFTRANSPARENCY;
 
     public TranslucentTextArea() {
         super();
@@ -47,16 +47,16 @@ public class TranslucentTextArea extends JTextArea {
         }
     }
 
-    public void setPanelTrasparency(int Trasparency) {
-        if (Trasparency >= 0 && Trasparency <= 255) {
-            trasparency = Trasparency;
+    public void setPanelTransparency(int NewTransparency) {
+        if (NewTransparency >= 0 && NewTransparency <= 255) {
+            transparency = NewTransparency;
             setcolor(ppColor);
         }
         repaint();
     }
 
     public int getpanelAlpha() {
-        return trasparency;
+        return transparency;
     }
 
     /**
@@ -88,9 +88,9 @@ public class TranslucentTextArea extends JTextArea {
     @Override
     public void setOpaque(boolean isOpaque) {
         if (isOpaque) {
-            setPanelTrasparency(255);
+            setPanelTransparency(255);
         } else {
-            setPanelTrasparency(0);
+            setPanelTransparency(0);
         }
     }
 
@@ -109,7 +109,7 @@ public class TranslucentTextArea extends JTextArea {
             int r = col.getRed();
             int g = col.getGreen();
             int b = col.getBlue();
-            ppColor = new Color(r, g, b, trasparency);
+            ppColor = new Color(r, g, b, transparency);
         }
         this.repaint();
     }

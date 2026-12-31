@@ -1,5 +1,5 @@
 /* 
- *  Copyright © 2024 Eduardo Vindas Cordoba.
+ *  Copyright © 2024-2026 Eduardo Vindas Cordoba.
  *  
  *  This Source Code Form is subject to the terms of the Mozilla Public
  *  License, v. 2.0. If a copy of the MPL was not distributed with this
@@ -104,7 +104,7 @@ public final class PropertiesHelper {
     public PropertiesHelper(String Resource, boolean XML, Class InternalLoadClass) throws IOException {
         PropertiesTable = new Properties(10);
         if (Objects.nonNull(Resource) && !Resource.strip().isEmpty()) {
-            loadResouceProperties(Resource, InternalLoadClass, false, XML);
+            loadResourceProperties(Resource, InternalLoadClass, false, XML);
         }
     }
 
@@ -157,7 +157,7 @@ public final class PropertiesHelper {
      * @param XML if the read file is XML or props file
      * @throws java.io.IOException if the resource cannot be loaded or found.
      */
-    public synchronized void loadResouceProperties(String Resource, Class classfrom, boolean concat, boolean XML) throws java.io.IOException {
+    public synchronized void loadResourceProperties(String Resource, Class classfrom, boolean concat, boolean XML) throws java.io.IOException {
         loadResourceInternal(Resource, classfrom, concat, XML);
         LoadedResources.put(Resource, new ResourceInfo(classfrom, XML));
     }
@@ -236,7 +236,7 @@ public final class PropertiesHelper {
      * @return null if no file backs this settings and are all from internal
      * resources otherwise a string with the file path.
      */
-    public synchronized Path getInPlaseSaveLocation() {
+    public synchronized Path getInPlaceSaveLocation() {
         return SaveLocation;
     }
 

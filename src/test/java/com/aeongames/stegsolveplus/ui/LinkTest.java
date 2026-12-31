@@ -134,7 +134,7 @@ class LinkTest {
         assertEquals(64, image.getWidth());
         waitForText((JTextComponent) field(tab, "Metadatatxt"), "Image Width");
         var finished = new CountDownLatch(1);
-        ((StegnoAnalyzer) field(tab, "Analyst")).RunTextAnalisys(ok -> finished.countDown());
+        ((StegnoAnalyzer) field(tab, "Analyst")).RunTextAnalysis(ok -> finished.countDown());
         assertTrue(finished.await(20, TimeUnit.SECONDS));
         waitForText((JTextComponent) field(tab, "txtFileText01"), "hidden message");
         assertEquals(1, downloads.get());

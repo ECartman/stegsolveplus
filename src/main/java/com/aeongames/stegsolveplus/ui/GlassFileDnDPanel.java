@@ -1,5 +1,5 @@
 /* 
- *  Copyright © 2024 Eduardo Vindas Cordoba.
+ *  Copyright © 2024-2026 Eduardo Vindas Cordoba.
  *  
  *  This Source Code Form is subject to the terms of the Mozilla Public
  *  License, v. 2.0. If a copy of the MPL was not distributed with this
@@ -48,8 +48,8 @@ public class GlassFileDnDPanel extends javax.swing.JPanel {
         if (alphaimg != 0) {
             ImageAlpha = alphaimg;
         }
-        translucentImagedPanel1.setPanelTrasparency(Invisible ? 0 : Alphalevel);
-        translucentImagedPanel1.setImageTrasparency(Invisible ? 0 : ImageAlpha);
+        translucentImagedPanel1.setPanelTransparency(Invisible ? 0 : Alphalevel);
+        translucentImagedPanel1.setImageTransparency(Invisible ? 0 : ImageAlpha);
     }
 
     @Override

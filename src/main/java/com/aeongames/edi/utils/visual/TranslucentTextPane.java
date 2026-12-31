@@ -1,5 +1,5 @@
 /*
- *  Copyright © 2008-2013 Eduardo Vindas.
+ *  Copyright © 2008-2026 Eduardo Vindas.
  *  
  *  This Source Code Form is subject to the terms of the Mozilla Public
  *  License, v. 2.0. If a copy of the MPL was not distributed with this
@@ -20,7 +20,7 @@ public class TranslucentTextPane extends JTextPane{
     public static final int DEFAULTARC = 0;
     public static final int DEFTRANSPARENCY = 200;
     private int arcWidth = DEFAULTARC, arcHeight = DEFAULTARC;
-    private int trasparency = DEFTRANSPARENCY;
+    private int transparency = DEFTRANSPARENCY;
 
     public TranslucentTextPane() {
         super();
@@ -46,15 +46,15 @@ public class TranslucentTextPane extends JTextPane{
         }
     }
 
-    public void setPanelTrasparency(int Trasparency) {
-        if (Trasparency >= 0 && Trasparency <= 255) {
-            trasparency = Trasparency;
+    public void setPanelTransparency(int NewTransparency) {
+        if (NewTransparency >= 0 && NewTransparency <= 255) {
+            transparency = NewTransparency;
         }
         repaint();
     }
 
     public int getpanelAlpha() {
-        return trasparency;
+        return transparency;
     }
 
     /**
@@ -86,9 +86,9 @@ public class TranslucentTextPane extends JTextPane{
     @Override
     public void setOpaque(boolean isOpaque) {
         if (isOpaque) {
-            setPanelTrasparency(255);
+            setPanelTransparency(255);
         } else {
-            setPanelTrasparency(0);
+            setPanelTransparency(0);
         }
     }
 

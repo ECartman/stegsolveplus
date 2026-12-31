@@ -1,5 +1,5 @@
 /*
- *  Copyright © 2008-2012 Eduardo Vindas.
+ *  Copyright © 2008-2026 Eduardo Vindas.
  *  
  *  This Source Code Form is subject to the terms of the Mozilla Public
  *  License, v. 2.0. If a copy of the MPL was not distributed with this
@@ -47,9 +47,9 @@ public class TranslucentPanel extends JPanel {
         }
     }
 
-    public void setPanelTrasparency(short Trasparency) {
-        if (Trasparency >= MIN_ALPHA && Trasparency <= MAX_ALPHA) {
-            alphaIntensity = Trasparency;
+    public void setPanelTransparency(short NewTransparency) {
+        if (NewTransparency >= MIN_ALPHA && NewTransparency <= MAX_ALPHA) {
+            alphaIntensity = NewTransparency;
             setColor(ColorOverride);
         }
         repaint();
@@ -88,9 +88,9 @@ public class TranslucentPanel extends JPanel {
     @Override
     public void setOpaque(boolean isOpaque) {
         if (isOpaque) {
-            setPanelTrasparency(MAX_ALPHA);
+            setPanelTransparency(MAX_ALPHA);
         } else {
-            setPanelTrasparency(MIN_ALPHA);
+            setPanelTransparency(MIN_ALPHA);
         }
     }
 

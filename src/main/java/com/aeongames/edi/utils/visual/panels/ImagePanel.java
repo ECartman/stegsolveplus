@@ -61,7 +61,7 @@ public class ImagePanel extends javax.swing.JPanel {
     /**
      * minimal transparency
      */
-    private static final float MINTRASPT = 0.20f;
+    private static final float MIN_TRANSPARENCY = 0.20f;
 
     /**
      * the Image Panel is a normal Swing panel that just change the way it draws
@@ -103,7 +103,7 @@ public class ImagePanel extends javax.swing.JPanel {
         } else {
             readDefault();
         }
-        if (alpha >= MINTRASPT && alpha < 1.0f) {
+        if (alpha >= MIN_TRANSPARENCY && alpha < 1.0f) {
             translucent = alpha;
             config();
         }
@@ -150,7 +150,7 @@ public class ImagePanel extends javax.swing.JPanel {
         if (Objects.isNull(RenderImage)) {
             return;//nothing to config
         }
-        if (translucent < MINTRASPT || translucent >= 1.0f) {
+        if (translucent < MIN_TRANSPARENCY || translucent >= 1.0f) {
             return;
         }
         BufferedImage BuffOrigin;
@@ -245,9 +245,9 @@ public class ImagePanel extends javax.swing.JPanel {
         return result;
     }
 
-    public final void setImageTrasparency(float trasparency) {
-        if (trasparency >= MINTRASPT && trasparency <= 1.0f) {
-            translucent = trasparency;
+    public final void setImageTransparency(float transparency) {
+        if (transparency >= MIN_TRANSPARENCY && transparency <= 1.0f) {
+            translucent = transparency;
             config();
             repaint();
         }
@@ -375,7 +375,7 @@ public class ImagePanel extends javax.swing.JPanel {
             OriginalImage = ImageUtils.toBufferedImage(RenderImage);
             RenderImage = OriginalImage;
         }
-        Paint tempaint = ((Graphics2D) g).getPaint();
+        Paint tempPaint = ((Graphics2D) g).getPaint();
         TexturePaint textpaint = new TexturePaint((BufferedImage) RenderImage, new Rectangle(0, 0, ((BufferedImage) RenderImage).getWidth(), ((BufferedImage) RenderImage).getHeight()));
         ((Graphics2D) g).setPaint(textpaint);
         int Xupto = getWidth();
@@ -387,7 +387,7 @@ public class ImagePanel extends javax.swing.JPanel {
             yupto = ((BufferedImage) RenderImage).getHeight();
         }
         ((Graphics2D) g).fillRect(0, 0, Xupto, yupto);
-        ((Graphics2D) g).setPaint(tempaint);
+        ((Graphics2D) g).setPaint(tempPaint);
     }
 
     /**

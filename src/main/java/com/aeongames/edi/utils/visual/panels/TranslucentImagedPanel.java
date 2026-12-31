@@ -1,5 +1,5 @@
 /*
- *  Copyright © 2024 Eduardo Vindas.
+ *  Copyright © 2024-2026 Eduardo Vindas.
  *  
  *  This Source Code Form is subject to the terms of the Mozilla Public
  *  License, v. 2.0. If a copy of the MPL was not distributed with this
@@ -65,7 +65,7 @@ public class TranslucentImagedPanel extends TranslucentPanel {
     /**
      * minimal transparency
      */
-    private static final float MINTRASPT = 0f;
+    private static final float MIN_TRANSPARENCY = 0f;
 
     /**
      * the TranslucentImagedPanel is a normal Swing panel that can be at
@@ -104,7 +104,7 @@ public class TranslucentImagedPanel extends TranslucentPanel {
      *
      * @param todisplay the image that is desired to render on top of the color
      * of the panel
-     * @param alpha a value between {@link #MINTRASPT} and {@code 1.0f}
+     * @param alpha a value between {@link #MIN_TRANSPARENCY} and {@code 1.0f}
      */
     public TranslucentImagedPanel(Image todisplay, float alpha) {
         if (todisplay != null) {
@@ -112,7 +112,7 @@ public class TranslucentImagedPanel extends TranslucentPanel {
         } else {
             readDefault();
         }
-        if (alpha >= MINTRASPT && alpha < 1.0f) {
+        if (alpha >= MIN_TRANSPARENCY && alpha < 1.0f) {
             translucent = alpha;
             config();
         }
@@ -135,7 +135,7 @@ public class TranslucentImagedPanel extends TranslucentPanel {
         if (Objects.isNull(RenderImage)) {
             return;//nothing to config
         }
-        if (translucent < MINTRASPT || translucent > 1.0f) {
+        if (translucent < MIN_TRANSPARENCY || translucent > 1.0f) {
             return;
         }
         if(translucent == 1.0f && OriginalImage !=null){
@@ -217,9 +217,9 @@ public class TranslucentImagedPanel extends TranslucentPanel {
         return result;
     }
 
-    public final void setImageTrasparency(float trasparency) {
-        if (trasparency >= MINTRASPT && trasparency <= 1.0f) {
-            translucent = trasparency;
+    public final void setImageTransparency(float transparency) {
+        if (transparency >= MIN_TRANSPARENCY && transparency <= 1.0f) {
+            translucent = transparency;
             config();
             repaint();
         }
@@ -335,7 +335,7 @@ public class TranslucentImagedPanel extends TranslucentPanel {
             OriginalImage = ImageUtils.toBufferedImage(RenderImage);
             RenderImage = OriginalImage;
         }
-        Paint tempaint = ((Graphics2D) g).getPaint();
+        Paint tempPaint = ((Graphics2D) g).getPaint();
         TexturePaint textpaint = new TexturePaint((BufferedImage) RenderImage, new Rectangle(0, 0, ((BufferedImage) RenderImage).getWidth(), ((BufferedImage) RenderImage).getHeight()));
         if (g instanceof Graphics2D g2d) {
             g2d.setPaint(textpaint);
@@ -350,7 +350,7 @@ public class TranslucentImagedPanel extends TranslucentPanel {
         }
         if (g instanceof Graphics2D g2d) {
             g2d.fillRect(0, 0, Xupto, yupto);
-            g2d.setPaint(tempaint);
+            g2d.setPaint(tempPaint);
         }
     }
 
