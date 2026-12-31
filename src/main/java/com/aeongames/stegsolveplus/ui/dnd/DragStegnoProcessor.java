@@ -33,21 +33,15 @@ import java.util.regex.Pattern;
 import javax.swing.ImageIcon;
 
 /**
- * a FlavorProcessor that is designed to process Events that might relate to a
- * Image, this Processor Handles several flavors. we might want to change that one
- * per processor 
- * and handle. them as required. for this class currently it handles
- * Files, URL, Text and Images. it is used for Drag and Drop, and also to read
- * the clipboard once.
- *
- * important. unlike the Clipboard Listener. DnD events are Event based. and
- * most be handled on the EDT. if we try to handle the data on another Thread
- * and allow the EDT to disengage it will notify the source of the Drag. within
- * the same app that might be acceptable but in a IPC scenario it causes the
- * data to be loss or any stream to become invalid. thus we MUST handle the
- * event on the EDT. to that end we will handle the events by reading them as
- * references to a file or URL, or by copying the image into memory. we then notify a listener. and the listener should
- * spawn a Thread to handle the File, url, or reference as it deems required.
+ * Finds an image in the data of a drag and drop, or of the clipboard, and sends
+ * it to an {@link ImageInputListener}. The data can have files, links, text or
+ * pixels.
+ * <p>
+ * In a drag and drop, all the data must be read before the drop ends. After
+ * that, the other program can delete it. So this class reads the data in the
+ * thread that calls it, and that is the thread of the window (EDT) for a drop.
+ * The listener must load the image in another thread. The clipboard does not
+ * have this limit, so {@link ClipboardReader} can be used from any thread.
  *
  * @author Eduardo Vindas
  * @version 1.5
@@ -55,41 +49,44 @@ import javax.swing.ImageIcon;
 public class DragStegnoProcessor implements FlavorProcessor {
 
     /**
-     * the Logger name for This class
+     * The name of the logger.
      */
     private static final String LOGGERNAME = "DataTransferLogger";
     /**
-     * the flavors this Class can handle. {@link #handleFlavor} opens the one
+     * The flavors that this class can read. {@link #handleFlavor} opens the one
      * with the most complete data.
-     * <br>
-     * known limitation: a program can offer the same image in several flavors,
-     * and they can be different. for example, the pixels do not have the
-     * metadata, and their colors can change. we use the first one that can be
-     * read, and we do not compare it with the others. if it fails later, for
-     * example in the download, we do not try the next one. also, Java does not
+     * <p>
+     * Known limitation: a program can offer the same image in several flavors,
+     * and they can be different. For example, the pixels do not have the
+     * metadata, and their colors can change. We use the first one that can be
+     * read, and we do not compare it with the others. If it fails later, for
+     * example in the download, we do not try the next one. Also, Java does not
      * keep the order in which the other program offers its flavors.
      */
     public static final DataFlavor[] Myflavors = new DataFlavor[]{
         DataFlavor.javaFileListFlavor,
         new DataFlavor("application/x-java-url;class=java.net.URL", "URL Flavor"),
         new DataFlavor("text/uri-list;class=java.lang.String", "URI Flavor"),
-        DataFlavor.stringFlavor, // this might be slow for Long chunks of text that might represent files.
-        DataFlavor.imageFlavor //the last one. a file or a link has more data than the pixels.
-    //DataFlavor.getTextPlainUnicodeFlavor(), //TODO: Support better this flavor. 
+        DataFlavor.stringFlavor,
+        DataFlavor.imageFlavor
     };
 
+    /**
+     * Receives the images that are found.
+     */
     private final ImageInputListener ImageListener;
 
     //<editor-fold defaultstate="collapsed" desc="Regex Property File">
     /**
-     * the location of the Regex Properties
+     * The file that has the regular expressions.
      */
     private static final String RESOURCEPATH = "/com/aeongames/stegsolveplus/text/Regex.properties";
     private static final String WINDOWSPATHSETTING = "WindowsPathPattern";
     private static final String LINUXPATHSETTING = "LinuxPathPattern";
     private static final String URL_PATTERN_SETTING = "URLPattern";
     /**
-     * the Helper to load the Properties settings (regex on this case)
+     * The content of {@link #RESOURCEPATH}. Without it, this class cannot be
+     * used.
      */
     private static final PropertiesHelper REGEX_RESOURCE;
 
@@ -106,42 +103,42 @@ public class DragStegnoProcessor implements FlavorProcessor {
 
     //<editor-fold defaultstate="collapsed" desc="Patterns">
     /**
-     * File Patterns for Windows Files.
+     * Finds the paths of Windows. The group 1 is the path.
      */
     public static final Pattern WINDOWS_PATTERN = Pattern.compile(REGEX_RESOURCE.getProperty(WINDOWSPATHSETTING));
     /**
-     * Linux file pattern
+     * Finds the paths of Linux, one for each line. The group 1 is the path.
      */
     public static final Pattern LINUX_PATTERN = Pattern.compile(REGEX_RESOURCE.getProperty(LINUXPATHSETTING));
     /**
-     * URL pattern. here we narrow a lot of what is actually allowed for a URL
-     * pattern to HTTP,HTTPS, FTP and file URL. this is done as those are the
-     * only ones we want to handle on the app. (unless modified on the Property
-     * file)
+     * Matches the links that we can open: http, https, ftp and file. The group
+     * 1 ends after the name of the server, and the group 2 is the rest.
      */
     public static final Pattern URL_PATTERN = Pattern.compile(REGEX_RESOURCE.getProperty(URL_PATTERN_SETTING));
     //</editor-fold >
 
     /**
-     * if Dragged Items are files that needs to be stored for performance
-     * reasons for example if the resource is a network file or temporal
-     * resource and we need to analyze over time. we will required to store
-     * temporary. thus using this directory.
+     * The folder for our copies of temporary files, see {@link #PrepareFile}.
+     * It is null if it cannot be created.
      */
     private final Path ANALISIS_DIRECTORY;
 
     /**
-     * create a new instance of this Class.receive multiple Flavors to be
-     * ignored
+     * Creates a processor, and its folder for temporary files.
      *
-     * @param listener the listener to get notifications when a DnD item is
-     * found
+     * @param listener receives the images that are found.
      */
     public DragStegnoProcessor(ImageInputListener listener) {
         ANALISIS_DIRECTORY = prepareTmpFolder();
         ImageListener = Objects.requireNonNull(listener, "The listener Cannot be null");
     }
 
+    /**
+     * Creates the folder for the copies of temporary files. Java deletes it at
+     * the end of the program.
+     *
+     * @return the folder, or null if it cannot be created.
+     */
     private Path prepareTmpFolder() {
         Path tmp = null;
         try {
@@ -154,12 +151,11 @@ public class DragStegnoProcessor implements FlavorProcessor {
     }
 
     /**
-     * gets the Object from the Transferable data.
+     * Reads the data of one flavor. The errors are only written in the log.
      *
-     * @param flav the flavor to request the data from
-     * @param DropTransfeable the Transferable data.
-     * @return a Object that can be null or a representation of the flavor
-     * class.
+     * @param flav the flavor to read.
+     * @param DropTransfeable the data of the drop or of the clipboard.
+     * @return the data, or null if it cannot be read.
      */
     private Object getTransferibleData(DataFlavor flav, Transferable DropTransfeable) {
         var log = LoggingHelper.getLogger(LOGGERNAME);
@@ -179,11 +175,12 @@ public class DragStegnoProcessor implements FlavorProcessor {
 
     //<editor-fold defaultstate="collapsed" desc="File Related Functions">
     /**
-     * Process the Flavor assuming the flavor relates to a java File list.
+     * Reads the list of files. It ignores the shortcuts to web pages (.url),
+     * because they are not images.
      *
-     * @param Flavor the flavor to handle
-     * @param DropTransfeable the Transferable Object to handle.
-     * @return a list if files. or null if not data is provided.
+     * @param Flavor the flavor of the list of files.
+     * @param DropTransfeable the data of the drop or of the clipboard.
+     * @return the files, or null if there are none.
      */
     private List<Path> preProcessFile(DataFlavor Flavor, Transferable DropTransfeable) {
         var ob = getTransferibleData(Flavor, DropTransfeable);
@@ -204,22 +201,15 @@ public class DragStegnoProcessor implements FlavorProcessor {
     }
 
     /**
-     * prepares a file to be used. if the file exist and can be read. we will
-     * check if this file is a Temporal file. if so we made a copy because the
-     * Source that Started the drag of the image MAY OR MIGHT NOT Delete the
-     * file or overwrite. to avoid this we will check if the image dragged is on
-     * the TMP folder. if so we make a copy
-     * <br>
-     * Performance Considerations: this Function. unfortunately. requires to
-     * check if the File Exist and if it can be read. this check can be slow due
-     * the need to check on the FileSystem. also given that the source Could
-     * remove the file upon return from the Drag and Drop action. it might be
-     * needed for us to held the Thread hostage.
-     * <br>
+     * Copies the file if it is in the temporary folder of the system, because
+     * the other program can delete it or change it after the drop.
+     * <p>
+     * It can be slow, because it reads the disk or the network. But it must
+     * finish before the drop ends, so it cannot run in another thread.
      *
-     * @param Potentialfile the file to analyze
-     * @return a Path that target the original file OR if the file is at the
-     * temporal folder a copy of that that we can use securely.
+     * @param Potentialfile the file to check.
+     * @return the path of the copy, or the original path if a copy is not
+     * needed or cannot be created.
      */
     private Path PrepareFile(File Potentialfile) {
         var log = LoggingHelper.getLogger(LOGGERNAME);
@@ -227,11 +217,6 @@ public class DragStegnoProcessor implements FlavorProcessor {
         if (!Potentialfile.exists() || !Potentialfile.canRead()) {
             return pathForFile;
         }
-        //the Source that Started the drag of the image MAY OR MIGHTNOT 
-        //Delete the file or overwrite. to avoid this we will check if 
-        //the image dragged is on the TMP folder. if so we make a copy
-        //and use the copy (if sucessful) otherwise we consede and 
-        //use the file we set to use
         if (ANALISIS_DIRECTORY != null) {
             var tmpfolder = ANALISIS_DIRECTORY.getParent();
             if (tmpfolder.equals(pathForFile.getParent())) {
@@ -250,6 +235,13 @@ public class DragStegnoProcessor implements FlavorProcessor {
 
     //</editor-fold>
     //<editor-fold defaultstate="collapsed" desc="Process URL/URI">
+    /**
+     * Reads the link object.
+     *
+     * @param flavor the flavor of the link object.
+     * @param DropTransfeable the data of the drop or of the clipboard.
+     * @return the link, or null if there is none or it is not valid.
+     */
     private URL preProcessURL(DataFlavor flavor, Transferable DropTransfeable) {
         var ob = getTransferibleData(flavor, DropTransfeable);
         URL linkreturn = null;
@@ -272,7 +264,12 @@ public class DragStegnoProcessor implements FlavorProcessor {
     }
 
     /**
-     * @return the links of the list. the lines that start with # are comments.
+     * Reads the list of links. It has one link for each line, and the lines that
+     * start with # are comments.
+     *
+     * @param flavor the flavor of the list of links.
+     * @param DropTransfeable the data of the drop or of the clipboard.
+     * @return the valid links. Empty if there are none.
      */
     private List<URI> preProcessURI(DataFlavor flavor, Transferable DropTransfeable) {
         if (!(getTransferibleData(flavor, DropTransfeable) instanceof String list)) {
@@ -284,14 +281,18 @@ public class DragStegnoProcessor implements FlavorProcessor {
 
     //<editor-fold defaultstate="collapsed" desc="ProcessFlavor">
     /**
-     * opens the source that has the most complete data. from the most to the
-     * least complete:
+     * {@inheritDoc}
+     * <p>
+     * It checks all the flavors of {@link #Myflavors}, not only the one of the
+     * parameter, and it opens the source with the most complete data. From the
+     * most to the least complete:
      * <ol>
-     * <li>the files.</li>
-     * <li>a path, or the link of a file: it is the same file.</li>
-     * <li>an image written as Base64: it has all the bytes of its file.</li>
-     * <li>a web link: the site can change the image, and it can fail.</li>
-     * <li>the pixels: there is no metadata and no text.</li>
+     * <li>The files.</li>
+     * <li>A path, or the link of a file: it is the same file.</li>
+     * <li>An image written as Base64: it has all the bytes of its file.</li>
+     * <li>A web link: the site can change the image, and the download can
+     * fail.</li>
+     * <li>The pixels: there is no metadata and no text.</li>
      * </ol>
      */
     @Override
@@ -303,10 +304,9 @@ public class DragStegnoProcessor implements FlavorProcessor {
                 return true;
             }
         }
-        //it is posible for the path list to be a file that was in reality a URL 
-        //Or fail to read. in such cases lets review the links and the text.
+        //there can be no files, or only shortcuts to web pages. then we check the links and the text.
         URL link = transferData.isDataFlavorSupported(Myflavors[1]) ? preProcessURL(Myflavors[1], transferData) : null;
-        //the link of the other program can have invalid characters
+        //the link of the other program can have invalid characters.
         URI validLink = link == null ? null : TextResolver.toLink(link.toString());
         List<URI> links = transferData.isDataFlavorSupported(Myflavors[2]) ? preProcessURI(Myflavors[2], transferData) : List.of();
         Object text = transferData.isDataFlavorSupported(Myflavors[3]) ? preProcessText(Myflavors[3], transferData) : null;
@@ -327,7 +327,7 @@ public class DragStegnoProcessor implements FlavorProcessor {
         } else if (publishPixels(transferData)) {
             return true;
         } else if (text instanceof String unknown) {
-            //the listener tells the user that it cannot be opened
+            //the listener tells the user that it cannot be opened.
             publishTextData(unknown);
         } else {
             LoggingHelper.getLogger(LOGGERNAME).log(Level.INFO, "Detected Something that cannot be handled:");
@@ -337,7 +337,13 @@ public class DragStegnoProcessor implements FlavorProcessor {
     }
 
     /**
-     * @return the files of the first source that has them.
+     * Finds the files in the links and in the text. It uses the first of them
+     * that has files.
+     *
+     * @param link the link object, or null.
+     * @param links the list of links.
+     * @param text the result of {@link #preProcessText}.
+     * @return the files. Empty if there are none.
      */
     private static List<Path> findFiles(URI link, List<URI> links, Object text) {
         var file = link == null ? null : TextResolver.toFile(link);
@@ -356,11 +362,18 @@ public class DragStegnoProcessor implements FlavorProcessor {
     //</editor-fold>
 
     /**
-     * Process a Drop action which Flavor is MimeType text. (note there are
-     * several Text mime's types )
+     * Reads the text, and finds what it has.
      *
-     * @param TextFlavor the specific flavor that is of type Text.
-     * @param dtde the Drop event.
+     * @param flavor the flavor of the text.
+     * @param DropTransfeable the data of the drop or of the clipboard.
+     * @return one of these:
+     * <ul>
+     * <li>{@code byte[]}: the file of an image that is written as Base64.</li>
+     * <li>{@link URI}: a link.</li>
+     * <li>{@code List<Path>}: the files that exist.</li>
+     * <li>{@link String}: the same text, if it is none of the others.</li>
+     * <li>null: the text cannot be read.</li>
+     * </ul>
      */
     private Object preProcessText(DataFlavor flavor, Transferable DropTransfeable) {
         var ob = getTransferibleData(flavor, DropTransfeable);
@@ -373,20 +386,12 @@ public class DragStegnoProcessor implements FlavorProcessor {
                 return image;
             }
             Data = Data.strip();
-            //a String Could be a path to a file or a URL. 
-            //if neither. COULD be a string representation of the file. content 
-            //but we will NOT support that. 
             var link = TextResolver.toLink(Data);
             if (link != null) {
                 return link;
             }
             var iswin = System.getProperty("os.name", "generic").toLowerCase().strip().contains("window");
-            /**
-             * TODO: it seems that Parsing string into Linux might need further
-             * computation seemly as utf8->utf16 might work funky.. but need
-             * testing. we already know how to do this from Clipboard tool but
-             * we need testing to determine which approach is better.
-             */
+            //TODO: test the paths on Linux with a real drop and a real clipboard.
             var fileList = TextResolver.toFiles(Data,
                     iswin ? WINDOWS_PATTERN : LINUX_PATTERN,
                     iswin ? 0x7FFF : 0xFF);
@@ -400,8 +405,11 @@ public class DragStegnoProcessor implements FlavorProcessor {
     }
 
     /**
-     * the image is copied now, because the other program can remove it later.
+     * Sends the pixels to the listener. An image that is not a
+     * {@link BufferedImage} can still be loading. So it waits for all the
+     * pixels and copies them, before the other program can delete them.
      *
+     * @param transferData the data of the drop or of the clipboard.
      * @return true if there was an image.
      */
     private boolean publishPixels(Transferable transferData) {
@@ -413,7 +421,7 @@ public class DragStegnoProcessor implements FlavorProcessor {
             ImageListener.HandlePixels(pixels);
             return true;
         }
-        //this waits until all the pixels are here
+        //ImageIcon waits until the image is complete.
         var loaded = new ImageIcon(image);
         if (loaded.getIconWidth() <= 0 || loaded.getIconHeight() <= 0) {
             return false;
@@ -426,18 +434,38 @@ public class DragStegnoProcessor implements FlavorProcessor {
         return true;
     }
 
+    /**
+     * Sends the files to the listener.
+     *
+     * @param fileList the files to open.
+     */
     private void publishFiles(final List<Path> fileList) {
         ImageListener.HandleFileList(fileList);
     }
 
+    /**
+     * Sends a link that {@link TextResolver} cannot read to the listener.
+     *
+     * @param FileLink the link to open.
+     */
     private void publishURL(final URL FileLink) {
         ImageListener.HandleURL(FileLink);
     }
 
+    /**
+     * Sends a link to the listener.
+     *
+     * @param FileLink the link to open.
+     */
     private void publishURI(final URI FileLink) {
         ImageListener.HandleURI(FileLink);
     }
 
+    /**
+     * Sends a text that is not an image, a link or a file to the listener.
+     *
+     * @param data the text.
+     */
     private void publishTextData(final String data) {
         ImageListener.HandleTextData(data);
     }
