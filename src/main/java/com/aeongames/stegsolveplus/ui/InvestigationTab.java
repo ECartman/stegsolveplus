@@ -345,8 +345,11 @@ public class InvestigationTab extends Tab {
     private void setTitleInternal(URL link) {
         //We assume that the link is not null. If it is, a check is missing before this point.
         var fileName = link.getPath();//Link.getFile();
-        var index = fileName.lastIndexOf('/');
-        fileName = fileName.substring(index < 0 ? 0 : index).strip();
+        fileName = fileName.substring(fileName.lastIndexOf('/') + 1).strip();
+        if (fileName.isEmpty()) {
+            //A link like https://example.com/ has no file name.
+            fileName = link.getHost();
+        }
         pFooter.setFooterText(String.format("Loading the link: %s", link.toString()));
         var extension = fileName;
         if (fileName != null && fileName.length() > 20) {

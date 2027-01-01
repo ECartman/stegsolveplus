@@ -12,6 +12,7 @@ import com.aeongames.stegsolveplus.ui.tabcomponents.Tab;
 import com.aeongames.stegsolveplus.ui.tabcomponents.TabClose;
 import com.aeongames.stegsolveplus.ui.tabcomponents.TabStatus;
 import java.awt.image.BufferedImage;
+import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
@@ -22,6 +23,8 @@ import javax.swing.SwingUtilities;
 import javax.swing.Timer;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -171,6 +174,21 @@ class TabStatusTest {
             assertSign(TabStatus.ERROR, 1);
             return null;
         });
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+        "https://example.com/folder/photo.png, photo.png",
+        "https://example.com/photo.png?size=large, photo.png",
+        "https://example.com/folder/, example.com",
+        "https://example.com, example.com"
+    })
+    void theTitleOfALinkIsTheNameOfTheFile(URI link, String title) {
+        assertEquals(title, inWindow(() -> {
+            var tab = new InvestigationTab(link.toURL());
+            tab.setTabID(-1);
+            return tab.getTitle();
+        }));
     }
 
     @Test
