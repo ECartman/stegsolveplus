@@ -11,7 +11,7 @@
  *
  * Created on 03/11/2010, 03:47:39 PM
  */
-package com.aeongames.edi.utils.text;
+package com.aeongames.edi.utils.visual;
 
 import java.awt.Component;
 import java.awt.EventQueue;

@@ -177,7 +177,7 @@ class SourceImageTest {
         var finished = new CountDownLatch(1);
         analyzer.runTransformations(list -> {
             if (list != null) {
-                list.forEach(pair -> results.put(pair.getLeft(), pair.getRight()));
+                list.forEach(pair -> results.put(pair.left(), pair.right()));
             }
             if (analyzer.isDone()) {
                 finished.countDown();

@@ -126,10 +126,10 @@ public class InvestigationTab extends Tab {
     private Consumer<Pair<String, BufferedImage>> generateThumbReader() {
         return (doubleClick) -> {
             var closeComponent = new TabHeader(analysisTabs);
-            var imagePanel = new ImagePanel(doubleClick.getRight());
+            var imagePanel = new ImagePanel(doubleClick.right());
             imagePanel.setBackgroundPolicy(ImageScaleComponents.SCALE_ALWAYS);
             imagePanel.smoothWhenScale(false);
-            analysisTabs.addTab(doubleClick.getLeft(), imagePanel);
+            analysisTabs.addTab(doubleClick.left(), imagePanel);
             analysisTabs.setTabComponentAt(analysisTabs.getTabCount() - 1, closeComponent);
             analysisTabs.setSelectedIndex(analysisTabs.getTabCount() - 1);
             //Update the information of the component.
@@ -150,18 +150,18 @@ public class InvestigationTab extends Tab {
                 return;//Null or empty was received, so there is nothing to do.
             }
             for (var pair : views) {
-                var preview = thumbsReferences.get(pair.getLeft());
+                var preview = thumbsReferences.get(pair.left());
                 if (preview == null) {
                     //This is a thumbnail that does not need a specific order, so it can be added at the end of
                     //the list.
-                    preview = new ImagePreviewPanel(pair.getLeft(), pair.getRight());
+                    preview = new ImagePreviewPanel(pair.left(), pair.right());
                     preview.addDoubleClickListener(thumbClickListener);
-                    thumbsReferences.put(pair.getLeft(), preview);
+                    thumbsReferences.put(pair.left(), preview);
                     thumbGridPanel.add(preview);
                 }
                 //Note: after this point, use preview and not thumbsReferences.
                 if (preview.getImage() == null) {
-                    preview.setImage(pair.getRight());
+                    preview.setImage(pair.right());
                 }
                 //Redundant:
                 //preview.repaint();
