@@ -11,6 +11,7 @@ package com.aeongames.stegsolveplus.ui;
 
 import java.awt.Component;
 import java.awt.Container;
+import java.awt.Cursor;
 import java.awt.event.MouseEvent;
 import java.awt.image.BufferedImage;
 import java.util.ArrayList;
@@ -37,9 +38,23 @@ class PreviewClickTest {
         }
     }
 
+    private static boolean showsHand(Component component) {
+        if (component.isCursorSet() && component.getCursor().getType() == Cursor.HAND_CURSOR) {
+            return true;
+        }
+        if (component instanceof Container container) {
+            for (var child : container.getComponents()) {
+                if (child.isVisible() && showsHand(child)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
     private static List<Object> openedAfterDoubleClick(ImagePreviewPanel preview) {
         var opened = new ArrayList<Object>();
-        preview.addPropertyChangeListener(ImagePreviewPanel.THUMB_CLICK_EVENT, event -> opened.add(event.getNewValue()));
+        preview.addDoubleClickListener(click -> opened.add(click.getRight()));
         doubleClick(preview);
         return opened;
     }
@@ -53,5 +68,22 @@ class PreviewClickTest {
     void theLoadedImageOpens() throws Exception {
         var image = new BufferedImage(20, 20, BufferedImage.TYPE_INT_RGB);
         SwingUtilities.invokeAndWait(() -> assertTrue(openedAfterDoubleClick(new ImagePreviewPanel("Red", image)).contains(image)));
+    }
+
+    @Test
+    void theHandIsShownOnlyIfTheClickWorks() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            var image = new BufferedImage(20, 20, BufferedImage.TYPE_INT_RGB);
+            var preview = new ImagePreviewPanel("Red");
+            preview.SetImage(image, true);
+            assertFalse(showsHand(preview), "nobody listens");
+
+            preview = new ImagePreviewPanel("Red");
+            assertTrue(preview.addDoubleClickListener(click -> {
+            }));
+            assertFalse(showsHand(preview), "it is loading");
+            preview.SetImage(image, true);
+            assertTrue(showsHand(preview), "it can be opened");
+        });
     }
 }

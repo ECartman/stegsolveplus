@@ -9,16 +9,21 @@
 package com.aeongames.stegsolveplus.ui;
 
 import java.util.List;
+import java.awt.Cursor;
+import java.util.HashSet;
 import java.util.Objects;
 import java.util.ArrayList;
 import java.awt.CardLayout;
+import java.util.LinkedHashSet;
 import javax.swing.JComponent;
 import javax.swing.SwingWorker;
 import java.awt.image.BufferedImage;
+import java.util.function.Consumer;
 import java.awt.event.ComponentEvent;
 import java.awt.image.IndexColorModel;
 import java.awt.event.ComponentAdapter;
 import java.awt.geom.AffineTransform;
+import com.aeongames.edi.utils.data.Pair;
 import java.awt.image.AffineTransformOp;
 import java.util.concurrent.ExecutionException;
 import com.aeongames.edi.utils.pojo.PropertyPojo;
@@ -32,8 +37,8 @@ import com.aeongames.edi.utils.visual.link.JprogressComponentBind;
 import com.aeongames.edi.utils.visual.link.MCBoolProbarIndeterminate;
 
 /**
- * A panel with a title and an image. It shows "Loading" until there is an image.
- * It is used for each thumbnail, and also for the original image.
+ * A panel with a title and an image. It shows "Loading" until there is an
+ * image. It is used for each thumbnail, and also for the original image.
  * <p>
  * A large image is slow to draw, so a thumbnail draws a smaller copy. {@link
  * #getImage()} always returns the complete one.
@@ -42,25 +47,23 @@ import com.aeongames.edi.utils.visual.link.MCBoolProbarIndeterminate;
  * @version 3
  */
 public class ImagePreviewPanel extends javax.swing.JPanel {
-    /**
-     * The property change that is sent with a double click on the image. Its old
-     * value is the title, and its new value is the complete image. Without a
-     * listener, the click does nothing.
-     */
-    public static final String THUMB_CLICK_EVENT = "ThumbClicked";
+
     private static final String THUMBNAIL = "ImageView";
     private static final String DEFAULT_TITLE = "Image";
     /**
-     * 4 million pixels consider a heavy image that could take time to show on 
-     * the UI and thus we need a trigger when it loads on the UI for proper size
-     * of the panel
+     * An image with 4 million pixels or more is considered heavy, and it could
+     * take time to show. So it waits until the panel has its size.
      */
     private static final long HEAVY_IMAGE = 4000000;
-    
     private final String PreviewTitle;
     private final CardLayout Layout;
+    /**
+     * Who wants to know about a double click on the image. The hand cursor is
+     * shown only if there is somebody.
+     */
+    private final HashSet<Consumer<Pair<String, BufferedImage>>> DoubleClickConsumers = new LinkedHashSet<>(1);
     private final List<BaseBinder<?, ? extends JComponent>> StatusBinds = new ArrayList<>(3);
-    private BufferedImage ImageToPreview= null;
+    private BufferedImage ImageToPreview = null;
 
     /**
      * Creates a panel with the title "Image", for the original image. It shows
@@ -87,9 +90,25 @@ public class ImagePreviewPanel extends javax.swing.JPanel {
     }
 
     /**
-     * Creates a thumbnail for an image that is ready. It is for the results that
-     * have no place in the grid yet, because their names are not known before
-     * the analysis.
+     * Adds a listener for the double click on the image. It receives the title
+     * and the complete image. From then on, the image shows the hand cursor.
+     *
+     * @param listener the listener to add
+     * @return true if it was added, or false if it was already there
+     */
+    public boolean addDoubleClickListener(Consumer<Pair<String, BufferedImage>> listener) {
+        if (DoubleClickConsumers.add(Objects.requireNonNull(listener, "listener cannot be Null"))) {
+            //only the image receives the click, and it is not visible while it loads.
+            ImagePreviewPanel.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+            return true;
+        }
+        return false;
+    }
+
+    /**
+     * Creates a thumbnail for an image that is ready. It is for the results
+     * that have no place in the grid yet, because their names are not known
+     * before the analysis.
      * <p>
      * With HEAVY_IMAGE pixels or more, it shows "Loading" until the grid places
      * it. Then it has a size, and it can create the smaller copy.
@@ -186,8 +205,8 @@ public class ImagePreviewPanel extends javax.swing.JPanel {
      * Shows an image. If it has 1.5 times the pixels of this panel or more,
      * another thread creates a smaller copy to draw.
      * <p>
-     * Call it when this panel has a size. Without it the copy cannot be created,
-     * and the panel continues to show "Loading".
+     * Call it when this panel has a size. Without it the copy cannot be
+     * created, and the panel continues to show "Loading".
      *
      * @param img the image to display
      */
@@ -281,7 +300,6 @@ public class ImagePreviewPanel extends javax.swing.JPanel {
         ? new ImagePanel()
         : new ImagePanel(ImageToPreview);
 
-        setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         setMinimumSize(new java.awt.Dimension(300, 270));
         setOpaque(false);
         setPreferredSize(new java.awt.Dimension(300, 300));
@@ -357,7 +375,6 @@ public class ImagePreviewPanel extends javax.swing.JPanel {
                 ImagePreviewPanelComponentResized(evt);
             }
         });
-        ImagePreviewPanel.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
 
         javax.swing.GroupLayout ImagePreviewPanelLayout = new javax.swing.GroupLayout(ImagePreviewPanel);
         ImagePreviewPanel.setLayout(ImagePreviewPanelLayout);
@@ -392,7 +409,7 @@ public class ImagePreviewPanel extends javax.swing.JPanel {
         //there is nothing to open until the image is loaded.
         if (evt.getClickCount() >= 2 && ImageToPreview != null) {
             evt.consume();
-            firePropertyChange(THUMB_CLICK_EVENT, PreviewTitle, ImageToPreview);
+            DoubleClickConsumers.forEach(consumer -> consumer.accept(new Pair<>(PreviewTitle, ImageToPreview)));
         }
     }//GEN-LAST:event_ImagePreviewPanelMouseClicked
 
