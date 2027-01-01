@@ -19,6 +19,7 @@ import java.awt.datatransfer.UnsupportedFlavorException;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
+import java.io.Reader;
 import java.net.MalformedURLException;
 import java.net.URI;
 import java.net.URL;
@@ -26,35 +27,47 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
+import java.util.concurrent.locks.ReentrantLock;
 import java.util.logging.Level;
 import java.util.regex.Pattern;
 import javax.swing.ImageIcon;
+import javax.swing.SwingWorker;
 
 /**
- * Finds an image in the data of a drag and drop, or of the clipboard, and sends
- * it to an {@link ImageInputListener}. The data can have files, links, text or
- * pixels.
+ * Finds the images in the data of a drag and drop, or of the clipboard, and
+ * sends them to an {@link ImageInputListener}. The data can have files, links,
+ * text or pixels.
  * <p>
- * In a drag and drop, all the data must be read before the drop ends. After
- * that, the other program can delete it. So this class reads the data in the
- * thread that calls it, and that is the thread of the window (EDT) for a drop.
- * The listener must load the image in another thread. The clipboard does not
- * have this limit, so {@link ClipboardReader} can be used from any thread.
+ * It works in two steps, and the caller chooses the thread of each one:
+ * <ol>
+ * <li>{@link #read} copies what we need. For a drop it must run in the thread
+ * of the window (EDT), because the other program can delete the data when the
+ * drop ends.</li>
+ * <li>{@link #search} finds what to open. It can be slow, so for a drop it runs
+ * in another thread. {@link ClipboardReader} is already in another thread, and
+ * it uses the same one for both steps.</li>
+ * </ol>
  *
  * @author Eduardo Vindas
- * @version 1.5
+ * @version 2.0
  */
 public class ImageTransferProcessor implements FlavorProcessor {
 
     /**
      * The name of the logger.
      */
-    private static final String LOGGERNAME = "DataTransferLogger";
+    static final String LOGGERNAME = "DataTransferLogger";
     /**
-     * The flavors that this class can read. {@link #handleFlavor} opens the one
-     * with the most complete data.
+     * True in Windows. It decides how the paths of a text are written.
+     */
+    static final boolean IS_WINDOWS = System.getProperty("os.name", "generic").toLowerCase().contains("window");
+    /**
+     * The flavors that this class can read. {@link #search} opens the one with
+     * the most complete data.
      * <p>
      * Known limitation: a program can offer the same image in several flavors,
      * and they can be different. For example, the pixels do not have the
@@ -71,19 +84,33 @@ public class ImageTransferProcessor implements FlavorProcessor {
         DataFlavor.imageFlavor
     };
 
+    private static final DataFlavor LINK_FLAVOR = SUPPORTED_FLAVORS[1];
+    private static final DataFlavor LINK_LIST_FLAVOR = SUPPORTED_FLAVORS[2];
     /**
-     * The links that are in a text.
-     *
-     * @param list the links, at least one.
+     * The same text as {@link DataFlavor#stringFlavor}, but we can read only its
+     * start. Not all the programs offer it.
      */
-    private record Links(List<URI> list) {
+    private static final DataFlavor TEXT_READER_FLAVOR = new DataFlavor("text/plain;class=java.io.Reader", "Text Reader Flavor");
 
-    }
+    /**
+     * With more links than this, the user must accept before they are opened.
+     */
+    public static final int MANY_LINKS = 10;
+    /**
+     * The maximum number of web links to open at the same time.
+     */
+    static final int MAX_LINKS = 100;
 
     /**
      * Receives the images that are found.
      */
     private final ImageInputListener ImageListener;
+    /**
+     * Only one search works at the same time. The next one waits for its turn,
+     * also if one comes from a drop and the other one from the clipboard. The
+     * thread of the window (EDT) must never wait for it.
+     */
+    private final ReentrantLock searchLock = new ReentrantLock(true);
 
     //<editor-fold defaultstate="collapsed" desc="Regex Property File">
     /**
@@ -114,16 +141,16 @@ public class ImageTransferProcessor implements FlavorProcessor {
     /**
      * Finds the paths of Windows. The group 1 is the path.
      */
-    public static final Pattern WINDOWS_PATTERN = Pattern.compile(REGEX_RESOURCE.getProperty(WINDOWSPATHSETTING));
+    static final Pattern WINDOWS_PATTERN = Pattern.compile(REGEX_RESOURCE.getProperty(WINDOWSPATHSETTING));
     /**
      * Finds the paths of Linux, one for each line. The group 1 is the path.
      */
-    public static final Pattern LINUX_PATTERN = Pattern.compile(REGEX_RESOURCE.getProperty(LINUXPATHSETTING));
+    static final Pattern LINUX_PATTERN = Pattern.compile(REGEX_RESOURCE.getProperty(LINUXPATHSETTING));
     /**
      * Matches the links that we can open: http, https, ftp and file. The group
      * 1 ends after the name of the server, and the group 2 is the rest.
      */
-    public static final Pattern URL_PATTERN = Pattern.compile(REGEX_RESOURCE.getProperty(URL_PATTERN_SETTING));
+    static final Pattern URL_PATTERN = Pattern.compile(REGEX_RESOURCE.getProperty(URL_PATTERN_SETTING));
     //</editor-fold >
 
     /**
@@ -189,7 +216,7 @@ public class ImageTransferProcessor implements FlavorProcessor {
      *
      * @param Flavor the flavor of the list of files.
      * @param DropTransferable the data of the drop or of the clipboard.
-     * @return the files, or null if there are none.
+     * @return the files. Empty if there are none.
      */
     private List<Path> preProcessFile(DataFlavor Flavor, Transferable DropTransferable) {
         var ob = getTransferableData(Flavor, DropTransferable);
@@ -202,11 +229,9 @@ public class ImageTransferProcessor implements FlavorProcessor {
                     ValidFiles.add(pathForFile);
                 }
             }
-            if (!ValidFiles.isEmpty()) {
-                return ValidFiles;
-            }
+            return List.copyOf(ValidFiles);
         }
-        return null;
+        return List.of();
     }
 
     /**
@@ -272,29 +297,120 @@ public class ImageTransferProcessor implements FlavorProcessor {
         return linkreturn;
     }
 
-    /**
-     * Reads the list of links. It has one link for each line, and the lines that
-     * start with # are comments.
-     *
-     * @param flavor the flavor of the list of links.
-     * @param DropTransferable the data of the drop or of the clipboard.
-     * @return the valid links, each one only once. Empty if there are none.
-     */
-    private List<URI> preProcessURI(DataFlavor flavor, Transferable DropTransferable) {
-        if (!(getTransferableData(flavor, DropTransferable) instanceof String list)) {
-            return List.of();
-        }
-        return list.lines().filter(line -> !line.startsWith("#")).flatMap(line -> TextResolver.toLinks(line).stream()).distinct().toList();
-    }
     //</editor-fold>
 
-    //<editor-fold defaultstate="collapsed" desc="ProcessFlavor">
+    //<editor-fold defaultstate="collapsed" desc="Step 1: read">
     /**
      * {@inheritDoc}
      * <p>
-     * It checks all the flavors of {@link #SUPPORTED_FLAVORS}, not only the one of the
-     * parameter, and it opens the source with the most complete data. From the
-     * most to the least complete:
+     * It reads the drop in the thread that calls it. If there is a text to
+     * search, it continues in another thread and returns immediately. If not,
+     * the result is ready before it returns.
+     *
+     * @return false if it is already known that there is nothing to open.
+     */
+    @Override
+    public boolean handleFlavor(DataFlavor flavor, StopSignalProvider stopProvider, Transferable transferData) throws DataTransferException {
+        startSearch();
+        TransferContent content;
+        try {
+            content = read(transferData);
+        } catch (RuntimeException | Error ex) {
+            publish(toFailure(ex));
+            return false;
+        }
+        if (content.needsSearch()) {
+            new SwingWorker<Void, Void>() {
+                @Override
+                protected Void doInBackground() {
+                    searchAndPublish(content);
+                    return null;
+                }
+            }.execute();
+            return true;
+        }
+        var result = trySearch(content);
+        publish(result);
+        return !(result instanceof SearchResult.Nothing);
+    }
+
+    /**
+     * Copies all that the search needs. It checks the flavors of {@link
+     * #SUPPORTED_FLAVORS}, and it does not search the text.
+     *
+     * @param transferData the data of the drop or of the clipboard.
+     * @return the copy.
+     */
+    TransferContent read(Transferable transferData) {
+        if (transferData.isDataFlavorSupported(DataFlavor.javaFileListFlavor)) {
+            var files = preProcessFile(DataFlavor.javaFileListFlavor, transferData);
+            if (!files.isEmpty()) {
+                return new TransferContent(files, null, null, null, null);
+            }
+        }
+        //there can be no files, or only shortcuts to web pages. then we check the links and the text.
+        var link = transferData.isDataFlavorSupported(LINK_FLAVOR) ? preProcessURL(LINK_FLAVOR, transferData) : null;
+        var linkList = transferData.isDataFlavorSupported(LINK_LIST_FLAVOR)
+                && getTransferableData(LINK_LIST_FLAVOR, transferData) instanceof String list ? LimitedText.of(list) : null;
+        var text = readText(transferData);
+        //a link is always better than the pixels. without it, we do not know yet if they are needed.
+        var pixels = link == null ? readPixels(transferData) : null;
+        return new TransferContent(List.of(), link, linkList, text, pixels);
+    }
+
+    /**
+     * Reads the text. If it is possible, it reads only its start.
+     *
+     * @param transferData the data of the drop or of the clipboard.
+     * @return the text, or null if there is none or it cannot be read.
+     */
+    private LimitedText readText(Transferable transferData) {
+        if (transferData.isDataFlavorSupported(TEXT_READER_FLAVOR)
+                && getTransferableData(TEXT_READER_FLAVOR, transferData) instanceof Reader source) {
+            try (source) {
+                return LimitedText.of(source);
+            } catch (IOException ex) {
+                LoggingHelper.getLogger(LOGGERNAME).log(Level.WARNING, "Unable to read the start of the text. It will be read completely", ex);
+            }
+        }
+        return transferData.isDataFlavorSupported(DataFlavor.stringFlavor)
+                && getTransferableData(DataFlavor.stringFlavor, transferData) instanceof String text ? LimitedText.of(text) : null;
+    }
+
+    /**
+     * Reads the pixels. An image that is not a {@link BufferedImage} can still
+     * be loading. So it waits for all the pixels and copies them, before the
+     * other program can delete them.
+     *
+     * @param transferData the data of the drop or of the clipboard.
+     * @return the image, or null if there is none.
+     */
+    private BufferedImage readPixels(Transferable transferData) {
+        if (!transferData.isDataFlavorSupported(DataFlavor.imageFlavor)
+                || !(getTransferableData(DataFlavor.imageFlavor, transferData) instanceof Image image)) {
+            return null;
+        }
+        if (image instanceof BufferedImage pixels) {
+            return pixels;
+        }
+        //ImageIcon waits until the image is complete.
+        var loaded = new ImageIcon(image);
+        if (loaded.getIconWidth() <= 0 || loaded.getIconHeight() <= 0) {
+            return null;
+        }
+        var pixels = new BufferedImage(loaded.getIconWidth(), loaded.getIconHeight(), BufferedImage.TYPE_INT_ARGB);
+        var graphics = pixels.createGraphics();
+        graphics.drawImage(loaded.getImage(), 0, 0, null);
+        graphics.dispose();
+        return pixels;
+    }
+    //</editor-fold>
+
+    //<editor-fold defaultstate="collapsed" desc="Step 2: search">
+    /**
+     * Finds what to open. It only searches: it does not create threads and it
+     * does not call the listener. It opens the source with the most complete
+     * data. From the most to the least complete:
      * <ol>
      * <li>The files.</li>
      * <li>A path, or the link of a file: it is the same file.</li>
@@ -302,208 +418,188 @@ public class ImageTransferProcessor implements FlavorProcessor {
      * <li>The web links: the site can change the image, and the download can
      * fail. A list with several links is before a single link.</li>
      * <li>The pixels: there is no metadata and no text.</li>
+     * <li>The links of a sentence that may not be images. The user must accept
+     * them first.</li>
      * </ol>
+     *
+     * @param content the data of the drop or of the clipboard.
+     * @return what to open, or the reason if there is nothing.
      */
-    @Override
-    public boolean handleFlavor(DataFlavor flavor, StopSignalProvider stopProvider, Transferable transferData) throws DataTransferException {
-        if (transferData.isDataFlavorSupported(DataFlavor.javaFileListFlavor)) {
-            List<Path> fileList = preProcessFile(DataFlavor.javaFileListFlavor, transferData);
-            if (fileList != null) {
-                publishFiles(fileList);
-                return true;
-            }
+    SearchResult search(TransferContent content) {
+        if (!content.files().isEmpty()) {
+            return new SearchResult.Files(content.files(), Set.of());
         }
-        //there can be no files, or only shortcuts to web pages. then we check the links and the text.
-        URL link = transferData.isDataFlavorSupported(SUPPORTED_FLAVORS[1]) ? preProcessURL(SUPPORTED_FLAVORS[1], transferData) : null;
         //the link of the other program can have invalid characters.
-        URI validLink = link == null ? null : TextResolver.toLink(link.toString());
-        List<URI> links = transferData.isDataFlavorSupported(SUPPORTED_FLAVORS[2]) ? preProcessURI(SUPPORTED_FLAVORS[2], transferData) : List.of();
-        Object text = transferData.isDataFlavorSupported(SUPPORTED_FLAVORS[3]) ? preProcessText(SUPPORTED_FLAVORS[3], transferData) : null;
-
-        var files = findFiles(validLink, links, text);
-        if (!files.isEmpty()) {
-            publishFiles(files);
-        } else if (text instanceof byte[] file) {
-            ImageListener.HandleImageFile(file);
-        } else if (links.size() > 1) {
-            publishLinks(links);
-        } else if (validLink != null) {
-            publishURI(validLink);
-        } else if (link != null) {
-            publishURL(link);
-        } else if (!links.isEmpty()) {
-            publishLinks(links);
-        } else if (text instanceof Links textLinks) {
-            publishLinks(textLinks.list());
-        } else if (publishPixels(transferData)) {
-            return true;
-        } else if (text instanceof String unknown) {
-            //the listener tells the user that it cannot be opened.
-            publishTextData(unknown);
-        } else {
-            LoggingHelper.getLogger(LOGGERNAME).log(Level.INFO, "The data has nothing that can be opened");
-            return false;
+        var link = content.link() == null ? null : TextResolver.toLink(content.link().toString());
+        var file = link == null ? null : TextResolver.toFile(link);
+        if (file != null) {
+            return new SearchResult.Files(List.of(file), Set.of());
         }
-        return true;
+        var list = content.linkList() == null ? List.<URI>of() : findListLinks(content.linkList());
+        var listLimits = limitsOf(content.linkList());
+        var listFiles = findFiles(list);
+        if (!listFiles.isEmpty()) {
+            return new SearchResult.Files(listFiles, listLimits);
+        }
+        var text = searchText(content.text(), content.pixels());
+        if (text instanceof SearchResult.Files || text instanceof SearchResult.ImageFile) {
+            return text;
+        }
+        if (list.size() > 1 || link == null && content.link() == null && !list.isEmpty()) {
+            return toResult(TextResolver.toURLs(list), true, listLimits);
+        }
+        if (content.link() != null) {
+            return toResult(link == null ? List.of(content.link()) : TextResolver.toURLs(List.of(link)), true, Set.of());
+        }
+        if (text instanceof SearchResult.Nothing && content.pixels() != null) {
+            return new SearchResult.Pixels(content.pixels());
+        }
+        return text;
     }
 
     /**
-     * Finds the files in the links and in the text. It uses the first of them
-     * that has files.
+     * Finds what a text has.
      *
-     * @param link the link object, or null.
-     * @param links the list of links.
-     * @param text the result of {@link #preProcessText}.
-     * @return the files. Empty if there are none.
+     * @param content the text, or null.
+     * @param pixels the copied image, or null. It is better than the links that
+     * may not be images.
+     * @return the files, the image or the links. If there are none, the reason.
      */
-    private static List<Path> findFiles(URI link, List<URI> links, Object text) {
-        var file = link == null ? null : TextResolver.toFile(link);
-        if (file != null) {
-            return List.of(file);
+    private static SearchResult searchText(LimitedText content, BufferedImage pixels) {
+        if (content == null) {
+            return new SearchResult.Nothing("There is no image, file or link in this data.", Set.of());
         }
-        var files = findFiles(links);
-        if (!files.isEmpty()) {
-            return files;
+        var limits = limitsOf(content);
+        if (content.hasSigns()) {
+            var image = content.getBase64() == null ? null : Base64Image.decode(content.getBase64());
+            if (image != null) {
+                return new SearchResult.ImageFile(image);
+            }
+            var text = content.getText().strip();
+            var link = TextResolver.toLink(text);
+            //TODO: test the paths on Linux with a real drop and a real clipboard.
+            var found = link != null ? new TextResolver.FoundFiles(List.of(), false)
+                    : TextResolver.toFiles(text, IS_WINDOWS ? WINDOWS_PATTERN : LINUX_PATTERN, IS_WINDOWS ? 0x7FFF : 0xFF);
+            if (found.isCut()) {
+                limits.add(SearchResult.Limit.PATHS);
+            }
+            if (!found.files().isEmpty()) {
+                return new SearchResult.Files(found.files(), limits);
+            }
+            var links = findTextLinks(text);
+            var files = findFiles(links.links());
+            if (!files.isEmpty()) {
+                return new SearchResult.Files(files, limits);
+            }
+            if (!links.areCertain() && pixels != null) {
+                return new SearchResult.Pixels(pixels);
+            }
+            if (!links.links().isEmpty()) {
+                return toResult(TextResolver.toURLs(links.links()), links.areCertain(), limits);
+            }
         }
-        if (text instanceof Links textLinks) {
-            return findFiles(textLinks.list());
+        LoggingHelper.getLogger(LOGGERNAME).log(Level.WARNING, "The text is not a link, an image or a file that exists");
+        return new SearchResult.Nothing("This text is not a valid link, a file that exists, or an image.", limits);
+    }
+
+    /**
+     * Finds the links of a text. The normal links of a web page are usually
+     * other pages, so it uses only its images.
+     */
+    private static TextResolver.FoundLinks findTextLinks(String text) {
+        var link = TextResolver.toLink(text);
+        if (link != null && !TextResolver.isSentence(text)) {
+            return new TextResolver.FoundLinks(List.of(link), true);
         }
-        return text instanceof List<?> paths ? paths.stream().map(Path.class::cast).toList() : List.of();
+        return TextResolver.isWebPage(text)
+                ? new TextResolver.FoundLinks(TextResolver.toImageLinks(text), true) : TextResolver.findLinks(text);
+    }
+
+    /**
+     * Reads a list of links. It has one link for each line, and the lines that
+     * start with # are comments.
+     */
+    private static List<URI> findListLinks(LimitedText list) {
+        return list.getText().lines().filter(line -> !line.startsWith("#")).flatMap(line -> TextResolver.toLinks(line).stream()).distinct().toList();
     }
 
     private static List<Path> findFiles(List<URI> links) {
         return links.stream().map(TextResolver::toFile).filter(Objects::nonNull).toList();
     }
+
+    private static Set<SearchResult.Limit> limitsOf(LimitedText text) {
+        var limits = EnumSet.noneOf(SearchResult.Limit.class);
+        if (text != null && text.isCut()) {
+            limits.add(SearchResult.Limit.TEXT);
+        }
+        return limits;
+    }
+
+    /**
+     * Creates the result of one or more web links, with their limit.
+     *
+     * @param links the links, at least one.
+     * @param areCertain false if they may not be images.
+     * @param limits the limits that were already reached.
+     */
+    private static SearchResult toResult(List<URL> links, boolean areCertain, Set<SearchResult.Limit> limits) {
+        if (links.size() > MAX_LINKS) {
+            limits.add(SearchResult.Limit.LINKS);
+            links = links.subList(0, MAX_LINKS);
+        }
+        return new SearchResult.Links(links, !areCertain || links.size() > MANY_LINKS, limits);
+    }
+
+    /**
+     * Searches when it is the turn of this thread, and sends the result to the
+     * listener. Do not call it in the thread of the window (EDT).
+     *
+     * @param content the data to search.
+     */
+    void searchAndPublish(TransferContent content) {
+        SearchResult result;
+        searchLock.lock();
+        try {
+            result = trySearch(content);
+        } finally {
+            searchLock.unlock();
+        }
+        publish(result);
+    }
+
+    /**
+     * Searches, and if there is an error it returns it as a result. So the
+     * listener always receives one.
+     */
+    private SearchResult trySearch(TransferContent content) {
+        try {
+            return search(content);
+        } catch (RuntimeException | Error ex) {
+            return toFailure(ex);
+        }
+    }
+
+    private static SearchResult toFailure(Throwable error) {
+        LoggingHelper.getLogger(LOGGERNAME).log(Level.SEVERE, "Unable to search the data", error);
+        return new SearchResult.Nothing("This data cannot be read.", Set.of());
+    }
     //</editor-fold>
 
     /**
-     * Reads the text, and finds what it has.
-     *
-     * @param flavor the flavor of the text.
-     * @param DropTransferable the data of the drop or of the clipboard.
-     * @return one of these:
-     * <ul>
-     * <li>{@code byte[]}: the file of an image that is written as Base64.</li>
-     * <li>{@link Links}: a link, a list of links, or the images of a web
-     * page.</li>
-     * <li>{@code List<Path>}: the files that exist.</li>
-     * <li>{@link String}: the same text, if it is none of the others.</li>
-     * <li>null: the text cannot be read.</li>
-     * </ul>
+     * Tells the listener that we start to read. After it, {@link #publish} must
+     * be called one time.
      */
-    private Object preProcessText(DataFlavor flavor, Transferable DropTransferable) {
-        var ob = getTransferableData(flavor, DropTransferable);
-        if (ob == null) {
-            return null;
-        }
-        if (ob instanceof String Data) {
-            var image = Base64Image.decode(Data);
-            if (image != null) {
-                return image;
-            }
-            Data = Data.strip();
-            var link = TextResolver.toLink(Data);
-            if (link != null) {
-                return new Links(List.of(link));
-            }
-            var iswin = System.getProperty("os.name", "generic").toLowerCase().strip().contains("window");
-            //TODO: test the paths on Linux with a real drop and a real clipboard.
-            var fileList = TextResolver.toFiles(Data,
-                    iswin ? WINDOWS_PATTERN : LINUX_PATTERN,
-                    iswin ? 0x7FFF : 0xFF);
-            if (!fileList.isEmpty()) {
-                return fileList;
-            }
-            var links = TextResolver.toImageLinks(Data);
-            if (links.isEmpty()) {
-                links = TextResolver.toLinks(Data);
-            }
-            if (!links.isEmpty()) {
-                return new Links(links);
-            }
-            LoggingHelper.getLogger(LOGGERNAME).log(Level.WARNING, "The text is not a link, an image or a file that exists");
-            return Data;
-        }
-        return null;
+    void startSearch() {
+        ImageListener.onSearchStarted();
     }
 
     /**
-     * Sends the pixels to the listener. An image that is not a
-     * {@link BufferedImage} can still be loading. So it waits for all the
-     * pixels and copies them, before the other program can delete them.
+     * Sends the result to the listener.
      *
-     * @param transferData the data of the drop or of the clipboard.
-     * @return true if there was an image.
+     * @param result what was found.
      */
-    private boolean publishPixels(Transferable transferData) {
-        if (!transferData.isDataFlavorSupported(DataFlavor.imageFlavor)
-                || !(getTransferableData(DataFlavor.imageFlavor, transferData) instanceof Image image)) {
-            return false;
-        }
-        if (image instanceof BufferedImage pixels) {
-            ImageListener.HandlePixels(pixels);
-            return true;
-        }
-        //ImageIcon waits until the image is complete.
-        var loaded = new ImageIcon(image);
-        if (loaded.getIconWidth() <= 0 || loaded.getIconHeight() <= 0) {
-            return false;
-        }
-        var pixels = new BufferedImage(loaded.getIconWidth(), loaded.getIconHeight(), BufferedImage.TYPE_INT_ARGB);
-        var graphics = pixels.createGraphics();
-        graphics.drawImage(loaded.getImage(), 0, 0, null);
-        graphics.dispose();
-        ImageListener.HandlePixels(pixels);
-        return true;
-    }
-
-    /**
-     * Sends the files to the listener.
-     *
-     * @param fileList the files to open.
-     */
-    private void publishFiles(final List<Path> fileList) {
-        ImageListener.HandleFileList(fileList);
-    }
-
-    /**
-     * Sends a link that {@link TextResolver} cannot read to the listener.
-     *
-     * @param FileLink the link to open.
-     */
-    private void publishURL(final URL FileLink) {
-        ImageListener.HandleURL(FileLink);
-    }
-
-    /**
-     * Sends a link to the listener.
-     *
-     * @param FileLink the link to open.
-     */
-    private void publishURI(final URI FileLink) {
-        ImageListener.HandleURI(FileLink);
-    }
-
-    /**
-     * Sends one or more links to the listener.
-     *
-     * @param links the links to open, at least one.
-     */
-    private void publishLinks(List<URI> links) {
-        if (links.size() == 1) {
-            publishURI(links.getFirst());
-        } else {
-            ImageListener.HandleLinks(links);
-        }
-    }
-
-    /**
-     * Sends a text that is not an image, a link or a file to the listener.
-     *
-     * @param data the text.
-     */
-    private void publishTextData(final String data) {
-        ImageListener.HandleTextData(data);
+    void publish(SearchResult result) {
+        ImageListener.onResult(result);
     }
 
 }

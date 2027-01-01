@@ -34,6 +34,11 @@ public class FrameStateBind {
      */
     private final BooleanPropertyPojo FrameEnabled = new BooleanPropertyPojo();
     private final JTabbedPane mainFrameTabPane;
+    /**
+     * How many drops or clipboards are being searched in another thread.
+     */
+    private int searches = 0;
+
     public FrameStateBind(JTabbedPane mainTabPane) {
         mainFrameTabPane= Objects.requireNonNull(mainTabPane, "the Tab Pane Cannot be Null");
         Bindings = new ArrayList<>(3);
@@ -65,13 +70,32 @@ public class FrameStateBind {
         }
     }
 
+    /**
+     * Disables the menus until the search ends. Call it in the thread of the
+     * window (EDT), and then call {@link #searchEnded()} one time.
+     */
+    void searchStarted() {
+        searches++;
+        setFrameEnabled(false);
+    }
+
+    /**
+     * Enables the menus if there is no other search and no busy tab.
+     */
+    void searchEnded() {
+        searches--;
+        updateFrameEnabled();
+    }
+
+    /**
+     * Enables the menus if there is no search and no busy tab. If not, it
+     * disables them.
+     */
     public void updateFrameEnabled() {
-        var isbusy = false;
-        for (var index = 0; index < mainFrameTabPane.getTabCount(); index++) {
+        var isbusy = searches > 0;
+        for (var index = 0; !isbusy && index < mainFrameTabPane.getTabCount(); index++) {
             if (mainFrameTabPane.getComponentAt(index) instanceof InvestigationTab tab) {
-                if (isbusy = tab.isBusy()) {
-                    break;
-                }
+                isbusy = tab.isBusy();
             }
         }
         if (!Objects.equals(!isbusy, FrameEnabled.getValue())) {

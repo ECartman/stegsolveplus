@@ -20,66 +20,53 @@ import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.net.URI;
-import java.net.URL;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Base64;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import javax.imageio.ImageIO;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * uses its own clipboard, so the one of the user does not change.
+ * Uses its own clipboard, so the one of the user does not change.
  */
 class ClipboardTest {
 
     private static final DataFlavor URL_OBJECT = ImageTransferProcessor.SUPPORTED_FLAVORS[1];
     private static final DataFlavor URI_LIST = ImageTransferProcessor.SUPPORTED_FLAVORS[2];
+    private static final String NO_IMAGE = "This text is not a valid link, a file that exists, or an image.";
+    private static final String EMPTY = "There is no image, file or link in the clipboard.";
     private final List<Object> received = new ArrayList<>();
-    private final ImageTransferProcessor processor = new ImageTransferProcessor(new ImageInputListener() {
-        @Override
-        public void HandleFileList(List<Path> files) {
-            received.add(files);
-        }
-
-        @Override
-        public void HandleURL(URL link) {
-            received.add(link);
-        }
-
-        @Override
-        public void HandleURI(URI link) {
-            received.add(link);
-        }
-
-        @Override
-        public void HandleLinks(List<URI> links) {
-            received.add(links);
-        }
-
-        @Override
-        public void HandleTextData(String text) {
-            received.add("text: " + text);
-        }
-
-        @Override
-        public void HandleImageFile(byte[] data) {
-            received.add(data);
-        }
-
-        @Override
-        public void HandlePixels(BufferedImage pixels) {
-            received.add(pixels);
-        }
+    private final List<SearchResult> results = new ArrayList<>();
+    private final ImageTransferProcessor processor = new ImageTransferProcessor(result -> {
+        results.add(result);
+        //the class URL connects to the server to compare two links. so this uses URI.
+        received.add(switch (result) {
+            case SearchResult.Files found ->
+                found.files();
+            case SearchResult.Links found ->
+                found.links().stream().map(link -> URI.create(link.toString())).toList();
+            case SearchResult.ImageFile found ->
+                found.data();
+            case SearchResult.Pixels found ->
+                found.image();
+            case SearchResult.Nothing found ->
+                found.reason();
+        });
     });
 
     private record Content(Map<DataFlavor, Object> data) implements Transferable {
@@ -103,16 +90,22 @@ class ClipboardTest {
         }
     }
 
-    private boolean open(Transferable content) throws Exception {
+    private Object openOne(Transferable content) {
         var clipboard = new Clipboard("test");
         clipboard.setContents(content, null);
-        return new ClipboardReader(clipboard, processor).open();
+        return openOne(clipboard);
     }
 
-    private Object openOne(Transferable content) throws Exception {
-        assertTrue(open(content));
+    private Object openOne(Clipboard clipboard) {
+        received.clear();
+        results.clear();
+        new ClipboardReader(clipboard, processor).open();
         assertEquals(1, received.size(), received::toString);
         return received.getFirst();
+    }
+
+    private static List<URI> links(String... links) {
+        return Arrays.stream(links).map(URI::create).toList();
     }
 
     private static BufferedImage image() {
@@ -130,9 +123,8 @@ class ClipboardTest {
 
     @Test
     void anEmptyClipboard() throws Exception {
-        assertFalse(new ClipboardReader(new Clipboard("empty"), processor).open());
-        assertFalse(open(new Content(Map.of(new DataFlavor("text/other;class=java.lang.String"), "x"))));
-        assertTrue(received.isEmpty());
+        assertEquals(EMPTY, openOne(new Clipboard("empty")));
+        assertEquals(EMPTY, openOne(new Content(Map.of(new DataFlavor("text/other;class=java.lang.String"), "x"))));
     }
 
     @Test
@@ -143,20 +135,19 @@ class ClipboardTest {
 
     @Test
     void aCopiedLinkOrPath(@TempDir Path folder) throws Exception {
-        assertEquals(URI.create("https://example.com/a.png"), openOne(new StringSelection(" https://example.com/a.png\n")));
-        received.clear();
+        assertEquals(links("https://example.com/a.png"), openOne(new StringSelection(" https://example.com/a.png\n")));
         var file = Files.write(folder.resolve("image.png"), png());
         assertEquals(List.of(file), openOne(new StringSelection(file.toString())));
     }
 
     @Test
     void theLinkIsBetterThanThePixels() throws Exception {
-        assertEquals(URI.create("https://example.com/a.png"), openOne(new Content(Map.of(
+        assertEquals(links("https://example.com/a.png"), openOne(new Content(Map.of(
                 DataFlavor.imageFlavor, image(), DataFlavor.stringFlavor, "https://example.com/a.png"))));
     }
 
     /**
-     * removes the best source each time, and the next one must be opened.
+     * Removes the best source each time, and the next one must be opened.
      */
     @Test
     void theMostCompleteDataIsFirst(@TempDir Path folder) throws Exception {
@@ -170,24 +161,18 @@ class ClipboardTest {
                 DataFlavor.stringFlavor, file.toString(),
                 DataFlavor.imageFlavor, pixels));
         assertEquals(List.of(file), openOne(new Content(data)));
-        received.clear();
         data.remove(DataFlavor.javaFileListFlavor);
         assertEquals(List.of(file), openOne(new Content(data)));
-        received.clear();
         data.put(DataFlavor.stringFlavor, Base64.getEncoder().encodeToString(png()));
         assertArrayEquals(png(), (byte[]) openOne(new Content(data)));
-        received.clear();
         data.put(DataFlavor.stringFlavor, "the name of the page");
-        assertEquals(web, openOne(new Content(data)));
-        received.clear();
+        assertEquals(List.of(web), openOne(new Content(data)));
         data.remove(URL_OBJECT);
-        assertEquals(URI.create("https://example.com/b.png"), openOne(new Content(data)));
-        received.clear();
+        assertEquals(links("https://example.com/b.png"), openOne(new Content(data)));
         data.remove(URI_LIST);
         assertSame(pixels, openOne(new Content(data)));
-        received.clear();
         data.remove(DataFlavor.imageFlavor);
-        assertEquals("text: the name of the page", openOne(new Content(data)));
+        assertEquals(NO_IMAGE, openOne(new Content(data)));
     }
 
     @Test
@@ -223,7 +208,6 @@ class ClipboardTest {
     @ValueSource(strings = {"data:image/png;base64,", "DATA:image/png;charset=utf-8;base64,\n", "", "  \n"})
     void aBase64ImageKeepsAllItsBytes(String header) throws Exception {
         assertArrayEquals(png(), (byte[]) openOne(new StringSelection(header + Base64.getEncoder().encodeToString(png()))));
-        received.clear();
         assertArrayEquals(png(), (byte[]) openOne(new StringSelection(header + Base64.getMimeEncoder().encodeToString(png()))));
     }
 
@@ -231,7 +215,7 @@ class ClipboardTest {
     @ValueSource(strings = {"hello", "Qkxx", "data:image/png;base64,", "data:image/png;base64,***", "data:text/plain;base64,aGVsbG8=",
         "QUJDREVGR0hJSktMTU5PUFFSU1RVVldYWVphYmNkZWZnaGlqa2xtbm9w"})
     void aNormalTextIsNotAnImage(String text) throws Exception {
-        assertEquals("text: " + text, openOne(new StringSelection(text)));
+        assertEquals(NO_IMAGE, openOne(new StringSelection(text)));
     }
 
     @Test
@@ -239,8 +223,7 @@ class ClipboardTest {
         var first = Files.write(folder.resolve("a b.png"), png());
         var second = Files.write(folder.resolve("c.png"), png());
         assertEquals(List.of(first, second), openOne(new Content(Map.of(URI_LIST, "# files\r\n" + first.toUri() + "\r\n" + second.toUri() + "\r\n"))));
-        received.clear();
-        assertEquals(URI.create("https://example.com/a.png"), openOne(new Content(Map.of(URI_LIST, "https://example.com/a.png\r\n"))));
+        assertEquals(links("https://example.com/a.png"), openOne(new Content(Map.of(URI_LIST, "https://example.com/a.png\r\n"))));
     }
 
     @Test
@@ -248,13 +231,9 @@ class ClipboardTest {
         var links = List.of(URI.create("https://example.com/a.png"), URI.create("https://example.com/b.png"));
         var list = "https://example.com/a.png\r\nhttps://example.com/b.png\r\n";
         assertEquals(links, openOne(new Content(Map.of(URI_LIST, "#links\r\n" + list, URL_OBJECT, links.getFirst().toURL()))));
-        received.clear();
         assertEquals(links, openOne(new StringSelection(list)));
-        received.clear();
         assertEquals(links, openOne(new StringSelection("<p><img src='https://example.com/a.png'><img src='https://example.com/b.png'></p>")));
-        received.clear();
-        assertEquals(links.getFirst(), openOne(new StringSelection("<img src='https://example.com/a.png'>")));
-        received.clear();
+        assertEquals(links("https://example.com/a.png"), openOne(new StringSelection("<img src='https://example.com/a.png'>")));
         var file = Files.write(folder.resolve("a b.png"), png());
         assertEquals(List.of(file), openOne(new StringSelection(file.toUri() + "\n" + list)));
     }
@@ -271,9 +250,55 @@ class ClipboardTest {
                 return new StringSelection("https://example.com/a.png");
             }
         };
-        assertTrue(new ClipboardReader(busy, processor).open());
-        assertEquals(3, attempts.get());
+        assertEquals(links("https://example.com/a.png"), openOne(busy));
+        //two that fail, one for the types and one for the data
+        assertEquals(4, attempts.get());
         attempts.set(-1000);
-        assertThrows(IllegalStateException.class, () -> new ClipboardReader(busy, processor).open());
+        assertTrue(openOne(busy).toString().startsWith("The clipboard cannot be read."));
+    }
+
+    @Test
+    void theRulesOfEachKindOfText() {
+        assertEquals(links("https://a.com/x.png"), openOne(new StringSelection("Look at https://a.com/x.png, it is nice")));
+        assertEquals(new SearchResult.Links(((SearchResult.Links) results.getFirst()).links(), false, Set.of()), results.getFirst());
+        assertEquals(links("https://a.com/page"), openOne(new StringSelection("Look at https://a.com/page, it is nice")));
+        assertTrue(((SearchResult.Links) results.getFirst()).askFirst());
+        assertEquals(NO_IMAGE, openOne(new StringSelection("<p>\nhttps://a.com/x.png\n<a href=\"https://a.com/page\">page</a>")));
+        assertEquals(NO_IMAGE, openOne(new StringSelection("<img src='short.png'> https://a.com/x.png")));
+    }
+
+    @Test
+    void thePixelsAreBetterThanALinkThatMayNotBeAnImage() {
+        var pixels = image();
+        assertSame(pixels, openOne(new Content(Map.of(DataFlavor.imageFlavor, pixels, DataFlavor.stringFlavor, "see https://a.com/page"))));
+        assertEquals(links("https://a.com/x.png"), openOne(new Content(Map.of(DataFlavor.imageFlavor, pixels, DataFlavor.stringFlavor, "see https://a.com/x.png"))));
+    }
+
+    private static String listOfLinks(int total) {
+        return IntStream.range(0, total).mapToObj(number -> "https://a.com/" + number).collect(Collectors.joining("\n"));
+    }
+
+    @ParameterizedTest
+    @CsvSource({"1, 1, false, false", "10, 10, false, false", "11, 11, true, false", "100, 100, true, false", "101, 100, true, true"})
+    void theLimitOfTheLinks(int total, int used, boolean askFirst, boolean isLimited) {
+        for (var flavor : List.of(DataFlavor.stringFlavor, URI_LIST)) {
+            openOne(new Content(Map.of(flavor, listOfLinks(total))));
+            var found = (SearchResult.Links) results.getFirst();
+            assertEquals(used, found.links().size());
+            assertEquals(askFirst, found.askFirst());
+            assertEquals(isLimited ? Set.of(SearchResult.Limit.LINKS) : Set.of(), found.reachedLimits());
+        }
+    }
+
+    @Test
+    void theLimitOfTheText() throws Exception {
+        var space = " ".repeat(LimitedText.MAX_LENGTH - 20);
+        assertEquals(links("https://a.com/x.png"), openOne(new StringSelection("https://a.com/x.png\n" + space + "\nhttps://a.com/y.png")));
+        assertEquals(Set.of(SearchResult.Limit.TEXT), ((SearchResult.Links) results.getFirst()).reachedLimits());
+        assertEquals(NO_IMAGE, openOne(new StringSelection("hello" + space + space + "https://a.com/y.png")));
+        assertEquals(Set.of(SearchResult.Limit.TEXT), ((SearchResult.Nothing) results.getFirst()).reachedLimits());
+        var large = new byte[LimitedText.MAX_LENGTH];
+        System.arraycopy(png(), 0, large, 0, png().length);
+        assertArrayEquals(large, (byte[]) openOne(new StringSelection(Base64.getEncoder().encodeToString(large))));
     }
 }

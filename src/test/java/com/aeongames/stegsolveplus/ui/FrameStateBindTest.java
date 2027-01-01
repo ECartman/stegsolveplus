@@ -83,4 +83,19 @@ class FrameStateBindTest {
         });
         assertTrue(menu.isEnabled());
     }
+
+    @Test
+    void theMenusWaitForAllTheSearches() throws Exception {
+        assertTrue(isEnabledAfter(() -> false));
+        SwingUtilities.invokeAndWait(() -> {
+            state.searchStarted();
+            state.searchStarted();
+            state.searchEnded();
+            //for example, a tab that finished to load
+            state.updateFrameEnabled();
+            assertFalse(menu.isEnabled());
+            state.searchEnded();
+            assertTrue(menu.isEnabled());
+        });
+    }
 }

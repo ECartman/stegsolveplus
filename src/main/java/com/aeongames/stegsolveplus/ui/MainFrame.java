@@ -9,13 +9,12 @@ package com.aeongames.stegsolveplus.ui;
 
 import com.aeongames.stegsolveplus.ui.datatransfer.ClipboardReader;
 import java.util.function.Function;
-import java.util.concurrent.ExecutionException;
-import java.awt.image.BufferedImage;
 import java.awt.datatransfer.Clipboard;
 import java.net.URI;
 import java.net.URL;
 import java.io.File;
 import java.awt.Image;
+import java.util.Set;
 import java.util.List;
 import java.awt.Desktop;
 import java.util.Objects;
@@ -31,16 +30,15 @@ import javax.swing.JOptionPane;
 import javax.swing.JFileChooser;
 import java.util.logging.Logger;
 import javax.swing.SwingUtilities;
-import java.net.MalformedURLException;
 import com.aeongames.edi.utils.data.Pair;
 import java.beans.PropertyChangeListener;
 import java.util.concurrent.RecursiveTask;
 import java.util.concurrent.ConcurrentLinkedDeque;
 import com.aeongames.edi.utils.error.LoggingHelper;
-import java.lang.reflect.InvocationTargetException;
 import javax.swing.filechooser.FileNameExtensionFilter;
 import com.aeongames.edi.utils.visual.panels.JAeonTabPane;
 import com.aeongames.edi.utils.visual.ImageScaleComponents;
+import com.aeongames.stegsolveplus.ui.datatransfer.SearchResult;
 import com.aeongames.stegsolveplus.ui.datatransfer.ImageInputListener;
 import com.aeongames.stegsolveplus.ui.datatransfer.ImageTransferProcessor;
 import com.aeongames.stegsolveplus.ui.datatransfer.TextResolver;
@@ -89,9 +87,9 @@ public class MainFrame extends javax.swing.JFrame {
      */
     private int MemoryImages = 0;
     /**
-     * With more links than this, the program asks before it opens them.
+     * A longer link is cut in the question, so the dialog is not too wide.
      */
-    private static final int MANY_LINKS = 10;
+    private static final int MAX_SHOWN_LINK = 100;
     private final FrameStateBind UIPojos;
     private final PropertyChangeListener BusyStateCallback;
 
@@ -352,38 +350,69 @@ public class MainFrame extends javax.swing.JFrame {
             return false;
         }
         var files = links.stream().map(TextResolver::toFile).filter(Objects::nonNull).toList();
-        openLinks(links.stream().filter(link -> TextResolver.toFile(link) == null).toList());
+        var webLinks = TextResolver.toURLs(links.stream().filter(link -> TextResolver.toFile(link) == null).toList());
+        openLinks(new SearchResult.Links(webLinks, webLinks.size() > ImageTransferProcessor.MANY_LINKS, Set.of()));
         return loadImages(files);
     }
 
     /**
-     * Opens one tab for each link. If there are many, it asks first.
+     * Opens one tab for each link. It asks first if it is needed.
      *
-     * @param links the web links to open.
+     * @param found the web links to open.
      */
-    private void openLinks(List<URI> links) {
-        if (links.size() > MANY_LINKS && !confirmLinks(links.size())) {
+    private void openLinks(SearchResult.Links found) {
+        if (found.askFirst() && !confirmLinks(getLinksQuestion(found))) {
             return;
         }
-        for (var link : links) {
-            try {
-                newURLTab(link.toURL());
-            } catch (MalformedURLException ex) {
-                UIlogger.log(Level.SEVERE, "unable to transform the URI to URL", ex);
+        found.links().forEach(this::newURLTab);
+    }
+
+    private static String getLinksQuestion(SearchResult.Links found) {
+        int total = found.links().size();
+        var question = new StringBuilder(getLimitsText(found.reachedLimits()));
+        if (total > ImageTransferProcessor.MANY_LINKS) {
+            question.append(String.format("There are %d links. Each one opens in its own tab, and is downloaded now.%nDo you want to open all of them?", total));
+        } else {
+            question.append(total == 1 ? "This link may not be an image:" : "These links may not be images:");
+            for (var link : found.links()) {
+                var text = link.toString();
+                question.append("\n    ").append(text.length() > MAX_SHOWN_LINK ? text.substring(0, MAX_SHOWN_LINK) + "..." : text);
             }
+            question.append(total == 1 ? "\nDo you want to open it?" : "\nDo you want to open them?");
         }
+        return question.toString();
     }
 
     /**
-     * Asks the user if the program must open many links.
+     * Explains what was left out of a search.
      *
-     * @param total the number of links.
+     * @param limits the limits that were reached.
+     * @return one line for each limit. Empty if there are none.
+     */
+    static String getLimitsText(Set<SearchResult.Limit> limits) {
+        var text = new StringBuilder();
+        for (var limit : SearchResult.Limit.values()) {
+            text.append(!limits.contains(limit) ? "" : switch (limit) {
+                case TEXT ->
+                    "The text is very long. Only the first 1 million characters were searched.\n";
+                case PATHS ->
+                    "Only the first 100 paths were checked.\n";
+                case LINKS ->
+                    "Only the first 100 links are used.\n";
+            });
+        }
+        return text.toString();
+    }
+
+    /**
+     * Asks the user if the program must open the links.
+     *
+     * @param question the text of the question.
      * @return true if the user accepts.
      */
-    boolean confirmLinks(int total) {
-        return JOptionPane.showConfirmDialog(this,
-                String.format("There are %d links. Each one opens in its own tab, and is downloaded now.%nDo you want to open all of them?", total),
-                "Open many links", JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE) == JOptionPane.YES_OPTION;
+    boolean confirmLinks(String question) {
+        return JOptionPane.showConfirmDialog(this, question,
+                "Open links", JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE) == JOptionPane.YES_OPTION;
     }
 
     private void MainTabPanePropertyChange(java.beans.PropertyChangeEvent evt) {//GEN-FIRST:event_MainTabPanePropertyChange
@@ -401,25 +430,13 @@ public class MainFrame extends javax.swing.JFrame {
     /**
      * @return true, because the clipboard is read in another thread.
      */
-    private boolean openClipboard(Clipboard clipboard) {
+    boolean openClipboard(Clipboard clipboard) {
         var reader = new ClipboardReader(clipboard, ImageProcessor);
-        new SwingWorker<Boolean, Void>() {
+        new SwingWorker<Void, Void>() {
             @Override
-            protected Boolean doInBackground() throws Exception {
-                return reader.open();
-            }
-
-            @Override
-            protected void done() {
-                UIPojos.updateFrameEnabled();
-                try {
-                    if (!get()) {
-                        showNothingToOpen("There is no image, file or link in the clipboard.");
-                    }
-                } catch (InterruptedException | ExecutionException ex) {
-                    UIlogger.log(Level.SEVERE, "unable to read the clipboard", ex);
-                    showNothingToOpen("The clipboard cannot be read. Another program may be using it, so please try again.");
-                }
+            protected Void doInBackground() {
+                reader.open();
+                return null;
             }
         }.execute();
         return true;
@@ -623,82 +640,70 @@ public class MainFrame extends javax.swing.JFrame {
         return addTab(tab);
     }
 
-    private void ProcessDroppedFiles(final List<Path> FileList) {
-        if (SwingUtilities.isEventDispatchThread()) {
-            UIPojos.runWithFrameDisabled(() -> loadImages(FileList));
-            return;
-        }
-        try {
-            SwingUtilities.invokeAndWait(() -> this.ProcessDroppedFiles(FileList));
-        } catch (InterruptedException ex) {
-            UIlogger.log(Level.SEVERE, "A call to UI was Interrupted", ex);
-        } catch (InvocationTargetException ex) {
-            UIlogger.log(Level.SEVERE, "Could not invoke the UI", ex);
-        }
-    }
-
     /**
-     * tells the user why nothing was opened. the message is shown later,
-     * because the program that dropped the text waits for us.
+     * Tells the user why nothing was opened. The message is shown later, so the
+     * menus are enabled before it.
      */
     private void showNothingToOpen(String reason) {
         SwingUtilities.invokeLater(() -> JOptionPane.showMessageDialog(this, reason,
                 "Nothing to open", JOptionPane.INFORMATION_MESSAGE));
     }
 
-    private void ProcessDroppedText(String data) {
-        if (SwingUtilities.isEventDispatchThread()) {
-            showNothingToOpen("This text is not a valid link, a file that exists, or an image.");
-            return;
-        }
-        try {
-            SwingUtilities.invokeAndWait(() -> this.ProcessDroppedText(data));
-        } catch (InterruptedException ex) {
-            UIlogger.log(Level.SEVERE, "A call to UI was Interrupted", ex);
-        } catch (InvocationTargetException ex) {
-            UIlogger.log(Level.SEVERE, "Could not invoke the UI", ex);
-        }
+    /**
+     * Opens what was found in a drop or in the clipboard.
+     *
+     * @param result what was found.
+     */
+    private void showResult(SearchResult result) {
+        UIPojos.searchEnded();
+        UIPojos.runWithFrameDisabled(() -> switch (result) {
+            case SearchResult.Files found -> {
+                showLimits(found.reachedLimits());
+                yield loadImages(found.files());
+            }
+            case SearchResult.Links found -> {
+                if (!found.askFirst()) {
+                    showLimits(found.reachedLimits());
+                }
+                openLinks(found);
+                yield false;
+            }
+            case SearchResult.ImageFile found -> {
+                openMemoryImage(name -> new InvestigationTab(name, found.data()));
+                yield false;
+            }
+            case SearchResult.Pixels found -> {
+                openMemoryImage(name -> new InvestigationTab(name, found.image()));
+                yield false;
+            }
+            case SearchResult.Nothing found -> {
+                showNothingToOpen(getLimitsText(found.reachedLimits()) + found.reason());
+                yield false;
+            }
+        });
     }
 
-    private void ProcessDroppedLinks(final URL link) {
-        if (SwingUtilities.isEventDispatchThread()) {
-            UIPojos.runWithFrameDisabled(() -> {
-                newURLTab(link);
-                return false;
-            });
-            return;
-        }
-        try {
-            SwingUtilities.invokeAndWait(() -> this.ProcessDroppedLinks(link));
-        } catch (InterruptedException ex) {
-            UIlogger.log(Level.SEVERE, "A call to UI was Interrupted", ex);
-        } catch (InvocationTargetException ex) {
-            UIlogger.log(Level.SEVERE, "Could not invoke the UI", ex);
+    /**
+     * Tells the user what was left out. The message is shown later, so the tabs
+     * open first.
+     */
+    private void showLimits(Set<SearchResult.Limit> limits) {
+        if (!limits.isEmpty()) {
+            SwingUtilities.invokeLater(() -> JOptionPane.showMessageDialog(this,
+                    getLimitsText(limits) + "There can be more images.",
+                    "Not everything was opened", JOptionPane.INFORMATION_MESSAGE));
         }
     }
 
     /**
-     * opens an image that has no file and no link.
+     * Opens an image that has no file and no link.
      *
      * @param create creates the tab with the provided name.
      */
-    private void ProcessMemoryImage(final Function<String, InvestigationTab> create) {
-        if (SwingUtilities.isEventDispatchThread()) {
-            UIPojos.runWithFrameDisabled(() -> {
-                var tab = create.apply(String.format("Image %d", ++MemoryImages));
-                tab.addBusyListener(BusyStateCallback);
-                addTab(tab);
-                return false;
-            });
-            return;
-        }
-        try {
-            SwingUtilities.invokeAndWait(() -> this.ProcessMemoryImage(create));
-        } catch (InterruptedException ex) {
-            UIlogger.log(Level.SEVERE, "A call to UI was Interrupted", ex);
-        } catch (InvocationTargetException ex) {
-            UIlogger.log(Level.SEVERE, "Could not invoke the UI", ex);
-        }
+    private void openMemoryImage(final Function<String, InvestigationTab> create) {
+        var tab = create.apply(String.format("Image %d", ++MemoryImages));
+        tab.addBusyListener(BusyStateCallback);
+        addTab(tab);
     }
 
     private boolean addTab(InvestigationTab tab) {
@@ -796,51 +801,20 @@ public class MainFrame extends javax.swing.JFrame {
         DragAndDrophelper.RegisterTarget(this);
     }
 
+    /**
+     * The only place that changes to the thread of the window (EDT).
+     */
     private ImageInputListener getImageCallback() {
         return new ImageInputListener() {
             @Override
-            public void HandleFileList(List<Path> fileList) {
-                //maybe we should disable if Busy Tabs > 0
-                ProcessDroppedFiles(fileList);
+            public void onSearchStarted() {
+                SwingUtilities.invokeLater(() -> UIPojos.searchStarted());
             }
 
             @Override
-            public void HandleURL(URL FileLink) {
-                //maybe we should disable if Busy Tabs > 0
-                ProcessDroppedLinks(FileLink);
-            }
-
-            @Override
-            public void HandleURI(URI FileLink) {
-                try {
-                    ProcessDroppedLinks(FileLink.toURL());
-                } catch (MalformedURLException err) {
-                    UIlogger.log(Level.SEVERE, "Could not convert the URI TO URL", err);
-                }
-            }
-
-            @Override
-            public void HandleLinks(List<URI> links) {
-                //later, because the program that dropped the links waits for us.
-                SwingUtilities.invokeLater(() -> UIPojos.runWithFrameDisabled(() -> {
-                    openLinks(links);
-                    return false;
-                }));
-            }
-
-            @Override
-            public void HandleTextData(String data) {
-                ProcessDroppedText(data);
-            }
-
-            @Override
-            public void HandleImageFile(byte[] data) {
-                ProcessMemoryImage(name -> new InvestigationTab(name, data));
-            }
-
-            @Override
-            public void HandlePixels(BufferedImage pixels) {
-                ProcessMemoryImage(name -> new InvestigationTab(name, pixels));
+            public void onResult(SearchResult result) {
+                //always later, because the program that dropped the data waits for us.
+                SwingUtilities.invokeLater(() -> showResult(result));
             }
         };
     }

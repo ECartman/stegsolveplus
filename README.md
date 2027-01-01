@@ -27,7 +27,7 @@ Each bit of each color has its own view. Here, the lowest blue bit has a hidden 
 - **Text and metadata:** the metadata of the image, and the text inside the file, also after the end of the image.
 - **Damaged images:** it shows the part of the image that can be read, with a warning.
 - **Formats:** PNG, JPG, GIF (only the first picture), BMP and TIFF.
-- **Ways to open an image:** "Open File", "Open Link", "Open Clipboard", or drag and drop. The last two accept files, links, paths, Base64 images and copied images. A list of links opens one tab for each link, and the source of a web page (HTML) opens its images. If there are more than 10, the program asks first. A copied image, like a screenshot, has only pixels: there is no metadata and no text.
+- **Ways to open an image:** "Open File", "Open Link", "Open Clipboard", or drag and drop. The last two accept files, links, paths, Base64 images and copied images. A list of links opens one tab for each link, and the source of a web page (HTML) opens its images. If there are more than 10, the program asks first. In a normal text, it opens the links that end like an image, for example `.png`. If there are none, it asks before it opens the others. To stay fast, it reads at most 1 million characters, 100 paths and 100 links of a text, and it tells you if there was more. A copied image, like a screenshot, has only pixels: there is no metadata and no text.
 
 ## How to use it
 
