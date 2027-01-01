@@ -23,6 +23,7 @@ import java.awt.image.BufferedImage;
 import com.aeongames.edi.utils.data.Pair;
 import java.beans.PropertyChangeListener;
 import com.aeongames.edi.utils.error.ErrorData;
+import com.aeongames.edi.utils.visual.TabStatus;
 import com.aeongames.edi.utils.visual.panels.ImagePanel;
 import com.aeongames.stegsolveplus.ui.tabcomponents.Tab;
 import com.aeongames.edi.utils.visual.ImageScaleComponents;
@@ -298,7 +299,12 @@ public class InvestigationTab extends Tab {
         if (txtFileText01.getText().strip().isBlank() && isImageReady()) {
             pFooter.setFooterText(String.format("Analyzing the text of: %s", analyst.getSourceName()));
             setBusy();
-            analyst.runTextAnalysis(completed -> setAvailable());
+            analyst.runTextAnalysis(completed -> {
+                setAvailable();
+                if (!completed) {
+                    setStatus(TabStatus.ERROR);
+                }
+            });
             analysisTabs.setSelectedIndex(2);
         }
     }
@@ -339,8 +345,11 @@ public class InvestigationTab extends Tab {
     private void setTitleInternal(URL link) {
         //We assume that the link is not null. If it is, a check is missing before this point.
         var fileName = link.getPath();//Link.getFile();
-        var index = fileName.lastIndexOf('/');
-        fileName = fileName.substring(index < 0 ? 0 : index).strip();
+        fileName = fileName.substring(fileName.lastIndexOf('/') + 1).strip();
+        if (fileName.isEmpty()) {
+            //A link like https://example.com/ has no file name.
+            fileName = link.getHost();
+        }
         pFooter.setFooterText(String.format("Loading the link: %s", link.toString()));
         var extension = fileName;
         if (fileName != null && fileName.length() > 20) {
@@ -383,6 +392,7 @@ public class InvestigationTab extends Tab {
         setCursorBusy();
         var oldState = isBusy;
         isBusy = true;
+        setStatus(TabStatus.WORKING);
         pFooter.setProgressIndeterminate();
         firePropertyChange(ChangeProperties.BUSY, oldState, isBusy);
     }
@@ -391,6 +401,8 @@ public class InvestigationTab extends Tab {
     protected void setAvailable() {
         var oldState = isBusy;
         isBusy = false;
+        //The error of the load or of the analysis stays visible, so its sign stays too.
+        setStatus(analyst.exceptionNow() == null ? TabStatus.READY : TabStatus.ERROR);
         pFooter.setProgress(0);
         firePropertyChange(ChangeProperties.BUSY, oldState, isBusy);
         clearCursor();

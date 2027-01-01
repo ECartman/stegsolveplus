@@ -13,6 +13,7 @@ import java.awt.Color;
 import java.awt.Component;
 import java.awt.Cursor;
 import java.awt.Graphics;
+import java.awt.GraphicsEnvironment;
 import java.awt.Graphics2D;
 import java.awt.Image;
 import java.awt.Point;
@@ -607,6 +608,10 @@ public class JAeonTabPane extends JImageTabPane {
      * (This last part needs more work to accept other things.)
      */
     private void initDragAndDrop() {
+        //Without a screen there is no mouse, and Java throws an error here.
+        if (GraphicsEnvironment.isHeadless()) {
+            return;
+        }
         //Listen to the start of a drag in this component (when we start to drag a tab).
         final DragGestureListener dgl = (var dragGestureEvt) -> {
             //If there is only 1 tab or none, do not allow the drag.
