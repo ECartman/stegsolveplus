@@ -80,7 +80,7 @@ public class ImagePreviewPanel extends javax.swing.JPanel {
      * @param Title the title to display
      */
     public ImagePreviewPanel(String Title) {
-        PreviewTitle = Objects.requireNonNull(Title, "The title for the thumb is required and cannot be null");
+        PreviewTitle = Objects.requireNonNull(Title, "The title of the thumbnail is required and cannot be null");
         initComponents();
         if (getLayout() instanceof CardLayout ly) {
             Layout = ly;
@@ -97,8 +97,8 @@ public class ImagePreviewPanel extends javax.swing.JPanel {
      * @return true if it was added, or false if it was already there
      */
     public boolean addDoubleClickListener(Consumer<Pair<String, BufferedImage>> listener) {
-        if (DoubleClickConsumers.add(Objects.requireNonNull(listener, "listener cannot be Null"))) {
-            //only the image receives the click, and it is not visible while it loads.
+        if (DoubleClickConsumers.add(Objects.requireNonNull(listener, "The listener cannot be null"))) {
+            //Only the image receives the click, and it is not visible while it loads.
             ImagePreviewPanel.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
             return true;
         }
@@ -118,11 +118,11 @@ public class ImagePreviewPanel extends javax.swing.JPanel {
      */
     public ImagePreviewPanel(String Title, BufferedImage Image) {
         final var img = Objects.requireNonNull(Image, "The provided image is null");
-        PreviewTitle = Objects.requireNonNull(Title, "The title for the thumb is required and cannot be null");
+        PreviewTitle = Objects.requireNonNull(Title, "The title of the thumbnail is required and cannot be null");
         var totalpix = img.getWidth() * img.getHeight();
         if (totalpix >= HEAVY_IMAGE) {
-            //SetImage needs the size of this panel, and it is 0 until the grid places it.
-            //so this waits for that moment, and it works only one time.
+            //SetImage needs the size of this panel, and it is 0 until the grid places it. So this waits
+            //for that moment, and it works only one time.
             addComponentListener(new ComponentAdapter() {
                 @Override
                 public void componentResized(ComponentEvent evt) {
@@ -149,12 +149,12 @@ public class ImagePreviewPanel extends javax.swing.JPanel {
     }
 
     /**
-     * shows the status and the progress of the load, until there is an image or
+     * Shows the status and the progress of the load, until there is an image or
      * an error.
      *
      * @param status the text of the current step
      * @param percent the progress from 0 to 100
-     * @param unknown true while the percent is not known
+     * @param unknown true while the percentage is not known
      */
     public final void followStatus(PropertyPojo<String> status, PropertyPojo<Integer> percent, BooleanPropertyPojo unknown) {
         stopFollowingStatus();
@@ -170,7 +170,7 @@ public class ImagePreviewPanel extends javax.swing.JPanel {
     }
 
     /**
-     * the image will not come. so it stops to look like it is loading.
+     * The image will not come, so the panel stops looking like it is loading.
      *
      * @param details the text to show below the title
      */
@@ -183,7 +183,7 @@ public class ImagePreviewPanel extends javax.swing.JPanel {
     }
 
     /**
-     * Shows an image, and stops to show the status of the load.
+     * Shows an image, and stops showing the status of the load.
      *
      * @param img the image to display
      * @param KeepOriginal true to draw the complete image. False to draw a
@@ -210,8 +210,8 @@ public class ImagePreviewPanel extends javax.swing.JPanel {
      *
      * @param img the image to display
      */
-    //TODO:  we need to use The OG reference and resize it. NOT copy the image 
-    //AS this approach might leak memory. is OK to take longer. 
+    //TODO: we need to use the original reference and resize it, NOT copy the image, because
+    //this approach might leak memory. It is OK if it takes longer.
     public final void SetImage(BufferedImage img) {
         ImageToPreview = img;
         var totalpix = ImageToPreview.getWidth() * ImageToPreview.getHeight();
@@ -238,9 +238,8 @@ public class ImagePreviewPanel extends javax.swing.JPanel {
                 }
 
             }.execute();
-            //if the image is  50%  or more than the size of this panel 
-            //for sake of performance lets Scale the image down to our acceptable region
-            //this also helps as the image will have its Raster untouch to be render.
+            //If the image has 1.5 times the pixels of this panel or more, scale it down to an
+            //acceptable size, to draw it faster. The original image does not change.
         } else {
             ImagePreviewPanel.setImage(ImageToPreview);
             Layout.show(this, THUMBNAIL);
@@ -252,7 +251,7 @@ public class ImagePreviewPanel extends javax.swing.JPanel {
      * Creates a copy with another size.
      *
      * @param before the image to copy. It does not change.
-     * @param scale the new size, for example 0.5 for the half.
+     * @param scale the new size, for example 0.5 for half of it.
      * @param type how the pixels are mixed, for example {@link
      * AffineTransformOp#TYPE_NEAREST_NEIGHBOR}.
      * @return the copy.
@@ -262,8 +261,8 @@ public class ImagePreviewPanel extends javax.swing.JPanel {
         int h = before.getHeight();
         int w2 = (int) (w * scale);
         int h2 = (int) (h * scale);
-        //a new image does not have the palette of the other one. and it cannot be
-        //created for the types that Java does not know.
+        //A new image does not have the palette of the other one, and it cannot be created for the
+        //types that Java does not know.
         boolean canUseType = before.getType() != BufferedImage.TYPE_CUSTOM && !(before.getColorModel() instanceof IndexColorModel);
         BufferedImage after = new BufferedImage(w2, h2, canUseType ? before.getType() : BufferedImage.TYPE_INT_ARGB);
         AffineTransform scaleInstance = AffineTransform.getScaleInstance(scale, scale);
@@ -406,7 +405,7 @@ public class ImagePreviewPanel extends javax.swing.JPanel {
     }// </editor-fold>//GEN-END:initComponents
 
     private void ImagePreviewPanelMouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_ImagePreviewPanelMouseClicked
-        //there is nothing to open until the image is loaded.
+        //There is nothing to open until the image is loaded.
         if (evt.getClickCount() >= 2 && ImageToPreview != null) {
             evt.consume();
             DoubleClickConsumers.forEach(consumer -> consumer.accept(new Pair<>(PreviewTitle, ImageToPreview)));
@@ -414,7 +413,8 @@ public class ImagePreviewPanel extends javax.swing.JPanel {
     }//GEN-LAST:event_ImagePreviewPanelMouseClicked
 
     private void ImagePreviewPanelComponentResized(java.awt.event.ComponentEvent evt) {//GEN-FIRST:event_ImagePreviewPanelComponentResized
-        //TO CONSIDER if the Resize is Major. Recalculate or create a new copy of the thumbnail for the ImagePanel
+        //TO CONSIDER: if the size changes a lot, calculate or create a new copy of the thumbnail
+        //for the ImagePanel.
     }//GEN-LAST:event_ImagePreviewPanelComponentResized
 
 

@@ -19,18 +19,19 @@ import javax.swing.JTabbedPane;
 import javax.swing.SwingUtilities;
 
 /**
- * this class contains bindings for POJO into Frame components.
+ * This class contains the bindings between the POJOs and the components of the
+ * frame.
  *
  * @author Eduardo Vindas C
  */
 public class FrameStateBind {
 
     /**
-     * a list that tracks registered bindings.
+     * The list of the registered bindings.
      */
     public final ArrayList<BaseBinder<?, ? extends JComponent>> Bindings;
     /**
-     * this POJO represent the Enable state of the Frame. and
+     * This POJO represents whether the frame is enabled.
      */
     private final BooleanPropertyPojo FrameEnabled = new BooleanPropertyPojo();
     private final JTabbedPane mainFrameTabPane;
@@ -40,22 +41,22 @@ public class FrameStateBind {
     private int searches = 0;
 
     public FrameStateBind(JTabbedPane mainTabPane) {
-        mainFrameTabPane= Objects.requireNonNull(mainTabPane, "the Tab Pane Cannot be Null");
+        mainFrameTabPane= Objects.requireNonNull(mainTabPane, "The tab pane cannot be null");
         Bindings = new ArrayList<>(3);
     }
     public void setFrameEnabled(boolean enabledState) {
         if (SwingUtilities.isEventDispatchThread()) {
-            //TODO: do other Verifications. 
+            //TODO: do other verifications.
             FrameEnabled.setValue(enabledState);
         } else {
-            throw new IllegalThreadStateException("this function needs to be called from EDT");
+            throw new IllegalThreadStateException("This function must be called from the EDT");
         }
     }
     /**
-     * disables the menus while the action runs. they are always enabled again
-     * after it, also if it fails. unless a tab is busy.
+     * Disables the menus while the action runs. They are always enabled again
+     * after it, even if it fails, unless a tab is busy.
      *
-     * @param action returns true if its work continues in another thread. then
+     * @param action returns true if its work continues in another thread. Then
      * that work must call {@link #updateFrameEnabled()} when it ends.
      */
     void runWithFrameDisabled(BooleanSupplier action) {
@@ -88,7 +89,7 @@ public class FrameStateBind {
     }
 
     /**
-     * Counts the searches that did not end yet. Call it in the thread of the
+     * Counts the searches that have not ended yet. Call it in the thread of the
      * window (EDT).
      *
      * @return the one that works now, and the ones that wait for their turn.
@@ -114,16 +115,16 @@ public class FrameStateBind {
     }
     
     /**
-     * bind Frame Components to be disabled or enabled if the Frame is busy or
-     * not.
+     * Binds components of the frame, to disable them while the frame is busy
+     * and to enable them when it is not.
      *
-     * @param comps the components to bind to the Pojo.
-     * @return the binding if desired to be used or tracked by caller.
+     * @param comps the components to bind to the POJO.
+     * @return the binding, if the caller wants to use it or track it.
      */
     MCBoolCompEnableBind bindEnabledComp(JComponent... comps) {
-        Objects.requireNonNull(comps, "you need to provide at least 1 item");
+        Objects.requireNonNull(comps, "You need to provide at least 1 item");
         if (comps.length < 1) {
-            throw new IllegalArgumentException("you need to provide at least 1 item");
+            throw new IllegalArgumentException("You need to provide at least 1 item");
         }
         var binding = new MCBoolCompEnableBind(comps[0], FrameEnabled);
         for (int i = 1; i < comps.length; i++) {

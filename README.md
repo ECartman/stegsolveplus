@@ -12,7 +12,7 @@ This picture of a tree looks normal, but there is another picture in its lowest 
 |---|---|
 | ![The program with a picture of a tree](docs/images/tree-original.png) | ![The program with the picture of a cat that was hidden in the tree](docs/images/tree-cat.png) |
 
-All the views are in one place. Double click one to open it in its own tab:
+All the views are in one place. Double-click one to open it in its own tab:
 
 ![The views of the tree, and one of them shows a cat](docs/images/tree-results.png)
 

@@ -49,42 +49,41 @@ import com.aeongames.stegsolveplus.ui.tabcomponents.JStegnoTabbedPane;
 import com.aeongames.edi.utils.datatransfer.dnd.DragDropEventListener;
 
 /**
- * the Main Windows(frame) for the application. this application is intended to
- * have as few windows as possible and most data to be review within tabs on the
- * Main Windows. with the exceptions of "opening files" and a few particular
- * exceptions.
+ * The main window (frame) of the application. This application should have as
+ * few windows as possible, and most data is reviewed in the tabs of the main
+ * window. There are a few exceptions, for example to open files.
  *
  * @author Eduardo Vindas
  */
 public class MainFrame extends javax.swing.JFrame {
     /**
-     * the application Icon.
+     * The icon of the application.
      */
     public static ImageIcon APP_ICON = LoadAppIcon();
     /**
-     * UI logger for the whole app.
+     * The UI logger for the whole app.
      */
     public static final Logger UIlogger = LoggingHelper.getLogger("StegnoUI");
     /**
-     * loads the Icon for this application.
+     * Loads the icon of this application.
      *
-     * @return the image or null if invalid.
+     * @return the image, or null if it is not valid.
      */
     private static ImageIcon LoadAppIcon() {
         var resource = MainFrame.class.getResource("/com/aeongames/stegsolveplus/ui/OIG3.jpg");
         return resource == null ? null : new javax.swing.ImageIcon(resource);
     }
     /**
-     * Drag and Drop Helper to handle Drag And Drop if images and Assets from
-     * the Environment.(OS)
+     * Handles the drag and drop of images and files from the environment (OS).
      */
     private DragAndDropHelper DragAndDrophelper;
     /**
-     * reads the images of drag and drop, and of the clipboard.
+     * Reads the images of drag and drop, and of the clipboard.
      */
     private final ImageTransferProcessor ImageProcessor = new ImageTransferProcessor(getImageCallback());
     /**
-     * how many images without a file or a link were opened. used for their name.
+     * How many images without a file or a link were opened. It is used for
+     * their names.
      */
     private int MemoryImages = 0;
     /**
@@ -93,7 +92,7 @@ public class MainFrame extends javax.swing.JFrame {
     private static final int MAX_SHOWN_LINK = 100;
     private final FrameStateBind UIPojos;
     /**
-     * Is below the menu, and is visible only while a slow search works.
+     * It is below the menu, and it is visible only while a slow search works.
      */
     private final ImageLookupBar lookupBar = new ImageLookupBar();
     private final PropertyChangeListener BusyStateCallback;
@@ -132,9 +131,9 @@ public class MainFrame extends javax.swing.JFrame {
     }
 
     /**
-     * shows a Panel asking for the link to be input
+     * Shows a dialog that asks for the link.
      *
-     * @return the String of the Input value
+     * @return the text that the user typed.
      */
     private String getLinkFromPrompt() {
         var UIresponse = JOptionPane.showInputDialog(this,
@@ -324,7 +323,7 @@ public class MainFrame extends javax.swing.JFrame {
 
     // <editor-fold defaultstate="collapsed" desc="Menu Triggers">
     /**
-     * trigger by click on Open Action on the Menu bar.
+     * Called by a click on "Open File" in the menu bar.
      *
      * @param evt not used
      */
@@ -362,7 +361,7 @@ public class MainFrame extends javax.swing.JFrame {
         }
         var links = TextResolver.toLinks(response);
         if (links.isEmpty()) {
-            showNothingToOpen("This text is not a valid link, or a file that exists.");
+            showNothingToOpen("This text is not a valid link or an existing file.");
             return false;
         }
         var files = links.stream().map(TextResolver::toFile).filter(Objects::nonNull).toList();
@@ -433,7 +432,7 @@ public class MainFrame extends javax.swing.JFrame {
 
     private void MainTabPanePropertyChange(java.beans.PropertyChangeEvent evt) {//GEN-FIRST:event_MainTabPanePropertyChange
         if (JStegnoTabbedPane.TAB_REMOVED_EVT.equals(evt.getPropertyName())) {
-            if ((int) evt.getNewValue() == 0) {//this should never be null. 
+            if ((int) evt.getNewValue() == 0) {//This should never be null.
                 EnableDragAndDrop();
             }
         }
@@ -478,13 +477,13 @@ public class MainFrame extends javax.swing.JFrame {
                         Desktop.getDesktop().open(file.toFile());
                     }
                 } catch (IOException ex) {
-                    UIlogger.log(Level.INFO, "unable to open the file", ex);
+                    UIlogger.log(Level.INFO, "Unable to open the file", ex);
                 }
             } else if (resource != null) {
                 try {
                     Desktop.getDesktop().browse(URI.create(resource.toString()));
                 } catch (IOException ex) {
-                    UIlogger.log(Level.INFO, "unable to open the URL", ex);
+                    UIlogger.log(Level.INFO, "Unable to open the URL", ex);
                 }
             }
         }
@@ -497,13 +496,13 @@ public class MainFrame extends javax.swing.JFrame {
                 try {
                     Desktop.getDesktop().open(file.toFile());
                 } catch (IOException ex) {
-                    UIlogger.log(Level.INFO, "unable to open the file", ex);
+                    UIlogger.log(Level.INFO, "Unable to open the file", ex);
                 }
             } else if (resource != null) {
                 try {
                     Desktop.getDesktop().browse(URI.create(resource.toString()));
                 } catch (IOException ex) {
-                    UIlogger.log(Level.INFO, "unable to open the URL", ex);
+                    UIlogger.log(Level.INFO, "Unable to open the URL", ex);
                 }
             }
         }
@@ -545,9 +544,8 @@ public class MainFrame extends javax.swing.JFrame {
     }
 
     /**
-     * Checks whenever or not the File can be used. if the file is ready. check
-     * if we already have a tab for it. and if we do changes the tab to that
-     * particular file
+     * Checks if the files can be used, and opens a tab for each one. If a file
+     * already has a tab, it shows that tab.
      */
     private boolean loadImages(File[] selecteddata) {
         var pathList = new ArrayList<Path>(selecteddata.length);        
@@ -561,9 +559,9 @@ public class MainFrame extends javax.swing.JFrame {
         if (requestedFiles.isEmpty()) {
             return false;
         }
-        //a copy, because the provided list might not allow changes.
+        //A copy, because the provided list might not allow changes.
         final var FileList = new ArrayList<Path>(requestedFiles);
-        //do the fast check if already has a tab avail
+        //Do the fast check first: is there already a tab for it?
         for (var iterator = FileList.iterator(); iterator.hasNext();) {
             Path next = iterator.next();
             if (CheckIfTabForPathExist(next)) {
@@ -612,11 +610,11 @@ public class MainFrame extends javax.swing.JFrame {
     }
 
     /**
-     * checks if there is already a Tab for the provided Path. if there is
-     * changes the focus to that Tab.
+     * Checks if there is already a tab for the provided path. If there is, it
+     * shows that tab.
      *
      * @param file the path to check
-     * @return true if found false otherwise.
+     * @return true if it was found, false otherwise.
      */
     private boolean CheckIfTabForPathExist(final Path file) {
         int tabindx;
@@ -628,16 +626,11 @@ public class MainFrame extends javax.swing.JFrame {
     }
 
     /**
-     * Creates a new Tab for the specified Path. we assume the path:
-     * <pre>
-     * is not null.
-     * is valid path
-     * the underline file exist
-     * the underline file can be read
-     * </pre>
+     * Creates a new tab for the specified path. We assume that the path is
+     * valid and not null, and that its file exists and can be read.
      *
-     * @param file the path to use on analysis.
-     * @return true if the tab was successfully created false otherwise.
+     * @param file the file to analyze.
+     * @return true if the tab was created, false otherwise.
      */
     private boolean newFileTab(final Path file) {
         InvestigationTab tab = new InvestigationTab(file);
@@ -707,7 +700,7 @@ public class MainFrame extends javax.swing.JFrame {
     private void showLimits(Set<SearchResult.Limit> limits) {
         if (!limits.isEmpty()) {
             SwingUtilities.invokeLater(() -> JOptionPane.showMessageDialog(this,
-                    getLimitsText(limits) + "There can be more images.",
+                    getLimitsText(limits) + "There may be more images.",
                     "Not everything was opened", JOptionPane.INFORMATION_MESSAGE));
         }
     }
@@ -761,12 +754,10 @@ public class MainFrame extends javax.swing.JFrame {
     }
 
     /**
-     * Handles The UI Close Request to close the application. if the application
-     * is idle (and has no tabs) it proceed to close the window. otherwise if
-     * there are tabs. we show a Close Dialog to ask for confirmation to close
-     * the application. if confirmed we will close all tabs and try to release
-     * all their related resources
-     *
+     * Handles the request to close the application. If the application is idle
+     * and has no tabs, it closes the window. Otherwise, it shows a dialog to
+     * ask for confirmation. If the user confirms, it closes all the tabs and
+     * tries to release all their resources.
      */
     private void CloseRequested() {
         if (MainTabPane.getTabCount() == 0) {
@@ -787,11 +778,10 @@ public class MainFrame extends javax.swing.JFrame {
                 }
                 this.setVisible(false);
                 this.dispose();
-                //Do whatever other cleanup might still pending
-                //bye
+                //Do any other pending cleanup here.
                 System.exit(0);
             } catch (Throwable err) {
-                UIlogger.log(Level.SEVERE, "error while closing", err);
+                UIlogger.log(Level.SEVERE, "Error while closing", err);
                 System.exit(-2);
             }
         }
@@ -814,7 +804,7 @@ public class MainFrame extends javax.swing.JFrame {
         DragAndDrophelper.RegisterTarget(glasspane);
         glasspane.setVisible(true);
         glasspane.setInvisible(true);
-        //also register *the Window so we can trigger DnD events from toolbar
+        //Also register *the window*, so the toolbar can receive drag and drop events.
         DragAndDrophelper.RegisterTarget(this);
     }
 
@@ -833,7 +823,7 @@ public class MainFrame extends javax.swing.JFrame {
 
             @Override
             public void onResult(SearchResult result) {
-                //always later, because the program that dropped the data waits for us.
+                //Always later, because the program that dropped the data waits for us.
                 SwingUtilities.invokeLater(() -> showResult(result));
             }
         };

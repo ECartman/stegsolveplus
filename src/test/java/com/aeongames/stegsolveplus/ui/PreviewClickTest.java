@@ -22,7 +22,7 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * a double click on a preview opens its image, but only if it is loaded.
+ * A double click on a preview opens its image, but only if it is loaded.
  */
 class PreviewClickTest {
 

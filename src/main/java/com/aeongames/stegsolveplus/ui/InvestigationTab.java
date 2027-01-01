@@ -47,16 +47,16 @@ public class InvestigationTab extends Tab {
     private final InvestigationModel LinkingPojo;
 
     /**
-     * Creates new form InvestigationTab
-     * <strong> we Assume that the {@code FilePath} is NOT null and can be read
-     * </strong>
-     * thus the Caller need to make the check prior calling this constructor.
-     * otherwise the Analysis might Fail
+     * Creates new form InvestigationTab.
+     * <strong>We assume that {@code FilePath} is NOT null and that the file can
+     * be read.</strong> The caller must check it before calling this
+     * constructor. Otherwise, the analysis might fail.
      *
-     * @param FilePath the filePath to investigate we assume it is not null
+     * @param FilePath the path of the file to analyze. We assume that it is not
+     * null.
      */
     public InvestigationTab(Path FilePath) {
-        FilePath = Objects.requireNonNull(FilePath, "provided path is null");
+        FilePath = Objects.requireNonNull(FilePath, "The provided path is null");
         initComponents();
         LinkingPojo = createModel();
         SetTitleInternal(FilePath);
@@ -68,7 +68,7 @@ public class InvestigationTab extends Tab {
     }
 
     public InvestigationTab(URL Link) {
-        Link = Objects.requireNonNull(Link, "provided Link is null");
+        Link = Objects.requireNonNull(Link, "The provided link is null");
         initComponents();
         LinkingPojo = createModel();
         SetTitleInternal(Link);
@@ -106,7 +106,7 @@ public class InvestigationTab extends Tab {
     }
 
     /**
-     * connects the components of this tab with the data of the analysis. it is
+     * Connects the components of this tab with the data of the analysis. It is
      * the same for a file and for a link.
      */
     private InvestigationModel createModel() {
@@ -114,8 +114,8 @@ public class InvestigationTab extends Tab {
         model.linkMetadataComponent(Metadatatxt);
         model.linkFiletxtFirst(txtFileText01);
         model.linkFiletxtSecond(txtFileText2);
-        //TODO:model.linkCharsetLabelfirst(txtcharset01);
-        //TODO:model.linkCharsetLabelSecond(txtcharset02);
+        //TODO: model.linkCharsetLabelfirst(txtcharset01);
+        //TODO: model.linkCharsetLabelSecond(txtcharset02);
         model.setStatusBarTextPojo(pFooter.getStatusBarPojo());
         model.setProgressPojos(pFooter.getProgressPojo(), pFooter.getIndeterminatePojo());
         Originalimg.followStatus(pFooter.getStatusBarPojo(), pFooter.getProgressPojo(), pFooter.getIndeterminatePojo());
@@ -131,7 +131,7 @@ public class InvestigationTab extends Tab {
             AnalysisTabs.addTab(doubleclick.getLeft(), imagePanel);
             AnalysisTabs.setTabComponentAt(AnalysisTabs.getTabCount() - 1, closeComponent);
             AnalysisTabs.setSelectedIndex(AnalysisTabs.getTabCount() - 1);
-            //update the information on the component.
+            //Update the information of the component.
             closeComponent.Update(AnalysisTabs.getTabCount() - 1);
         };
     }
@@ -139,30 +139,30 @@ public class InvestigationTab extends Tab {
     private Consumer<List<Pair<String, BufferedImage>>> getCallback() {
         return (List) -> {
             if (Analyst.isCancelled()) {
-                //if the task was cancelled that means *This* UI. is no longer valid. bail
+                //If the task was cancelled, *this* UI is no longer valid, so stop here.
                 return;
             }
             if (List == null && Analyst.isDone()) {
                 showError("Error in the analysis.");
                 return;
             } else if (List == null || (List.isEmpty() && !Analyst.isDone())) {
-                return;//null or empty is notified. nothing to do. 
+                return;//Null or empty was received, so there is nothing to do.
             }
             for (var pair : List) {
                 var mapvalue = ThumbsReferences.get(pair.getLeft());
                 if (mapvalue == null) {
-                    //this is a thumb that does not require a specific order so
-                    //can be added at the end of the UI list
+                    //This is a thumbnail that does not need a specific order, so it can be added at the end of
+                    //the list.
                     mapvalue = new ImagePreviewPanel(pair.getLeft(), pair.getRight());
                     mapvalue.addDoubleClickListener(ThumbClickListener);
                     ThumbsReferences.put(pair.getLeft(), mapvalue);
                     ThumbGridPanel.add(mapvalue);
                 }
-                //note after this point avoid using ThumbsReferences use the mapvalue
+                //Note: after this point, use mapvalue and not ThumbsReferences.
                 if (mapvalue.getImage() == null) {
                     mapvalue.SetImage(pair.getRight());
                 }
-                //redundant
+                //Redundant:
                 //mapvalue.repaint();
             }
             List.clear();
@@ -171,18 +171,18 @@ public class InvestigationTab extends Tab {
             InvestigationTab.this.repaint();
             if (Analyst.isDone()) {
                 pFooter.setFooterText(String.format("The analysis finished: %s", Analyst.getSourceName()));
-                //Notify the Parent our work is done. 
+                //Tell the parent that our work is done.
                 setAvailable();
             }
         };
     }
 
     /**
-     * shows the error instead of the images, and the tab is ready again.
+     * Shows the error instead of the images, and the tab is ready again.
      */
     private void showError(String title) {
         var error = Analyst.exceptionNow();
-        //the message alone can be only the name of a server, or nothing.
+        //The message alone can be only the name of a server, or nothing.
         var description = error.getMessage() == null ? error.getClass().getSimpleName()
                 : String.format("%s: %s", error.getClass().getSimpleName(), error.getMessage());
         ThumbGridPanel.setLayout(null);
@@ -197,12 +197,12 @@ public class InvestigationTab extends Tab {
         ThumbGridPanel.invalidate();
         ThumbGridPanel.repaint();
         pFooter.setFooterText(String.format("The analysis finished with errors. %s", description));
-        //Notify the Parent our work is done. 
+        //Tell the parent that our work is done.
         setAvailable();
     }
 
     /**
-     * @return true if there is an image to analyze. if not, the footer says
+     * @return true if there is an image to analyze. If not, the footer says
      * why.
      */
     private boolean isImageReady() {
@@ -216,7 +216,7 @@ public class InvestigationTab extends Tab {
     private Consumer<BufferedImage> getImageLoadCallback() {
         return (image) -> {
             if (Analyst.isCancelled()) {
-                //if the task was cancelled that means *This* UI. is no longer valid. bail
+                //If the task was cancelled, *this* UI is no longer valid, so stop here.
                 return;
             }
             if (image == null) {
@@ -279,7 +279,7 @@ public class InvestigationTab extends Tab {
             ThumbGridPanel.add(preview);
         }
         AnalysisTabs.setEnabledAt(1, false);
-        //this box cannot be edited. without this, it stops the Ctrl+V of the menu.
+        //This box cannot be edited. Without this, it blocks the Ctrl+V of the menu.
         Metadatatxt.getInputMap().put(KeyStroke.getKeyStroke(KeyEvent.VK_V, InputEvent.CTRL_DOWN_MASK), "none");
     }
 
@@ -312,10 +312,10 @@ public class InvestigationTab extends Tab {
     }
 
     /**
-     * set the title for this tab to match the Path. if the filename is too long
-     * the function truncates to 20 characters.
+     * Sets the title of this tab to the name of the file. If the name is too
+     * long, it is cut to about 20 characters.
      *
-     * @param FilePath the file to use to setup the title.
+     * @param FilePath the file that gives the title.
      */
     private void SetTitleInternal(Path FilePath) {
         var Filename = FilePath.getFileName().toString().strip();
@@ -326,13 +326,11 @@ public class InvestigationTab extends Tab {
             if (StartExtensionIndex >= 0) {
                 extension = Filename.substring(StartExtensionIndex + 1);
             }
-            //ok. we want to do something like <filenameTruncated>...<.><extension>
-            //and we wante to be <=20 characters. now long extension might be a problem.
-            //but we will part from an aumption that images rarely will have a
-            //extension longer than .XXXX 
-            //the limit is 20 characters. but substract 3 for the elipsis. thus 17 
+            //We want something like <truncated name>...<extension>, with 20 characters or less. A long
+            //extension might be a problem, but we assume that images rarely have an extension longer
+            //than .XXXX. The 3 dots of the ellipsis leave 17 characters.
             int limit = 20 - 3 - (extension.length());
-            //if limit is less or equal to 0 truncate the whole file name and bail
+            //If the limit is 0 or less, cut the complete file name, and do not add the extension.
             if (limit <= 0) {
                 Filename = Filename.substring(0, 20);
             } else {
@@ -343,25 +341,23 @@ public class InvestigationTab extends Tab {
     }
 
     private void SetTitleInternal(URL Link) {
-        //assume the file is alredy non null. we are too deep if it is not a verification was missing before
+        //We assume that the link is not null. If it is, a check is missing before this point.
         var Filename = Link.getPath();//Link.getFile();
         var index = Filename.lastIndexOf('/');
         Filename = Filename.substring(index < 0 ? 0 : index).strip();
         pFooter.setFooterText(String.format("Loading the link: %s", Link.toString()));
         var extension = Filename;
         if (Filename != null && Filename.length() > 20) {
-            var StartExtensionIndex = Filename.lastIndexOf('.');//get the file type
+            var StartExtensionIndex = Filename.lastIndexOf('.');//Get the file type.
             if (StartExtensionIndex >= 0) {
-                //ditch the <.>
+                //Remove the dot.
                 extension = Filename.substring(StartExtensionIndex + 1);
             }
-            //ok. we want to do something like <filenameTruncated>...<.><extension>
-            //and we wante to be <=20 characters. now long extension might be a problem.
-            //but we will part from an aumption that images rarely will have a
-            //extension longer than .XXXX 
-            //the limit is 20 characters. but substract 3 for the elipsis. thus 17 
+            //We want something like <truncated name>...<extension>, with 20 characters or less. A long
+            //extension might be a problem, but we assume that images rarely have an extension longer
+            //than .XXXX. The 3 dots of the ellipsis leave 17 characters.
             int limit = 20 - 3 - (extension.length());
-            //if limit is less or equal to 0 truncate the whole file name and bail
+            //If the limit is 0 or less, cut the complete file name, and do not add the extension.
             if (limit <= 0) {
                 Filename = Filename.substring(0, 20);
             } else {
@@ -565,8 +561,9 @@ public class InvestigationTab extends Tab {
     }//GEN-LAST:event_formComponentShown
 
     /**
-     * loads the image. the tab is busy until the image or an error is shown. it
-     * is called each time that the tab is shown, but only the first one loads.
+     * Loads the image. The tab is busy until the image or an error is shown. It
+     * is called each time that the tab is shown, but only the first call loads
+     * the image.
      */
     void startLoad() {
         if (!isBusy && !Analyst.isLoadFinished()) {

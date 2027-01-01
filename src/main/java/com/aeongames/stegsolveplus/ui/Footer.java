@@ -39,11 +39,11 @@ public class Footer extends javax.swing.JPanel {
 
         //<editor-fold defaultstate="collapsed" desc="Binds">
         /**
-         * bind Frame Components to be disabled or enabled if the Frame is busy
-         * or not.
+         * Binds a progress bar, so it moves without a number while the progress
+         * is not known.
          *
          * @param tobind the progress bar to bind.
-         * @return the binding if desired to be used or tracked by caller.
+         * @return the binding, if the caller wants to use it or track it.
          */
         MCBoolProbarIndeterminate bindIndeterminateProgressBar(JProgressBar tobind) {
             var statusBind = new MCBoolProbarIndeterminate(tobind, Indeterminate);
