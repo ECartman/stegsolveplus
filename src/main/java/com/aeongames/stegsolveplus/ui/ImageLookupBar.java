@@ -36,7 +36,7 @@ final class ImageLookupBar extends JPanel {
     /**
      * The important part is first, because the end is cut in a small window.
      */
-    private static final String MESSAGE = "Looking for images to open... This can take a while with a long text or a network folder.";
+    private static final String MESSAGE = "Looking for images to open... This can take a while with a network folder.";
 
     private final JProgressBar progress = new JProgressBar();
     private final JLabel waiting = new JLabel();
