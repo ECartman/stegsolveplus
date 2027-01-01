@@ -95,7 +95,7 @@ public class MainFrame extends javax.swing.JFrame {
     /**
      * Is below the menu, and is visible only while a slow search works.
      */
-    private final SearchBar searchBar = new SearchBar();
+    private final ImageLookupBar lookupBar = new ImageLookupBar();
     private final PropertyChangeListener BusyStateCallback;
 
     /**
@@ -104,7 +104,7 @@ public class MainFrame extends javax.swing.JFrame {
     public MainFrame() {
         BusyStateCallback = getBusyStateCallback();
         initComponents();
-        addSearchBar();
+        addLookupBar();
         if (APP_ICON != null) {
             this.setIconImage(APP_ICON.getImage());
         }
@@ -114,12 +114,12 @@ public class MainFrame extends javax.swing.JFrame {
     }
 
     /**
-     * Adds the search bar above the tabs. The form editor generates a layout
+     * Adds the lookup bar above the tabs. The form editor generates a layout
      * only for the tabs, so this replaces it.
      */
-    private void addSearchBar() {
+    private void addLookupBar() {
         getContentPane().setLayout(new BorderLayout());
-        getContentPane().add(searchBar, BorderLayout.NORTH);
+        getContentPane().add(lookupBar, BorderLayout.NORTH);
         getContentPane().add(MainTabPane, BorderLayout.CENTER);
     }
 
@@ -672,7 +672,7 @@ public class MainFrame extends javax.swing.JFrame {
      */
     private void showResult(SearchResult result) {
         UIPojos.searchEnded();
-        searchBar.update(UIPojos.getSearches());
+        lookupBar.update(UIPojos.getSearches());
         UIPojos.runWithFrameDisabled(() -> switch (result) {
             case SearchResult.Files found -> {
                 showLimits(found.reachedLimits());
@@ -827,7 +827,7 @@ public class MainFrame extends javax.swing.JFrame {
             public void onSearchStarted() {
                 SwingUtilities.invokeLater(() -> {
                     UIPojos.searchStarted();
-                    searchBar.update(UIPojos.getSearches());
+                    lookupBar.update(UIPojos.getSearches());
                 });
             }
 

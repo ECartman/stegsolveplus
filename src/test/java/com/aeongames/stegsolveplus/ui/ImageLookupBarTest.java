@@ -20,12 +20,12 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Checks when the user can see that the program is searching.
+ * Checks when the user can see that the program is looking for images.
  */
-class SearchBarTest {
+class ImageLookupBarTest {
 
-    private static final int AFTER_DELAY = SearchBar.DELAY_MILLIS + 250;
-    private final SearchBar bar = inWindow(SearchBar::new);
+    private static final int AFTER_DELAY = ImageLookupBar.DELAY_MILLIS + 250;
+    private final ImageLookupBar bar = inWindow(ImageLookupBar::new);
 
     private static <T> T inWindow(Callable<T> action) {
         var task = new FutureTask<>(action);
@@ -106,6 +106,28 @@ class SearchBarTest {
         assertFalse(isShown());
         Thread.sleep(AFTER_DELAY);
         assertTrue(isShown());
+        update(0);
+    }
+
+    @Test
+    void onlyTheMessageIsCutInASmallWindow() {
+        update(3);
+        for (int width : new int[]{350, 1000}) {
+            inWindow(() -> {
+                bar.setSize(width, bar.getPreferredSize().height);
+                bar.doLayout();
+                return null;
+            });
+            var progress = find(JProgressBar.class).getFirst();
+            var message = find(JLabel.class).getFirst();
+            var waiting = find(JLabel.class).getLast();
+            assertEquals(progress.getPreferredSize().width, progress.getWidth());
+            assertEquals(waiting.getPreferredSize().width, waiting.getWidth());
+            assertTrue(progress.getX() + progress.getWidth() < message.getX());
+            assertTrue(message.getWidth() > 50);
+            assertTrue(message.getX() + message.getWidth() < waiting.getX());
+            assertTrue(waiting.getX() + waiting.getWidth() < width);
+        }
         update(0);
     }
 }
