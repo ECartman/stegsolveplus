@@ -7,7 +7,7 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/.
  *
  */
-package com.aeongames.stegsolveplus.ui.dnd;
+package com.aeongames.stegsolveplus.ui.datatransfer;
 
 import com.drew.imaging.FileType;
 import com.drew.imaging.FileTypeDetector;
@@ -22,7 +22,7 @@ import java.util.regex.Pattern;
  */
 final class Base64Image {
 
-    private static final Pattern HEADER = Pattern.compile("(?i)data:image/[^,]{1,200};base64\\s*");
+    private static final Pattern HEADER = Pattern.compile("(?i)data:image/[^,]{1,200};base64\\s*,");
     /**
      * A normal word can also be valid Base64. An image is always longer.
      */
@@ -35,7 +35,39 @@ final class Base64Image {
     private static final String SPACES = " \t\n\u000B\f\r";
     private static final String LINE_BREAKS = "\r\n";
 
+    /**
+     * How many characters are enough to know the type of the file.
+     */
+    private static final int START_LENGTH = 4096;
+
     private Base64Image() {
+    }
+
+    /**
+     * Checks only the start of a text, so it is fast. The rest can still be
+     * wrong, and then {@link #decode} returns null.
+     *
+     * @param text the text, or only its first part.
+     * @return true if it starts like an image that is written as Base64.
+     */
+    static boolean isStart(String text) {
+        text = text.strip();
+        if (HEADER.matcher(text).lookingAt()) {
+            return true;
+        }
+        if (!START.matcher(text).lookingAt()) {
+            return false;
+        }
+        var start = new StringBuilder(START_LENGTH);
+        for (int index = 0; index < text.length() && start.length() < START_LENGTH; index++) {
+            if (!isIgnored(text.charAt(index), LINE_BREAKS)) {
+                start.append(text.charAt(index));
+            }
+        }
+        //each group of 4 characters can be read without the next one.
+        start.setLength(start.length() / 4 * 4);
+        var data = decodeBytes(start.toString(), 0, LINE_BREAKS);
+        return data != null && isKnownFile(data);
     }
 
     /**
@@ -46,9 +78,9 @@ final class Base64Image {
      */
     static byte[] decode(String text) {
         text = text.strip();
-        int comma = text.indexOf(',');
-        if (comma > 0 && HEADER.matcher(text).region(0, comma).matches()) {
-            return decodeBytes(text, comma + 1, SPACES);
+        var header = HEADER.matcher(text);
+        if (header.lookingAt()) {
+            return decodeBytes(text, header.end(), SPACES);
         }
         if (!START.matcher(text).lookingAt()) {
             return null;

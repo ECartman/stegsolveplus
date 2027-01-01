@@ -7,7 +7,7 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/.
  *
  */
-package com.aeongames.stegsolveplus.ui.dnd;
+package com.aeongames.stegsolveplus.ui.datatransfer;
 
 import java.net.URI;
 import java.nio.file.Files;
@@ -130,7 +130,7 @@ class TextResolverTest {
 
     private List<Path> files(String text) {
         boolean windows = OS.WINDOWS.isCurrentOs();
-        return TextResolver.toFiles(text, windows ? DragStegnoProcessor.WINDOWS_PATTERN : DragStegnoProcessor.LINUX_PATTERN, 0x7FFF);
+        return TextResolver.toFiles(text, windows ? ImageTransferProcessor.WINDOWS_PATTERN : ImageTransferProcessor.LINUX_PATTERN, 0x7FFF).files();
     }
 
     @Test
@@ -155,5 +155,69 @@ class TextResolverTest {
         assertEquals(List.of(photo, image), files(photo + " " + image));
         assertEquals(List.of(photo, image), files("\"" + photo + "\" \"" + image + "\""));
         assertEquals(List.of(image), files("look at " + image.toString().replace('\\', '/') + " and tell me"));
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', quoteCharacter = '`', value = {
+        "Look at http://a.com/x.png, it is nice|http://a.com/x.png",
+        "see http://a.com/x.png.|http://a.com/x.png",
+        "(http://a.com/x.png)|http://a.com/x.png",
+        "see http://a.com/x_(1).png!|http://a.com/x_(1).png",
+        "![x](http://a.com/x.png) [page](http://a.com/page)|http://a.com/x.png",
+        "`He said \"http://a.com/x.JPG\"`|http://a.com/x.JPG",
+        "see http://a.com/x.png?w=10&h=5.|http://a.com/x.png?w=10&h=5",
+        "see http://a.com/get?name=x.gif|http://a.com/get?name=x.gif",
+        "http://a.com/x.png is nice|http://a.com/x.png",
+        "http://a.com/x.png,http://b.com/y.png is nice|http://a.com/x.png http://b.com/y.png",
+        "http://a.com/x.png and http://b.com/y.png|http://a.com/x.png http://b.com/y.png",
+        "http://a.com/my photo.png|http://a.com/my%20photo.png",
+        "http://a.com/page|http://a.com/page",
+        "page http://a.com/page and image http://a.com/x.tiff|http://a.com/x.tiff"})
+    void theLinksOfASentence(String text, String expected) {
+        var found = TextResolver.findLinks(text);
+        assertEquals(links(expected.split(" ")), found.links());
+        assertTrue(found.areCertain());
+    }
+
+    @Test
+    void aSentenceWithoutImagesIsNotCertain() {
+        var found = TextResolver.findLinks("see http://a.com/page, and\nalso (http://b.com/) or http://a.com/page");
+        assertEquals(links("http://a.com/page", "http://b.com/"), found.links());
+        assertFalse(found.areCertain());
+        assertEquals(List.of(), TextResolver.findLinks("hello http:// C:\\x.png").links());
+    }
+
+    @Test
+    void aListAndASentenceKeepTheirOrder() {
+        var found = TextResolver.findLinks("first http://a.com/1.png\nhttp://a.com/2\nhttp://a.com/3\nand http://a.com/page");
+        assertEquals(links("http://a.com/1.png", "http://a.com/2", "http://a.com/3"), found.links());
+        assertTrue(found.areCertain());
+    }
+
+    @Test
+    void aWebPage() {
+        for (var text : List.of("<HTML>", "<!DOCTYPE html>", "x <a class='b' href='http://a.com'>y</a>", "<img src=x>", "<body>")) {
+            assertTrue(TextResolver.isWebPage(text), text);
+        }
+        for (var text : List.of("a < b", "<http://a.com/x.png>", "<imgs>", "html", "<a name='b'>")) {
+            assertFalse(TextResolver.isWebPage(text), text);
+        }
+    }
+
+    @Test
+    void onlyTheFirstPathsAreChecked() {
+        boolean windows = OS.WINDOWS.isCurrentOs();
+        var pattern = windows ? ImageTransferProcessor.WINDOWS_PATTERN : ImageTransferProcessor.LINUX_PATTERN;
+        var missing = new StringBuilder();
+        for (int number = 1; number < TextResolver.MAX_PATHS; number++) {
+            //the same path again is not counted
+            missing.append(folder.resolve(number + ".png")).append('\n').append(folder.resolve("1.png")).append('\n');
+        }
+        var exact = TextResolver.toFiles(missing + image.toString(), pattern, 0x7FFF);
+        assertEquals(List.of(image), exact.files());
+        assertFalse(exact.isCut());
+        var more = TextResolver.toFiles(missing + image.toString() + "\n" + photo, pattern, 0x7FFF);
+        assertEquals(List.of(image), more.files());
+        assertTrue(more.isCut());
     }
 }
