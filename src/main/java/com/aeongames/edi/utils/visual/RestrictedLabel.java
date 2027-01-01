@@ -7,7 +7,7 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/.
  *
  */
-package com.aeongames.stegsolveplus.ui;
+package com.aeongames.edi.utils.visual;
 
 import com.aeongames.edi.utils.text.LabelText;
 import javax.swing.JLabel;
@@ -16,7 +16,7 @@ import javax.swing.JLabel;
  * a label that shows only the part of the text that fits, but it remembers all
  * of it. so a bind never writes the short text back.
  */
-class RestrictedLabel extends JLabel {
+public class RestrictedLabel extends JLabel {
 
     private final int defaultWidth;
     private String longText;
@@ -24,7 +24,7 @@ class RestrictedLabel extends JLabel {
     /**
      * @param defaultWidth the width to use while the label is not on the screen
      */
-    RestrictedLabel(int defaultWidth) {
+    public RestrictedLabel(int defaultWidth) {
         this.defaultWidth = defaultWidth;
         addComponentListener(new java.awt.event.ComponentAdapter() {
             @Override
