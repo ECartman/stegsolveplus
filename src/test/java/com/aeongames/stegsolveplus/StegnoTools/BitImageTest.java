@@ -40,7 +40,7 @@ class BitImageTest {
         var file = folder.resolve("source.png");
         assertTrue(ImageIO.write(source, "png", file.toFile()));
         var wrapped = new WrappedImage(file);
-        wrapped.LoadImage(null);
+        wrapped.loadImage(null);
         var canvas = new CanvasContainer(wrapped);
         for (int channel = wrapped.hasAlpha() ? 0 : 1; channel < 4; channel++) {
             for (int bit = 0; bit < 8; bit++) {

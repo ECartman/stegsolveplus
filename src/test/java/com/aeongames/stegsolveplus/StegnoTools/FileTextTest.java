@@ -36,7 +36,7 @@ class FileTextTest {
         reporter.setStatusText(PropertyPojo.newStringPojo());
         reporter.setImageBinaryTextSingleByte(text);
         reporter.setImageBinaryTextWide(PropertyPojo.newStringPojo());
-        new WrappedImage(file).LoadImageText(reporter);
+        new WrappedImage(file).loadImageText(reporter);
         return received.toString();
     }
 

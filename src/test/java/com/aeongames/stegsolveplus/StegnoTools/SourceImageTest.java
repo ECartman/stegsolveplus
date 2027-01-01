@@ -114,7 +114,7 @@ class SourceImageTest {
         var file = save(create(kind), "png");
         var expected = ImageIO.read(file.toFile());
         var wrapped = new WrappedImage(file);
-        wrapped.LoadImage(null);
+        wrapped.loadImage(null);
         var copy = wrapped.getImageCopy();
         assertExact(expected, copy);
         //Damage the copy in all the ways that a BufferedImage allows.
@@ -132,7 +132,7 @@ class SourceImageTest {
         var file = save(create(kind), "png");
         var raster = ImageIO.read(file.toFile()).getRaster();
         var wrapped = new WrappedImage(file);
-        wrapped.LoadImage(null);
+        wrapped.loadImage(null);
         boolean isGray = kind.startsWith("gray");
         int[] channels = {ImageColorUtilities.RED, ImageColorUtilities.GREEN, ImageColorUtilities.BLUE};
         for (int i = 0; i < WIDTH * HEIGHT; i++) {
@@ -152,7 +152,7 @@ class SourceImageTest {
         for (int type : new int[]{BufferedImage.TYPE_BYTE_GRAY, BufferedImage.TYPE_3BYTE_BGR, BufferedImage.TYPE_BYTE_BINARY}) {
             var file = save(new BufferedImage(size, size, type), "tiff");
             var wrapped = new WrappedImage(file);
-            wrapped.LoadImage(null);
+            wrapped.loadImage(null);
             assertExact(ImageIO.read(file.toFile()), wrapped.getImageCopy());
         }
     }
@@ -167,7 +167,7 @@ class SourceImageTest {
         analyzer.setLinkingPojo(model);
         var shown = new BufferedImage[1];
         var loaded = new CountDownLatch(1);
-        analyzer.LoadImageData(image -> {
+        analyzer.loadImageData(image -> {
             shown[0] = image;
             loaded.countDown();
         });
@@ -175,7 +175,7 @@ class SourceImageTest {
         assertNotNull(shown[0], "the image was not loaded");
         Map<String, BufferedImage> results = new ConcurrentHashMap<>();
         var finished = new CountDownLatch(1);
-        analyzer.RunTransformations(list -> {
+        analyzer.runTransformations(list -> {
             if (list != null) {
                 list.forEach(pair -> results.put(pair.getLeft(), pair.getRight()));
             }
@@ -185,7 +185,7 @@ class SourceImageTest {
         });
         assertTrue(finished.await(20, TimeUnit.SECONDS));
 
-        var field = StegnoAnalyzer.class.getDeclaredField("Imageholder");
+        var field = StegnoAnalyzer.class.getDeclaredField("imageHolder");
         field.setAccessible(true);
         var holder = (WrappedImage) field.get(analyzer);
         field = WrappedImage.class.getDeclaredField("originalImage");

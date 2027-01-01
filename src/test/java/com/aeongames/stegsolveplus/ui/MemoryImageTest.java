@@ -74,15 +74,15 @@ class MemoryImageTest {
     }
 
     private static BufferedImage shown(InvestigationTab tab) throws Exception {
-        return (BufferedImage) ((ImagePreviewPanel) field(tab, "Originalimg")).getImage();
+        return (BufferedImage) ((ImagePreviewPanel) field(tab, "originalImage")).getImage();
     }
 
     @Test
     void pixelsHaveNoMetadataAndNoText() throws Exception {
         var tab = open(() -> new InvestigationTab("Image 1", image()));
         assertEquals(0x80123456, shown(tab).getRGB(3, 4));
-        assertTrue(text(tab, "Metadatatxt").startsWith("This image has only pixels"));
-        SwingUtilities.invokeAndWait(tab::AnalyzeText);
+        assertTrue(text(tab, "txtMetadata").startsWith("This image has only pixels"));
+        SwingUtilities.invokeAndWait(tab::analyzeText);
         assertFalse(tab.isBusy());
         assertEquals("This image has only pixels. There is no text of a file to read.", footer(tab));
         assertNull(tab.getImageResource());
@@ -99,8 +99,8 @@ class MemoryImageTest {
         out.write("hidden message".getBytes(StandardCharsets.US_ASCII));
         var tab = open(() -> new InvestigationTab("Image 2", out.toByteArray()));
         assertEquals(0x80123456, shown(tab).getRGB(3, 4));
-        assertTrue(text(tab, "Metadatatxt").contains("Image Width"));
-        SwingUtilities.invokeAndWait(tab::AnalyzeText);
+        assertTrue(text(tab, "txtMetadata").contains("Image Width"));
+        SwingUtilities.invokeAndWait(tab::analyzeText);
         waitFor(tab);
         assertTrue(text(tab, "txtFileText01").contains("hidden message"));
         assertNull(tab.getImageResource());
@@ -115,14 +115,14 @@ class MemoryImageTest {
     @Test
     void anotherFileOrLinkIsNotTheSameImage() throws Exception {
         var tab = open(() -> new InvestigationTab("Image 1", image()));
-        assertFalse(tab.IsAnalyzing(Path.of("Image 1")));
-        assertFalse(tab.IsAnalyzing(URI.create("https://example.com/Image").toURL()));
+        assertFalse(tab.isAnalyzing(Path.of("Image 1")));
+        assertFalse(tab.isAnalyzing(URI.create("https://example.com/Image").toURL()));
     }
 
     @Test
     void theReadOnlyBoxDoesNotStopTheShortcut() throws Exception {
         var tab = open(() -> new InvestigationTab("Image 1", image()));
-        var box = (JTextComponent) field(tab, "Metadatatxt");
+        var box = (JTextComponent) field(tab, "txtMetadata");
         var action = box.getInputMap().get(KeyStroke.getKeyStroke(KeyEvent.VK_V, InputEvent.CTRL_DOWN_MASK));
         assertNull(box.getActionMap().get(action));
     }

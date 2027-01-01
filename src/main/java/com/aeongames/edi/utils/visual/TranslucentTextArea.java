@@ -13,7 +13,7 @@ import javax.swing.JTextArea;
 
 /**
  *
- * @author  Eduardo Vindas<cartman AeonGames.com>
+ * @author Eduardo Vindas
  */
 public class TranslucentTextArea extends JTextArea {
 
@@ -41,21 +41,21 @@ public class TranslucentTextArea extends JTextArea {
 //        g.dispose();
     }
 
-    public void setuniformarc(int arc) {
+    public void setUniformArc(int arc) {
         if (arc > 0) {
             arcWidth = arcHeight = arc;
         }
     }
 
-    public void setPanelTransparency(int NewTransparency) {
-        if (NewTransparency >= 0 && NewTransparency <= 255) {
-            transparency = NewTransparency;
+    public void setPanelTransparency(int newTransparency) {
+        if (newTransparency >= 0 && newTransparency <= 255) {
+            transparency = newTransparency;
             setcolor(ppColor);
         }
         repaint();
     }
 
-    public int getpanelAlpha() {
+    public int getPanelAlpha() {
         return transparency;
     }
 

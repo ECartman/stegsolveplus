@@ -87,7 +87,7 @@ public class CloseDialog extends javax.swing.JDialog {
         setResizable(false);
         addWindowListener(new java.awt.event.WindowAdapter() {
             public void windowClosing(java.awt.event.WindowEvent evt) {
-                CloseDialog(evt);
+                closeDialog(evt);
             }
         });
 
@@ -147,9 +147,9 @@ public class CloseDialog extends javax.swing.JDialog {
     pack();
     }// </editor-fold>//GEN-END:initComponents
 
-    private void CloseDialog(java.awt.event.WindowEvent evt) {//GEN-FIRST:event_CloseDialog
+    private void closeDialog(java.awt.event.WindowEvent evt) {//GEN-FIRST:event_closeDialog
         doClose(RET_CANCEL);
-    }//GEN-LAST:event_CloseDialog
+    }//GEN-LAST:event_closeDialog
 
     private void btExitActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btExitActionPerformed
       doClose(RET_EXIT);

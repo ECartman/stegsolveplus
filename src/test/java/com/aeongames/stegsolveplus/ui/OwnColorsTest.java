@@ -32,7 +32,7 @@ class OwnColorsTest {
 
     @BeforeEach
     void useTheLookOfTheProgram() throws Exception {
-        SwingUtilities.invokeAndWait(LafFunctions::InitLAF);
+        SwingUtilities.invokeAndWait(LafFunctions::initLaf);
         assertInstanceOf(RadianceNightShadeLookAndFeel.class, UIManager.getLookAndFeel());
     }
 

@@ -37,7 +37,7 @@ public class RestrictedLabel extends JLabel {
     @Override
     public final void setText(String text) {
         longText = text;
-        super.setText(LabelText.getTrimmedtoComponentsize(text, this, defaultWidth));
+        super.setText(LabelText.getTrimmedToComponentSize(text, this, defaultWidth));
     }
 
     @Override

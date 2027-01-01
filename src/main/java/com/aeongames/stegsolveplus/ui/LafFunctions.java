@@ -13,7 +13,7 @@ import javax.swing.JFrame;
 import javax.swing.UIManager;
 import java.util.logging.Level;
 import javax.swing.UnsupportedLookAndFeelException;
-import static com.aeongames.stegsolveplus.ui.MainFrame.UIlogger;
+import static com.aeongames.stegsolveplus.ui.MainFrame.uiLogger;
 import org.pushingpixels.radiance.theming.api.skin.RadianceNightShadeLookAndFeel;
 
 /**
@@ -32,21 +32,21 @@ public class LafFunctions {
      * Initializes the LAF of the application. This function must be called from
      * the EDT.
      */
-    public static void InitLAF() {
-        String LaFName = RadianceNightShadeLookAndFeel.class.getName();
-        if (!trySetLaFByName(LaFName)) {
+    public static void initLaf() {
+        String lafName = RadianceNightShadeLookAndFeel.class.getName();
+        if (!trySetLaFByName(lafName)) {
             trySetLaFByName(UIManager.getSystemLookAndFeelClassName());
         }
     }
 
-    static boolean trySetLaFByName(String Name) {
+    static boolean trySetLaFByName(String name) {
         var result = false;
         try {
-            UIManager.setLookAndFeel(Name);
+            UIManager.setLookAndFeel(name);
             result = true;
         } catch (ClassNotFoundException | InstantiationException | IllegalAccessException | UnsupportedLookAndFeelException e) {
             //The LAF of the UI could not be set. We continue with the default one.
-            UIlogger.log(Level.SEVERE, "Unable to set up the LAF of the UI", e);
+            uiLogger.log(Level.SEVERE, "Unable to set up the LAF of the UI", e);
         }
 
         if (UIManager.getLookAndFeel().getSupportsWindowDecorations()) {

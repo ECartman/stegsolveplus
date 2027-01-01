@@ -42,7 +42,7 @@ class AlphaPixelsTest {
 
     private WrappedImage load(BufferedImage image) throws Exception {
         var wrapped = new WrappedImage(save(image));
-        wrapped.LoadImage(null);
+        wrapped.loadImage(null);
         return wrapped;
     }
 
@@ -117,11 +117,11 @@ class AlphaPixelsTest {
         var analyzer = new StegnoAnalyzer(save(withAlpha("palette")));
         analyzer.setLinkingPojo(model);
         var loaded = new CountDownLatch(1);
-        analyzer.LoadImageData(image -> loaded.countDown());
+        analyzer.loadImageData(image -> loaded.countDown());
         assertTrue(loaded.await(20, TimeUnit.SECONDS));
         Map<String, BufferedImage> results = new ConcurrentHashMap<>();
         var finished = new CountDownLatch(1);
-        analyzer.RunTransformations(list -> {
+        analyzer.runTransformations(list -> {
             if (list != null) {
                 list.forEach(pair -> results.put(pair.getLeft(), pair.getRight()));
             }

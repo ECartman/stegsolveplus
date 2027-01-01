@@ -44,7 +44,7 @@ class PixelReadingTest {
         var file = folder.resolve("image." + format);
         assertTrue(ImageIO.write(image, format, file.toFile()));
         var wrapped = new WrappedImage(file);
-        wrapped.LoadImage(null);
+        wrapped.loadImage(null);
         return wrapped;
     }
 

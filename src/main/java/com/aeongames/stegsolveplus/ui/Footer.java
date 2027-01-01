@@ -27,14 +27,14 @@ public class Footer extends javax.swing.JPanel {
 
     private final class StatusPojo {
 
-        public final ArrayList<BaseBinder<?, ? extends JComponent>> Bindings;
-        private final BooleanPropertyPojo Indeterminate = new BooleanPropertyPojo();
-        private final PropertyPojo<Integer> Progressamt = new PropertyPojo<>(0);
-        private final PropertyPojo<String> StatusBarText = PropertyPojo.newStringPojo();
+        public final ArrayList<BaseBinder<?, ? extends JComponent>> bindings;
+        private final BooleanPropertyPojo indeterminate = new BooleanPropertyPojo();
+        private final PropertyPojo<Integer> progressAmount = new PropertyPojo<>(0);
+        private final PropertyPojo<String> statusBarText = PropertyPojo.newStringPojo();
 
         public StatusPojo() {
-            Bindings = new ArrayList<>(3);
-            StatusBarText.setValue("Welcome to StegnoSolve+");
+            bindings = new ArrayList<>(3);
+            statusBarText.setValue("Welcome to StegnoSolve+");
         }
 
         //<editor-fold defaultstate="collapsed" desc="Binds">
@@ -46,20 +46,20 @@ public class Footer extends javax.swing.JPanel {
          * @return the binding, if the caller wants to use it or track it.
          */
         MCBoolProbarIndeterminate bindIndeterminateProgressBar(JProgressBar tobind) {
-            var statusBind = new MCBoolProbarIndeterminate(tobind, Indeterminate);
-            Bindings.add(statusBind);
+            var statusBind = new MCBoolProbarIndeterminate(tobind, indeterminate);
+            bindings.add(statusBind);
             return statusBind;
         }
 
-        JLabelComponentBind BindStatusBar(JLabel label) {
-            var lbind = new JLabelComponentBind(label, StatusBarText);
-            Bindings.add(lbind);
+        JLabelComponentBind bindStatusBar(JLabel label) {
+            var lbind = new JLabelComponentBind(label, statusBarText);
+            bindings.add(lbind);
             return lbind;
         }
 
-        JprogressComponentBind BindProgressBar(JProgressBar bar) {
-            var lbind = new JprogressComponentBind(bar, Progressamt);
-            Bindings.add(lbind);
+        JprogressComponentBind bindProgressBar(JProgressBar bar) {
+            var lbind = new JprogressComponentBind(bar, progressAmount);
+            bindings.add(lbind);
             return lbind;
         }
         //</editor-fold>
@@ -76,15 +76,15 @@ public class Footer extends javax.swing.JPanel {
     }
     
         public PropertyPojo<String> getStatusBarPojo(){
-        return myBindings.StatusBarText;
+        return myBindings.statusBarText;
     }
 
     public PropertyPojo<Integer> getProgressPojo() {
-        return myBindings.Progressamt;
+        return myBindings.progressAmount;
     }
 
     public BooleanPropertyPojo getIndeterminatePojo() {
-        return myBindings.Indeterminate;
+        return myBindings.indeterminate;
     }
 
     /**
@@ -92,22 +92,22 @@ public class Footer extends javax.swing.JPanel {
      */
     public Footer() {
         initComponents();
-        myBindings.BindStatusBar(txtFooter);
-        myBindings.bindIndeterminateProgressBar(AppProgressBar);
-        myBindings.BindProgressBar(AppProgressBar);
+        myBindings.bindStatusBar(txtFooter);
+        myBindings.bindIndeterminateProgressBar(appProgressBar);
+        myBindings.bindProgressBar(appProgressBar);
     }
 
-    public ProgressState SetProgressIndeterminate() {
-        myBindings.Indeterminate.setValue(true);
+    public ProgressState setProgressIndeterminate() {
+        myBindings.indeterminate.setValue(true);
         return ProgressState.Indeterminate;
     }
 
-    public ProgressState SetProgress(int CurrentProgress) {
-        if (CurrentProgress >= 0 && CurrentProgress <= 100) {
-            myBindings.Indeterminate.setValue(false);
-            myBindings.Progressamt.setValue(CurrentProgress);
+    public ProgressState setProgress(int currentProgress) {
+        if (currentProgress >= 0 && currentProgress <= 100) {
+            myBindings.indeterminate.setValue(false);
+            myBindings.progressAmount.setValue(currentProgress);
             ProgressState currentState;
-            currentState = switch (myBindings.Progressamt.getValue()) {
+            currentState = switch (myBindings.progressAmount.getValue()) {
                 case 0 ->
                     ProgressState.Idle;
                 case 100 ->
@@ -117,15 +117,15 @@ public class Footer extends javax.swing.JPanel {
             };
             return currentState;
         }
-        if (CurrentProgress == -1) {
-            return SetProgressIndeterminate();
+        if (currentProgress == -1) {
+            return setProgressIndeterminate();
         }
         return ProgressState.INVALID;
     }
 
     public void setFooterText(String newText) {
         txtFooter.setToolTipText(newText);
-        myBindings.StatusBarText.setValue(newText);
+        myBindings.statusBarText.setValue(newText);
     }
 
     /**
@@ -136,10 +136,10 @@ public class Footer extends javax.swing.JPanel {
     // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
     private void initComponents() {
 
-        AppProgressBar = new javax.swing.JProgressBar();
+        appProgressBar = new javax.swing.JProgressBar();
         txtFooter = new RestrictedLabel(654);
 
-        txtFooter.setText(myBindings.StatusBarText.getValue());
+        txtFooter.setText(myBindings.statusBarText.getValue());
 
         javax.swing.GroupLayout layout = new javax.swing.GroupLayout(this);
         this.setLayout(layout);
@@ -148,18 +148,18 @@ public class Footer extends javax.swing.JPanel {
             .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, layout.createSequentialGroup()
                 .addComponent(txtFooter, javax.swing.GroupLayout.DEFAULT_SIZE, 654, Short.MAX_VALUE)
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addComponent(AppProgressBar, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addComponent(appProgressBar, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
         );
         layout.setVerticalGroup(
             layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addComponent(AppProgressBar, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+            .addComponent(appProgressBar, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
             .addComponent(txtFooter, javax.swing.GroupLayout.DEFAULT_SIZE, 25, Short.MAX_VALUE)
         );
     }// </editor-fold>//GEN-END:initComponents
 
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
-    private javax.swing.JProgressBar AppProgressBar;
+    private javax.swing.JProgressBar appProgressBar;
     private javax.swing.JLabel txtFooter;
     // End of variables declaration//GEN-END:variables
 }

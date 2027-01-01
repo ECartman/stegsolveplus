@@ -28,26 +28,26 @@ public class ImagePanel extends javax.swing.JPanel {
     /**
      * Whether the image is smoothed when it is scaled.
      */
-    private boolean SmothPaint = true;
+    private boolean smoothPaint = true;
     /**
      * The policy to resize or paint the image. The default is to scale only to
      * a smaller size.
      */
-    private ImageScaleComponents ScalePolicy = ImageScaleComponents.SCALE_SMALL_ONLY;
+    private ImageScaleComponents scalePolicy = ImageScaleComponents.SCALE_SMALL_ONLY;
     /**
      * The location of the default image, which is used when none is provided.
      */
     static final String DEF_LOGO = "/com/aeongames/stegsolveplus/ui/pexels-photo-7319068.jpeg";
 
-    private static WeakReference<Image> DefaultImageLoaded;
+    private static WeakReference<Image> defaultImageLoaded;
     /**
      * The image to show or process.
      */
-    private Image OriginalImage = null;
+    private Image originalImage = null;
     /**
      * The image to show or process.
      */
-    private Image RenderImage;
+    private Image renderImage;
     /**
      * The transparency level of the image.
      */
@@ -56,7 +56,7 @@ public class ImagePanel extends javax.swing.JPanel {
      * If the texture is enabled, these 2 settings tell if it must be repeated
      * on the X axis or on the Y axis, or on both.
      */
-    private boolean repeat_X = true, repeat_Y = true;
+    private boolean repeatX = true, repeatY = true;
     /**
      * The minimum transparency.
      */
@@ -75,11 +75,11 @@ public class ImagePanel extends javax.swing.JPanel {
      * An ImagePanel is a normal Swing panel that draws an image as its
      * background, instead of a boring color.
      *
-     * @param todisplay the image to show
+     * @param toDisplay the image to show
      */
-    public ImagePanel(Image todisplay) {
-        if (todisplay != null) {
-            RenderImage = forDrawing(todisplay);
+    public ImagePanel(Image toDisplay) {
+        if (toDisplay != null) {
+            renderImage = forDrawing(toDisplay);
         } else {
             readDefault();
         }
@@ -90,12 +90,12 @@ public class ImagePanel extends javax.swing.JPanel {
      * An ImagePanel is a normal Swing panel that draws an image as its
      * background, instead of a boring color.
      *
-     * @param todisplay the image to show
+     * @param toDisplay the image to show
      * @param alpha the transparency level of the image
      */
-    public ImagePanel(Image todisplay, float alpha) {
-        if (todisplay != null) {
-            RenderImage = forDrawing(todisplay);
+    public ImagePanel(Image toDisplay, float alpha) {
+        if (toDisplay != null) {
+            renderImage = forDrawing(toDisplay);
         } else {
             readDefault();
         }
@@ -134,7 +134,7 @@ public class ImagePanel extends javax.swing.JPanel {
      * Sets the dimensions of this panel to the ones of the image.
      */
     private void set() {
-        java.awt.Dimension size = new java.awt.Dimension(RenderImage.getWidth(this), RenderImage.getHeight(this));
+        java.awt.Dimension size = new java.awt.Dimension(renderImage.getWidth(this), renderImage.getHeight(this));
         setSize(size);
     }
 
@@ -143,37 +143,37 @@ public class ImagePanel extends javax.swing.JPanel {
      * sets the image.
      */
     private void config() {
-        if (Objects.isNull(RenderImage)) {
+        if (Objects.isNull(renderImage)) {
             return;//There is nothing to prepare.
         }
         if (translucent < MIN_TRANSPARENCY || translucent >= 1.0f) {
             return;
         }
-        BufferedImage BuffOrigin;
-        if (RenderImage instanceof BufferedImage providedBuffIma) {
-            BuffOrigin = providedBuffIma;
+        BufferedImage buffOrigin;
+        if (renderImage instanceof BufferedImage providedImage) {
+            buffOrigin = providedImage;
         } else {
-            BuffOrigin = ImageUtils.toBufferedImage(RenderImage);
+            buffOrigin = ImageUtils.toBufferedImage(renderImage);
         }
         /*
-         * The checks are done. BuffOrigin COULD be null here. Then the code
+         * The checks are done. buffOrigin COULD be null here. Then the code
          * SHOULD fail, and that is OK.
          */
-        if (BuffOrigin.getType() != BufferedImage.TRANSLUCENT) {
-            var TransparentAppliedBuffer = new BufferedImage(BuffOrigin.getWidth(), BuffOrigin.getHeight(), BufferedImage.TRANSLUCENT);
-            Graphics2D g2 = TransparentAppliedBuffer.createGraphics();
+        if (buffOrigin.getType() != BufferedImage.TRANSLUCENT) {
+            var transparentAppliedBuffer = new BufferedImage(buffOrigin.getWidth(), buffOrigin.getHeight(), BufferedImage.TRANSLUCENT);
+            Graphics2D g2 = transparentAppliedBuffer.createGraphics();
             g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, translucent));
-            g2.drawImage(BuffOrigin, null, 0, 0);
+            g2.drawImage(buffOrigin, null, 0, 0);
             // Let go of all the system resources of this Graphics.
             g2.dispose();
-            OriginalImage = RenderImage;
-            RenderImage = TransparentAppliedBuffer;
+            originalImage = renderImage;
+            renderImage = transparentAppliedBuffer;
         }
     }
 
-    static synchronized Image LoadDefault() {
+    static synchronized Image loadDefault() {
         //Java can remove the image of a weak reference at any time.
-        Image image = DefaultImageLoaded == null ? null : DefaultImageLoaded.get();
+        Image image = defaultImageLoaded == null ? null : defaultImageLoaded.get();
         if (image == null) {
             var res = ImagePanel.class.getResource(DEF_LOGO);
             try {
@@ -181,7 +181,7 @@ public class ImagePanel extends javax.swing.JPanel {
             } catch (IOException ex) {
                 image = java.awt.Toolkit.getDefaultToolkit().getImage(res);
             }
-            DefaultImageLoaded = new WeakReference<>(image);
+            defaultImageLoaded = new WeakReference<>(image);
         }
         return image;
     }
@@ -190,7 +190,7 @@ public class ImagePanel extends javax.swing.JPanel {
      * Reads and sets the default image of the panel.
      */
     private void readDefault() {
-        RenderImage = LoadDefault();
+        renderImage = loadDefault();
     }
 
     /**
@@ -200,9 +200,9 @@ public class ImagePanel extends javax.swing.JPanel {
      * @param policy the policy to use.
      * @throws IllegalArgumentException if the value is not valid
      */
-    public void SetBackgroundPolicy(ImageScaleComponents policy) {
+    public void setBackgroundPolicy(ImageScaleComponents policy) {
         Objects.requireNonNull(policy, "Invalid policy");
-        ScalePolicy = policy;
+        scalePolicy = policy;
     }
 
     public final boolean setImage(Image img) {
@@ -212,29 +212,29 @@ public class ImagePanel extends javax.swing.JPanel {
     /**
      * Changes the image of the panel.
      *
-     * @param todisplay the image to show
+     * @param toDisplay the image to show
      * @return true if the image was changed. If it is the same as before, it
      * returns false.
      */
-    public final boolean changeImage(Image todisplay) {
+    public final boolean changeImage(Image toDisplay) {
         boolean result = false;
-        if (todisplay == null) {
-            if (Objects.nonNull(OriginalImage) && DefaultImageLoaded.get() != OriginalImage) {
-                OriginalImage.flush();
+        if (toDisplay == null) {
+            if (Objects.nonNull(originalImage) && defaultImageLoaded.get() != originalImage) {
+                originalImage.flush();
             }
-            OriginalImage = null;
+            originalImage = null;
             readDefault();
         } else {
-            if ((Objects.nonNull(OriginalImage) && OriginalImage != todisplay)
-                    || RenderImage != todisplay) {
-                if (Objects.nonNull(RenderImage) && DefaultImageLoaded.get() != RenderImage) {
-                    RenderImage.flush();
+            if ((Objects.nonNull(originalImage) && originalImage != toDisplay)
+                    || renderImage != toDisplay) {
+                if (Objects.nonNull(renderImage) && defaultImageLoaded.get() != renderImage) {
+                    renderImage.flush();
                 }
-                RenderImage = forDrawing(todisplay);
-                if (Objects.nonNull(OriginalImage) && DefaultImageLoaded.get() != OriginalImage) {
-                    OriginalImage.flush();
+                renderImage = forDrawing(toDisplay);
+                if (Objects.nonNull(originalImage) && defaultImageLoaded.get() != originalImage) {
+                    originalImage.flush();
                 }
-                OriginalImage = null;
+                originalImage = null;
                 config();
             }
             result = true;
@@ -263,12 +263,12 @@ public class ImagePanel extends javax.swing.JPanel {
     /**
      * Returns the default background of an image panel, which is the logo.
      */
-    protected final void returntodefault() {
+    protected final void returnToDefault() {
         readDefault();
-        if (Objects.nonNull(OriginalImage) && OriginalImage != DefaultImageLoaded.get()) {
-            OriginalImage.flush();
+        if (Objects.nonNull(originalImage) && originalImage != defaultImageLoaded.get()) {
+            originalImage.flush();
         }
-        OriginalImage = null;
+        originalImage = null;
         translucent = 1.0f;
         repaint();
     }
@@ -279,26 +279,26 @@ public class ImagePanel extends javax.swing.JPanel {
      * @return the current policy
      */
     public final ImageScaleComponents getBackgroundScalePolicy() {
-        return ScalePolicy;
+        return scalePolicy;
     }
 
     public final void setRepeatX(boolean repeat) {
-        repeat_X = repeat;
+        repeatX = repeat;
     }
 
     public final void setRepeatY(boolean repeat) {
-        repeat_Y = repeat;
+        repeatY = repeat;
     }
 
-    public final void SmoothWhenScale(boolean smoth) {
-        SmothPaint = smoth;
+    public final void smoothWhenScale(boolean smooth) {
+        smoothPaint = smooth;
     }
 
     @Override
     protected void paintComponent(Graphics g) {
         super.paintComponent(g);
         if (g instanceof Graphics2D g2d) {
-            if (SmothPaint) {
+            if (smoothPaint) {
                 g2d.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
                 g2d.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
                 g2d.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
@@ -311,7 +311,7 @@ public class ImagePanel extends javax.swing.JPanel {
                         RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
             }
         }
-        switch (ScalePolicy) {
+        switch (scalePolicy) {
             case SCALE_ALWAYS:
                 paintRespectRatio(g);
                 break;
@@ -334,10 +334,10 @@ public class ImagePanel extends javax.swing.JPanel {
      * aspect ratio, so the image looks as it should. It is also centered.
      */
     private void paintToSize(Graphics g) {
-        if (RenderImage.getWidth(null) > -1 && RenderImage.getWidth(null) < getWidth() && RenderImage.getHeight(null) < getHeight()) {
-            int Width = (getWidth() / 2) - RenderImage.getWidth(null) / 2;
-            int Height = (getHeight() / 2) - RenderImage.getHeight(null) / 2;
-            g.drawImage(RenderImage, Width, Height, RenderImage.getWidth(null), RenderImage.getHeight(null), this);
+        if (renderImage.getWidth(null) > -1 && renderImage.getWidth(null) < getWidth() && renderImage.getHeight(null) < getHeight()) {
+            int width = (getWidth() / 2) - renderImage.getWidth(null) / 2;
+            int height = (getHeight() / 2) - renderImage.getHeight(null) / 2;
+            g.drawImage(renderImage, width, height, renderImage.getWidth(null), renderImage.getHeight(null), this);
         } else {
             paintRespectRatio(g);
         }
@@ -350,8 +350,8 @@ public class ImagePanel extends javax.swing.JPanel {
      */
     private void paintRespectRatio(Graphics g) {
         //Keep the aspect ratio of the image.
-        int[] size = ImageUtils.keep_ratio_for_size(getWidth(), getHeight(), RenderImage);
-        g.drawImage(RenderImage, size[2], size[3], size[0], size[1], this);
+        int[] size = ImageUtils.keepRatioForSize(getWidth(), getHeight(), renderImage);
+        g.drawImage(renderImage, size[2], size[3], size[0], size[1], this);
     }
 
     /**
@@ -359,7 +359,7 @@ public class ImagePanel extends javax.swing.JPanel {
      * the aspect ratio, and it fills the whole panel.
      */
     private void paintDefault(Graphics g) {
-        g.drawImage(RenderImage, 0, 0, getWidth(), getHeight(), this);
+        g.drawImage(renderImage, 0, 0, getWidth(), getHeight(), this);
     }
 
     /**
@@ -369,22 +369,22 @@ public class ImagePanel extends javax.swing.JPanel {
      * @param g the graphics to paint on
      */
     private void paintsTexture(Graphics g) {
-        if (!(RenderImage instanceof BufferedImage)) {
-            OriginalImage = ImageUtils.toBufferedImage(RenderImage);
-            RenderImage = OriginalImage;
+        if (!(renderImage instanceof BufferedImage)) {
+            originalImage = ImageUtils.toBufferedImage(renderImage);
+            renderImage = originalImage;
         }
         Paint tempPaint = ((Graphics2D) g).getPaint();
-        TexturePaint textpaint = new TexturePaint((BufferedImage) RenderImage, new Rectangle(0, 0, ((BufferedImage) RenderImage).getWidth(), ((BufferedImage) RenderImage).getHeight()));
-        ((Graphics2D) g).setPaint(textpaint);
-        int Xupto = getWidth();
-        if (!repeat_X) {
-            Xupto = ((BufferedImage) RenderImage).getWidth();
+        TexturePaint textPaint = new TexturePaint((BufferedImage) renderImage, new Rectangle(0, 0, ((BufferedImage) renderImage).getWidth(), ((BufferedImage) renderImage).getHeight()));
+        ((Graphics2D) g).setPaint(textPaint);
+        int xLimit = getWidth();
+        if (!repeatX) {
+            xLimit = ((BufferedImage) renderImage).getWidth();
         }
-        int yupto = getHeight();
-        if (!repeat_Y) {
-            yupto = ((BufferedImage) RenderImage).getHeight();
+        int yLimit = getHeight();
+        if (!repeatY) {
+            yLimit = ((BufferedImage) renderImage).getHeight();
         }
-        ((Graphics2D) g).fillRect(0, 0, Xupto, yupto);
+        ((Graphics2D) g).fillRect(0, 0, xLimit, yLimit);
         ((Graphics2D) g).setPaint(tempPaint);
     }
 
@@ -395,9 +395,9 @@ public class ImagePanel extends javax.swing.JPanel {
      * @return the dimensions of the image that is painted.
      */
     public Dimension getImageSize() {
-        if (RenderImage != null) {
-            return new Dimension(RenderImage.getWidth(null) == -1 ? 0 : RenderImage.getWidth(null),
-                    RenderImage.getHeight(null) == -1 ? 0 : RenderImage.getHeight(null));
+        if (renderImage != null) {
+            return new Dimension(renderImage.getWidth(null) == -1 ? 0 : renderImage.getWidth(null),
+                    renderImage.getHeight(null) == -1 ? 0 : renderImage.getHeight(null));
         } else {
             return new Dimension();
         }

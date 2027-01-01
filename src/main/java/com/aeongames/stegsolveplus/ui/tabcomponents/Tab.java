@@ -22,23 +22,23 @@ public abstract class Tab extends javax.swing.JPanel {
      * The index of this tab. It is reported by the pane or set manually, and it
      * is only used to identify the tab in the title.
      */
-    private int TabIndex;
+    private int tabIndex;
 
     /**
      * The text that identifies a tab (panel). It can be composed at run time to
      * show other details, such as the index.
      */
-    private String TabTitle;
+    private String tabTitle;
 
     /**
      * Whether the title can be changed after the constructor sets it.
      */
-    private boolean AllowTitleChange = true;
+    private boolean allowTitleChange = true;
 
     /**
      * Whether the title of the tab must also contain the ID of the tab.
      */
-    private boolean ConcatIdOnTitle = true;
+    private boolean concatIdOnTitle = true;
 
     /**
      * {@inheritDoc}
@@ -47,7 +47,7 @@ public abstract class Tab extends javax.swing.JPanel {
      * javax.swing.JPanel#getName()}
      */
     protected Tab(String title) {
-        TabTitle = title;
+        tabTitle = title;
         super.setName(title);
     }
 
@@ -61,28 +61,28 @@ public abstract class Tab extends javax.swing.JPanel {
      * Sets the cursor of this component to the default one, {@code
      * java.awt.Cursor.DEFAULT_CURSOR}.
      */
-    protected void ClearCursor() {
+    protected void clearCursor() {
         setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
     }
 
     /**
      * Sets the cursor to busy.
      */
-    protected void SetCursorBusy() {
+    protected void setCursorBusy() {
         setCursor(new java.awt.Cursor(java.awt.Cursor.WAIT_CURSOR));
     }
 
     /**
      * Blocks the inputs and sets the cursor to busy. This class has no inputs.
      * The child classes have the components, so it is up to them to define the
-     * correct behavior. Remember to use {@link #busyCursor()} or {@link
+     * correct behavior. Remember to use {@link #setCursorBusy()} or {@link
      * #clearCursor()} as required.
      */
     protected abstract void setBusy();
 
     /**
      * Makes the inputs and the cursor available again. Remember to use {@link
-     * #busyCursor()} or {@link #clearCursor()} as required.
+     * #setCursorBusy()} or {@link #clearCursor()} as required.
      */
     protected abstract void setAvailable();
 
@@ -94,14 +94,14 @@ public abstract class Tab extends javax.swing.JPanel {
      */
     @Override
     public final String getName() {
-        var tmptitle = TabTitle;
-        if (tmptitle == null) {
-            tmptitle = super.getName();
+        var temporaryTitle = tabTitle;
+        if (temporaryTitle == null) {
+            temporaryTitle = super.getName();
         }
-        if (ConcatIdOnTitle && TabIndex>=0) {
-            tmptitle = String.format("%d.%s", (TabIndex + 1), TabTitle);
+        if (concatIdOnTitle && tabIndex>=0) {
+            temporaryTitle = String.format("%d.%s", (tabIndex + 1), tabTitle);
         }
-        return tmptitle;
+        return temporaryTitle;
     }
 
     /**
@@ -119,16 +119,16 @@ public abstract class Tab extends javax.swing.JPanel {
      * @return true if the title can be changed, false otherwise
      */
     public boolean allowChange() {
-        return AllowTitleChange;
+        return allowTitleChange;
     }
 
     /**
      * Sets if the name of the tab can be changed.
      *
-     * @param changeallow true if the title can be changed.
+     * @param isAllowed true if the title can be changed.
      */
-    protected final void setAllowChange(boolean changeallow) {
-        AllowTitleChange = changeallow;
+    protected final void setAllowChange(boolean isAllowed) {
+        allowTitleChange = isAllowed;
     }
 
     /**
@@ -152,9 +152,9 @@ public abstract class Tab extends javax.swing.JPanel {
      * the old and new titles are the same.
      */
     public boolean setTitle(String newTitle) {
-        if (AllowTitleChange && (TabTitle == null || !TabTitle.equals(newTitle)) ) {
-            TabTitle = newTitle;
-            super.setName(TabTitle);
+        if (allowTitleChange && (tabTitle == null || !tabTitle.equals(newTitle)) ) {
+            tabTitle = newTitle;
+            super.setName(tabTitle);
             return true;
         } else {
             return false;
@@ -169,9 +169,9 @@ public abstract class Tab extends javax.swing.JPanel {
      */
     @Override
     public void setName(String name) {
-        if (AllowTitleChange) {
-            TabTitle = name;
-            super.setName(TabTitle);
+        if (allowTitleChange) {
+            tabTitle = name;
+            super.setName(tabTitle);
         }
     }
 
@@ -181,9 +181,9 @@ public abstract class Tab extends javax.swing.JPanel {
      *
      * @param newTitle the new title
      */
-    protected void _InternalSetTitle(String newTitle) {
-        TabTitle = newTitle;
-        super.setName(TabTitle);
+    protected void setInternalTitle(String newTitle) {
+        tabTitle = newTitle;
+        super.setName(tabTitle);
     }
 
     /**
@@ -192,7 +192,7 @@ public abstract class Tab extends javax.swing.JPanel {
      * @param location the location of this tab
      */
     public void setTabID(int location) {
-        this.TabIndex = location;
+        this.tabIndex = location;
     }
 
     /**
@@ -229,5 +229,5 @@ public abstract class Tab extends javax.swing.JPanel {
      * are ignored, and the cleanup is done.)
      * @return true if the tab can be closed, false if it must stay open
      */
-    public abstract boolean Close(boolean force);
+    public abstract boolean close(boolean force);
 }

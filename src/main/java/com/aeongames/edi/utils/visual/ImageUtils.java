@@ -29,8 +29,8 @@ public class ImageUtils {
      *
      * @return a new BufferedImage that supports ARGB (RGB + alpha)
      */
-    public static BufferedImage createBIemptyCopy(Dimension dim) {
-        return createBIemptyCopy(dim,BufferedImage.TYPE_INT_ARGB);
+    public static BufferedImage createEmptyCopy(Dimension dim) {
+        return createEmptyCopy(dim,BufferedImage.TYPE_INT_ARGB);
     }
 
     /**
@@ -40,8 +40,8 @@ public class ImageUtils {
      * @return a new BufferedImage that supports RGB, but without an alpha
      * channel
      */
-    public static BufferedImage createBINoAlphaemptyCopy(Dimension dim) {
-        return createBIemptyCopy(dim,BufferedImage.TYPE_INT_RGB);
+    public static BufferedImage createEmptyRgbCopy(Dimension dim) {
+        return createEmptyCopy(dim,BufferedImage.TYPE_INT_RGB);
     }
 
     /**
@@ -53,22 +53,22 @@ public class ImageUtils {
      * @return a new BufferedImage with the same dimensions as the original
      * @throws NullPointerException if the original image is null (it failed to
      * load)
-     * @see ColorSpace
-     * @see #TYPE_INT_RGB
-     * @see #TYPE_INT_ARGB
-     * @see #TYPE_INT_ARGB_PRE
-     * @see #TYPE_INT_BGR
-     * @see #TYPE_3BYTE_BGR
-     * @see #TYPE_4BYTE_ABGR
-     * @see #TYPE_4BYTE_ABGR_PRE
-     * @see #TYPE_BYTE_GRAY
-     * @see #TYPE_USHORT_GRAY
-     * @see #TYPE_BYTE_BINARY
-     * @see #TYPE_BYTE_INDEXED
-     * @see #TYPE_USHORT_565_RGB
-     * @see #TYPE_USHORT_555_RGB
+     * @see java.awt.color.ColorSpace
+     * @see BufferedImage#TYPE_INT_RGB
+     * @see BufferedImage#TYPE_INT_ARGB
+     * @see BufferedImage#TYPE_INT_ARGB_PRE
+     * @see BufferedImage#TYPE_INT_BGR
+     * @see BufferedImage#TYPE_3BYTE_BGR
+     * @see BufferedImage#TYPE_4BYTE_ABGR
+     * @see BufferedImage#TYPE_4BYTE_ABGR_PRE
+     * @see BufferedImage#TYPE_BYTE_GRAY
+     * @see BufferedImage#TYPE_USHORT_GRAY
+     * @see BufferedImage#TYPE_BYTE_BINARY
+     * @see BufferedImage#TYPE_BYTE_INDEXED
+     * @see BufferedImage#TYPE_USHORT_565_RGB
+     * @see BufferedImage#TYPE_USHORT_555_RGB
      */
-    public static BufferedImage createBIemptyCopy(Dimension dim, int type) {
+    public static BufferedImage createEmptyCopy(Dimension dim, int type) {
         return new BufferedImage((int) dim.getWidth(), (int) dim.getHeight(), type);
     }
     // </editor-fold>
@@ -80,20 +80,20 @@ public class ImageUtils {
      *
      * @param width the width of the container where the image will be placed
      * @param height the height of the container where the image will be placed
-     * @param to_resize the image for which we calculate the ratio
+     * @param toResize the image for which we calculate the ratio
      * @return an array of integers with these values: 0 = the width to use, 1 =
      * the height to use, 2 = the horizontal position of the image, 3 = the
      * vertical position of the image.
      */
-    public static int[] keep_ratio_for_size(int width, int height, Image to_resize) {
-        double scale = determineImageScale(to_resize.getWidth(null), to_resize.getHeight(null), width, height);
-        var WidthToUse = (int) (to_resize.getWidth(null) * scale);
-        var HeightToUse = (int) (to_resize.getHeight(null) * scale);
-        WidthToUse = (WidthToUse < 1) ? 1 : WidthToUse;
-        HeightToUse = (HeightToUse < 1) ? 1 : HeightToUse;
-        var PositionForW = width / 2 - WidthToUse / 2;
-        var PositionForH = height / 2 - HeightToUse / 2;
-        return new int[]{WidthToUse, HeightToUse, PositionForW, PositionForH};
+    public static int[] keepRatioForSize(int width, int height, Image toResize) {
+        double scale = determineImageScale(toResize.getWidth(null), toResize.getHeight(null), width, height);
+        var widthToUse = (int) (toResize.getWidth(null) * scale);
+        var heightToUse = (int) (toResize.getHeight(null) * scale);
+        widthToUse = (widthToUse < 1) ? 1 : widthToUse;
+        heightToUse = (heightToUse < 1) ? 1 : heightToUse;
+        var positionForW = width / 2 - widthToUse / 2;
+        var positionForH = height / 2 - heightToUse / 2;
+        return new int[]{widthToUse, heightToUse, positionForW, positionForH};
     }
 
     /**
@@ -101,9 +101,9 @@ public class ImageUtils {
      * scales.
      */
     private static double determineImageScale(int sourceWidth, int sourceHeight, int targetWidth, int targetHeight) {
-        double scalex = (double) targetWidth / sourceWidth;
-        double scaley = (double) targetHeight / sourceHeight;
-        return Math.min(scalex, scaley);
+        double scaleX = (double) targetWidth / sourceWidth;
+        double scaleY = (double) targetHeight / sourceHeight;
+        return Math.min(scaleX, scaleY);
     }
 
     /**
@@ -131,7 +131,7 @@ public class ImageUtils {
         }
         // Determine if the image or its pixels have alpha.
         boolean hasAlpha = hasAlpha(image);
-        BufferedImage bimage = null;
+        BufferedImage bufferedImage = null;
         int transparency = (hasAlpha)
                 ? Transparency.BITMASK
                 : Transparency.OPAQUE;
@@ -140,7 +140,7 @@ public class ImageUtils {
             // Create the BufferedImage.
             GraphicsDevice gs = ge.getDefaultScreenDevice();
             GraphicsConfiguration gc = gs.getDefaultConfiguration();
-            bimage = gc.createCompatibleImage(
+            bufferedImage = gc.createCompatibleImage(
                     image.getWidth(null),
                     image.getHeight(null),
                     transparency);
@@ -148,17 +148,17 @@ public class ImageUtils {
             // The system does not have a screen.
         }
 
-        if (bimage == null) {
+        if (bufferedImage == null) {
             // Create a BufferedImage with the default color model.
             var type = (hasAlpha) ? BufferedImage.TYPE_INT_ARGB
                     : BufferedImage.TYPE_INT_RGB;
-            bimage = new BufferedImage(image.getWidth(null), image.getHeight(null), type);
+            bufferedImage = new BufferedImage(image.getWidth(null), image.getHeight(null), type);
         }
         // Copy the image to the BufferedImage.
-        Graphics g = bimage.getGraphics();
+        Graphics g = bufferedImage.getGraphics();
         g.drawImage(image, 0, 0, null);
         g.dispose();
-        return bimage;
+        return bufferedImage;
     }
 
     /**
@@ -177,11 +177,11 @@ public class ImageUtils {
         } else if (image instanceof BufferedImage buff) {
             return buff;
         }
-        BufferedImage bimage = toBufferedImage(image);
+        BufferedImage bufferedImage = toBufferedImage(image);
         if (releaseOg) {
             image.flush();
         }
-        return bimage;
+        return bufferedImage;
     }
 
     /**
@@ -191,20 +191,20 @@ public class ImageUtils {
      * @param source the image to copy.
      * @param width the desired width
      * @param height the desired height
-     * @param OptionalHint an optional hint for the resize.
+     * @param optionalHint an optional hint for the resize.
      * @return a resized copy of the image.
      */
-    public static ImageIcon ScaleImageIcon(ImageIcon source, int width, int height, Integer OptionalHint) {
+    public static ImageIcon scaleImageIcon(ImageIcon source, int width, int height, Integer optionalHint) {
         Image image = source.getImage();
-        var opthint = Optional.ofNullable(OptionalHint);
+        var hintValue = Optional.ofNullable(optionalHint);
         int hint;
-        if (opthint.isPresent()) {
-            hint = opthint.get();
+        if (hintValue.isPresent()) {
+            hint = hintValue.get();
         } else {
             hint = java.awt.Image.SCALE_SMOOTH;
         }
-        Image newimg = image.getScaledInstance(width, height, hint); // Scale it the smooth way.
-        return new ImageIcon(newimg);
+        Image newImage = image.getScaledInstance(width, height, hint); // Scale it the smooth way.
+        return new ImageIcon(newImage);
     }
 
     /**
@@ -215,8 +215,8 @@ public class ImageUtils {
      * @param height the desired height
      * @return a resized copy of the image.
      */
-    public static ImageIcon ScaleImageIcon(ImageIcon source, int width, int height) {
-        return ScaleImageIcon(source, width, height, null);
+    public static ImageIcon scaleImageIcon(ImageIcon source, int width, int height) {
+        return scaleImageIcon(source, width, height, null);
     }
 
     /**
@@ -226,11 +226,11 @@ public class ImageUtils {
      * @param source the image to copy.
      * @param width the desired width
      * @param height the desired height
-     * @param Hint the hint for the resize.
+     * @param hint the hint for the resize.
      * @return a resized copy of the image.
      */
-    public static ImageIcon ScaleImageIcon(ImageIcon source, int width, int height, int Hint) {
-        return ScaleImageIcon(source, width, height, Integer.valueOf(Hint));
+    public static ImageIcon scaleImageIcon(ImageIcon source, int width, int height, int hint) {
+        return scaleImageIcon(source, width, height, Integer.valueOf(hint));
     }
 
     /**

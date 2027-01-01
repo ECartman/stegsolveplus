@@ -20,8 +20,8 @@ import java.util.function.Predicate;
  */
 public class GlassFileDnDPanel extends javax.swing.JPanel {
 
-    private short Alphalevel;
-    private float ImageAlpha;
+    private short alphaLevel;
+    private float imageAlpha;
     private final Predicate<Component> dndHelper;
 
     /**
@@ -38,19 +38,19 @@ public class GlassFileDnDPanel extends javax.swing.JPanel {
     /**
      * Makes the panel visible, BUT completely transparent.
      *
-     * @param Invisible true for completely transparent
+     * @param invisible true for completely transparent
      */
-    public void setInvisible(boolean Invisible) {
-        var alpha = translucentImagedPanel1.getpanelAlpha();
+    public void setInvisible(boolean invisible) {
+        var alpha = translucentImagedPanel1.getPanelAlpha();
         if (alpha != 0) {
-            Alphalevel = alpha;
+            alphaLevel = alpha;
         }
-        var alphaimg = translucentImagedPanel1.getImageAlphaLevel();
-        if (alphaimg != 0) {
-            ImageAlpha = alphaimg;
+        var alphaImage = translucentImagedPanel1.getImageAlphaLevel();
+        if (alphaImage != 0) {
+            imageAlpha = alphaImage;
         }
-        translucentImagedPanel1.setPanelTransparency(Invisible ? 0 : Alphalevel);
-        translucentImagedPanel1.setImageTransparency(Invisible ? 0 : ImageAlpha);
+        translucentImagedPanel1.setPanelTransparency(invisible ? 0 : alphaLevel);
+        translucentImagedPanel1.setImageTransparency(invisible ? 0 : imageAlpha);
     }
 
     @Override

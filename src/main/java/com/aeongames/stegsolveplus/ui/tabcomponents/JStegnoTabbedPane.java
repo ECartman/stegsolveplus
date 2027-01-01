@@ -36,7 +36,7 @@ public class JStegnoTabbedPane extends JAeonTabPane {
         var closeComponent = new TabClose(this);
         setTabComponentAt(index, closeComponent);
         //Update the information of the component.
-        closeComponent.Update(index);
+        closeComponent.update(index);
         updateTabTitles(index);
     }
 
@@ -58,29 +58,29 @@ public class JStegnoTabbedPane extends JAeonTabPane {
      * Updates the number and the title of the tabs, because they change when a
      * tab is added or removed.
      *
-     * @param DirtyIndex the first tab to update.
+     * @param dirtyIndex the first tab to update.
      */
-    private void updateTabTitles(int DirtyIndex) {
-        for (int x = DirtyIndex; x < getTabCount(); x++) {
+    private void updateTabTitles(int dirtyIndex) {
+        for (int x = dirtyIndex; x < getTabCount(); x++) {
             var component = getComponentAt(x);
             if (component instanceof Tab tab) {
                 tab.setTabID(x);
-                var newtitle =tab.getTitle();
-                setTitleAt(x,newtitle );
-                setToolTipTextAt(x,newtitle);
+                var newTitle =tab.getTitle();
+                setTitleAt(x,newTitle );
+                setToolTipTextAt(x,newTitle);
             } else if (component != null) {
-                var oldtitle = component.getName();
-                oldtitle = Objects.requireNonNullElse(oldtitle, getTitleAt(x));
-                int index = oldtitle.indexOf(".");
+                var oldTitle = component.getName();
+                oldTitle = Objects.requireNonNullElse(oldTitle, getTitleAt(x));
+                int index = oldTitle.indexOf(".");
                 if (index > -1) {
-                    oldtitle = oldtitle.substring(index);
+                    oldTitle = oldTitle.substring(index);
                 }
-                oldtitle = String.format("%d.%s", (x + 1), oldtitle);
-                setTitleAt(x, oldtitle);
-                setToolTipTextAt(x,oldtitle);
+                oldTitle = String.format("%d.%s", (x + 1), oldTitle);
+                setTitleAt(x, oldTitle);
+                setToolTipTextAt(x,oldTitle);
             }
             if (getTabComponentAt(x) instanceof TabClose tabClose) {
-                tabClose.Update();
+                tabClose.update();
             }
         }
     }

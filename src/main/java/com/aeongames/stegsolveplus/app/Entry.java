@@ -11,7 +11,7 @@ package com.aeongames.stegsolveplus.app;
 
 import com.aeongames.stegsolveplus.ui.LafFunctions;
 import com.aeongames.stegsolveplus.ui.MainFrame;
-import static com.aeongames.stegsolveplus.ui.MainFrame.UIlogger;
+import static com.aeongames.stegsolveplus.ui.MainFrame.uiLogger;
 import java.util.logging.Level;
 import javax.swing.SwingUtilities;
 
@@ -31,13 +31,13 @@ public class Entry {
      */
     public static void main(String[] args) {
         SwingUtilities.invokeLater(() -> {
-            LafFunctions.InitLAF();
+            LafFunctions.initLaf();
             try {
                 MainFrame frame = new MainFrame();
                 frame.setVisible(true);
             } catch (Exception e) {
                 //Log the error.
-                UIlogger.log(Level.SEVERE, "Exception in main, something crashed", e);
+                uiLogger.log(Level.SEVERE, "Exception in main, something crashed", e);
                 throw e;
             }
         });

@@ -39,7 +39,7 @@ public class TranslucentImagedPanel extends TranslucentPanel {
      * The policy to resize or paint the image. The default is to scale only to
      * a smaller size.
      */
-    private ImageScaleComponents ScalePolicy = ImageScaleComponents.SCALE_SMALL_ONLY;
+    private ImageScaleComponents scalePolicy = ImageScaleComponents.SCALE_SMALL_ONLY;
     /**
      * The location of the default image, which is used when none is provided.
      */
@@ -47,11 +47,11 @@ public class TranslucentImagedPanel extends TranslucentPanel {
     /**
      * The image to show or process.
      */
-    private Image OriginalImage = null;
+    private Image originalImage = null;
     /**
      * The image to show or process.
      */
-    private Image RenderImage;
+    private Image renderImage;
     /**
      * The transparency level of the image.
      */
@@ -60,7 +60,7 @@ public class TranslucentImagedPanel extends TranslucentPanel {
      * If the texture is enabled, these 2 settings tell if it must be repeated
      * on the X axis or on the Y axis, or on both.
      */
-    private boolean repeat_X = true, repeat_Y = true;
+    private boolean repeatX = true, repeatY = true;
     /**
      * The minimum transparency.
      */
@@ -81,11 +81,11 @@ public class TranslucentImagedPanel extends TranslucentPanel {
      * transparency. It can also draw an image as its background, instead of a
      * boring color.
      *
-     * @param todisplay the image to draw over the color of the panel
+     * @param toDisplay the image to draw over the color of the panel
      */
-    public TranslucentImagedPanel(Image todisplay) {
-        if (todisplay != null) {
-            RenderImage = todisplay;
+    public TranslucentImagedPanel(Image toDisplay) {
+        if (toDisplay != null) {
+            renderImage = toDisplay;
         } else {
             readDefault();
         }
@@ -97,12 +97,12 @@ public class TranslucentImagedPanel extends TranslucentPanel {
      * transparency. It can also draw an image as its background, instead of a
      * boring color.
      *
-     * @param todisplay the image to draw over the color of the panel
+     * @param toDisplay the image to draw over the color of the panel
      * @param alpha a value between {@link #MIN_TRANSPARENCY} and {@code 1.0f}
      */
-    public TranslucentImagedPanel(Image todisplay, float alpha) {
-        if (todisplay != null) {
-            RenderImage = todisplay;
+    public TranslucentImagedPanel(Image toDisplay, float alpha) {
+        if (toDisplay != null) {
+            renderImage = toDisplay;
         } else {
             readDefault();
         }
@@ -117,7 +117,7 @@ public class TranslucentImagedPanel extends TranslucentPanel {
      * Sets the dimensions of this panel to the ones of the image.
      */
     private void set() {
-        java.awt.Dimension size = new java.awt.Dimension(RenderImage.getWidth(this), RenderImage.getHeight(this));
+        java.awt.Dimension size = new java.awt.Dimension(renderImage.getWidth(this), renderImage.getHeight(this));
         setSize(size);
     }
 
@@ -126,35 +126,35 @@ public class TranslucentImagedPanel extends TranslucentPanel {
      * sets the image.
      */
     private void config() {
-        if (Objects.isNull(RenderImage)) {
+        if (Objects.isNull(renderImage)) {
             return;//There is nothing to prepare.
         }
         if (translucent < MIN_TRANSPARENCY || translucent > 1.0f) {
             return;
         }
-        if(translucent == 1.0f && OriginalImage !=null){
-            RenderImage = OriginalImage;
+        if(translucent == 1.0f && originalImage !=null){
+            renderImage = originalImage;
             return;
         }
-        BufferedImage BuffOrigin;
-        if (RenderImage instanceof BufferedImage providedBuffIma) {
-            BuffOrigin = providedBuffIma;
+        BufferedImage buffOrigin;
+        if (renderImage instanceof BufferedImage providedImage) {
+            buffOrigin = providedImage;
         } else {
-            BuffOrigin = ImageUtils.toBufferedImage(RenderImage);
+            buffOrigin = ImageUtils.toBufferedImage(renderImage);
         }
         /*
-         * The checks are done. BuffOrigin COULD be null here. Then the code
+         * The checks are done. buffOrigin COULD be null here. Then the code
          * SHOULD fail, and that is OK.
          */
-        if (BuffOrigin.getType() != BufferedImage.TRANSLUCENT) {
-            var TransparentAppliedBuffer = new BufferedImage(BuffOrigin.getWidth(), BuffOrigin.getHeight(), BufferedImage.TRANSLUCENT);
-            Graphics2D g2 = TransparentAppliedBuffer.createGraphics();
+        if (buffOrigin.getType() != BufferedImage.TRANSLUCENT) {
+            var transparentAppliedBuffer = new BufferedImage(buffOrigin.getWidth(), buffOrigin.getHeight(), BufferedImage.TRANSLUCENT);
+            Graphics2D g2 = transparentAppliedBuffer.createGraphics();
             g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, translucent));
-            g2.drawImage(BuffOrigin, null, 0, 0);
+            g2.drawImage(buffOrigin, null, 0, 0);
             // Let go of all the system resources of this Graphics.
             g2.dispose();
-            OriginalImage = RenderImage;
-            RenderImage = TransparentAppliedBuffer;
+            originalImage = renderImage;
+            renderImage = transparentAppliedBuffer;
         }
     }
 
@@ -163,10 +163,10 @@ public class TranslucentImagedPanel extends TranslucentPanel {
      */
     private void readDefault() {
         try {
-            this.RenderImage = ImageIO.read(this.getClass().getResource(DEF_LOGO));
+            this.renderImage = ImageIO.read(this.getClass().getResource(DEF_LOGO));
         } catch (IOException ex) {
             try {
-                this.RenderImage = java.awt.Toolkit.getDefaultToolkit().getImage(this.getClass().getResource(DEF_LOGO));
+                this.renderImage = java.awt.Toolkit.getDefaultToolkit().getImage(this.getClass().getResource(DEF_LOGO));
             } catch (Exception sub) {
                 Logger.getLogger(TranslucentImagedPanel.class.getName()).log(Level.SEVERE, null, sub);
             }
@@ -186,26 +186,26 @@ public class TranslucentImagedPanel extends TranslucentPanel {
      */
     public void setBackgroundPolicy(ImageScaleComponents policy) {
         Objects.requireNonNull(policy, "Invalid policy");
-        ScalePolicy = policy;
+        scalePolicy = policy;
     }
 
     /**
      * Changes the image of the panel.
      *
-     * @param todisplay the image to show
+     * @param toDisplay the image to show
      * @return true if the image was changed. If it is the same as before, it
      * returns false.
      */
-    public final boolean changeImage(Image todisplay) {
+    public final boolean changeImage(Image toDisplay) {
         boolean result = false;
-        if (todisplay == null) {
-            OriginalImage = null;
+        if (toDisplay == null) {
+            originalImage = null;
             readDefault();
         } else {
-            if ((OriginalImage != null && OriginalImage != todisplay)
-                    || RenderImage != todisplay) {
-                RenderImage = todisplay;
-                OriginalImage = null;
+            if ((originalImage != null && originalImage != toDisplay)
+                    || renderImage != toDisplay) {
+                renderImage = toDisplay;
+                originalImage = null;
                 config();
             }
             result = true;
@@ -236,7 +236,7 @@ public class TranslucentImagedPanel extends TranslucentPanel {
      */
     protected final void returnToDefault() {
         readDefault();
-        OriginalImage = null;
+        originalImage = null;
         translucent = 1.0f;
         repaint();
     }
@@ -247,15 +247,15 @@ public class TranslucentImagedPanel extends TranslucentPanel {
      * @return the current policy
      */
     public final ImageScaleComponents getBackgroundScalePolicy() {
-        return ScalePolicy;
+        return scalePolicy;
     }
 
     public final void setRepeatX(boolean repeat) {
-        repeat_X = repeat;
+        repeatX = repeat;
     }
 
     public final void setRepeatY(boolean repeat) {
-        repeat_Y = repeat;
+        repeatY = repeat;
     }
 
     @Override
@@ -270,7 +270,7 @@ public class TranslucentImagedPanel extends TranslucentPanel {
 //            g2d.setRenderingHint(RenderingHints.KEY_RENDERING,
 //                RenderingHints.VALUE_RENDER_QUALITY);
         }
-        switch (ScalePolicy) {
+        switch (scalePolicy) {
             case SCALE_ALWAYS:
                 paintRespectRatio(g);
                 break;
@@ -293,10 +293,10 @@ public class TranslucentImagedPanel extends TranslucentPanel {
      * aspect ratio, so the image looks as it should. It is also centered.
      */
     private void paintToSize(Graphics g) {
-        if (RenderImage.getWidth(null) > -1 && RenderImage.getWidth(null) < getWidth() && RenderImage.getHeight(null) < getHeight()) {
-            int Width = (getWidth() / 2) - RenderImage.getWidth(null) / 2;
-            int Height = (getHeight() / 2) - RenderImage.getHeight(null) / 2;
-            g.drawImage(RenderImage, Width, Height, RenderImage.getWidth(null), RenderImage.getHeight(null), this);
+        if (renderImage.getWidth(null) > -1 && renderImage.getWidth(null) < getWidth() && renderImage.getHeight(null) < getHeight()) {
+            int width = (getWidth() / 2) - renderImage.getWidth(null) / 2;
+            int height = (getHeight() / 2) - renderImage.getHeight(null) / 2;
+            g.drawImage(renderImage, width, height, renderImage.getWidth(null), renderImage.getHeight(null), this);
         } else {
             paintRespectRatio(g);
         }
@@ -309,8 +309,8 @@ public class TranslucentImagedPanel extends TranslucentPanel {
      */
     private void paintRespectRatio(Graphics g) {
         //Keep the aspect ratio of the image.
-        int[] size = ImageUtils.keep_ratio_for_size(getWidth(), getHeight(), RenderImage);
-        g.drawImage(RenderImage, size[2], size[3], size[0], size[1], this);
+        int[] size = ImageUtils.keepRatioForSize(getWidth(), getHeight(), renderImage);
+        g.drawImage(renderImage, size[2], size[3], size[0], size[1], this);
     }
 
     /**
@@ -318,7 +318,7 @@ public class TranslucentImagedPanel extends TranslucentPanel {
      * the aspect ratio, and it fills the whole panel.
      */
     private void paintDefault(Graphics g) {
-        g.drawImage(RenderImage, 0, 0, getWidth(), getHeight(), this);
+        g.drawImage(renderImage, 0, 0, getWidth(), getHeight(), this);
     }
 
     /**
@@ -328,25 +328,25 @@ public class TranslucentImagedPanel extends TranslucentPanel {
      * @param g the graphics to paint on
      */
     private void paintsTexture(Graphics g) {
-        if (!(RenderImage instanceof BufferedImage)) {
-            OriginalImage = ImageUtils.toBufferedImage(RenderImage);
-            RenderImage = OriginalImage;
+        if (!(renderImage instanceof BufferedImage)) {
+            originalImage = ImageUtils.toBufferedImage(renderImage);
+            renderImage = originalImage;
         }
         Paint tempPaint = ((Graphics2D) g).getPaint();
-        TexturePaint textpaint = new TexturePaint((BufferedImage) RenderImage, new Rectangle(0, 0, ((BufferedImage) RenderImage).getWidth(), ((BufferedImage) RenderImage).getHeight()));
+        TexturePaint textPaint = new TexturePaint((BufferedImage) renderImage, new Rectangle(0, 0, ((BufferedImage) renderImage).getWidth(), ((BufferedImage) renderImage).getHeight()));
         if (g instanceof Graphics2D g2d) {
-            g2d.setPaint(textpaint);
+            g2d.setPaint(textPaint);
         }
-        int Xupto = getWidth();
-        if (!repeat_X) {
-            Xupto = ((BufferedImage) RenderImage).getWidth();
+        int xLimit = getWidth();
+        if (!repeatX) {
+            xLimit = ((BufferedImage) renderImage).getWidth();
         }
-        int yupto = getHeight();
-        if (!repeat_Y) {
-            yupto = ((BufferedImage) RenderImage).getHeight();
+        int yLimit = getHeight();
+        if (!repeatY) {
+            yLimit = ((BufferedImage) renderImage).getHeight();
         }
         if (g instanceof Graphics2D g2d) {
-            g2d.fillRect(0, 0, Xupto, yupto);
+            g2d.fillRect(0, 0, xLimit, yLimit);
             g2d.setPaint(tempPaint);
         }
     }
@@ -358,9 +358,9 @@ public class TranslucentImagedPanel extends TranslucentPanel {
      * @return the dimensions of the image.
      */
     public Dimension getImageSize() {
-        if (RenderImage != null) {
-            return new Dimension(RenderImage.getWidth(null) == -1 ? 0 : RenderImage.getWidth(null),
-                    RenderImage.getHeight(null) == -1 ? 0 : RenderImage.getHeight(null));
+        if (renderImage != null) {
+            return new Dimension(renderImage.getWidth(null) == -1 ? 0 : renderImage.getWidth(null),
+                    renderImage.getHeight(null) == -1 ? 0 : renderImage.getHeight(null));
         } else {
             return new Dimension();
         }

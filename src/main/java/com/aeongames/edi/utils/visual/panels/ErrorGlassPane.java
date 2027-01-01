@@ -21,17 +21,17 @@ import org.pushingpixels.radiance.theming.internal.RadianceSynapse;
 
 /**
  *
- * @author Eduardo V<cartman AeonGames.com>
+ * @author Eduardo V
  */
 public class ErrorGlassPane extends javax.swing.JPanel {
     private Consumer<Void> callback;
-    private ErrorData errdata;
+    private ErrorData errorData;
 
     /**
      * Creates new form ErrorGlassPane
      */
     public ErrorGlassPane(ErrorData err,Consumer<Void> callback) {
-        errdata = Objects.requireNonNull(err, "The error data cannot be null");
+        errorData = Objects.requireNonNull(err, "The error data cannot be null");
         initComponents();
         this.callback=callback;
         addMouseListener(new MouseAdapter() {
@@ -43,18 +43,18 @@ public class ErrorGlassPane extends javax.swing.JPanel {
         setVisible(false);
     }
 
-    public void ChangeError(ErrorData err,Consumer<Void> callback) {
-        errdata = Objects.requireNonNull(err, "The error data cannot be null");
+    public void changeError(ErrorData err,Consumer<Void> callback) {
+        errorData = Objects.requireNonNull(err, "The error data cannot be null");
         this.callback=callback;
         update();
     }
 
     private void update() {
         //The error data should not be null at this point.
-        LbErrorTitle.setText(errdata.getErrorTitle());
-        LbErrorTitle.setToolTipText(errdata.getErrorTitle());
-        txtmessage.setText(StringEscapeUtils.escapeHtml4(errdata.getErrorMessage()));
-        txtstack.setText(errdata.getErrorStack());
+        errorTitleLabel.setText(errorData.getErrorTitle());
+        errorTitleLabel.setToolTipText(errorData.getErrorTitle());
+        txtMessage.setText(StringEscapeUtils.escapeHtml4(errorData.getErrorMessage()));
+        txtStack.setText(errorData.getErrorStack());
     }
 
     /**
@@ -65,22 +65,22 @@ public class ErrorGlassPane extends javax.swing.JPanel {
     // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
     private void initComponents() {
 
-        translucentpanel1 = new com.aeongames.edi.utils.visual.panels.TranslucentPanel();
+        translucentPanel1 = new com.aeongames.edi.utils.visual.panels.TranslucentPanel();
         filler1 = new javax.swing.Box.Filler(new java.awt.Dimension(30, 0), new java.awt.Dimension(30, 0), new java.awt.Dimension(3000, 0));
         jPanel1 = new javax.swing.JPanel();
         filler3 = new javax.swing.Box.Filler(new java.awt.Dimension(0, 10), new java.awt.Dimension(0, 10), new java.awt.Dimension(0, 500));
-        translucentpanel2 = new com.aeongames.edi.utils.visual.panels.TranslucentPanel();
+        translucentPanel2 = new com.aeongames.edi.utils.visual.panels.TranslucentPanel();
         jPanel2 = new javax.swing.JPanel();
-        LbErrorTitle = new javax.swing.JLabel();
-        closebt = new SimpleCloseButton();
+        errorTitleLabel = new javax.swing.JLabel();
+        closeButton = new SimpleCloseButton();
         jLabel2 = new javax.swing.JLabel();
         jPanel5 = new javax.swing.JPanel();
         jLabel1 = new javax.swing.JLabel();
         pstack = new javax.swing.JPanel();
         jScrollPane2 = new javax.swing.JScrollPane();
-        txtstack = new javax.swing.JTextArea();
+        txtStack = new javax.swing.JTextArea();
         jScrollPane3 = new javax.swing.JScrollPane();
-        txtmessage = new com.aeongames.edi.utils.visual.TranslucentTextPane();
+        txtMessage = new com.aeongames.edi.utils.visual.TranslucentTextPane();
         filler4 = new javax.swing.Box.Filler(new java.awt.Dimension(0, 20), new java.awt.Dimension(0, 20), new java.awt.Dimension(0, 900));
         filler2 = new javax.swing.Box.Filler(new java.awt.Dimension(30, 0), new java.awt.Dimension(30, 0), new java.awt.Dimension(3000, 0));
 
@@ -92,44 +92,44 @@ public class ErrorGlassPane extends javax.swing.JPanel {
             }
         });
 
-        translucentpanel1.setBackground(new java.awt.Color(0, 0, 0));
-        translucentpanel1.addMouseListener(new java.awt.event.MouseAdapter() {
+        translucentPanel1.setBackground(new java.awt.Color(0, 0, 0));
+        translucentPanel1.addMouseListener(new java.awt.event.MouseAdapter() {
             public void mouseClicked(java.awt.event.MouseEvent evt) {
-                translucentpanel1MouseClicked(evt);
+                translucentPanel1MouseClicked(evt);
             }
         });
-        translucentpanel1.setLayout(new javax.swing.BoxLayout(translucentpanel1, javax.swing.BoxLayout.LINE_AXIS));
-        translucentpanel1.add(filler1);
+        translucentPanel1.setLayout(new javax.swing.BoxLayout(translucentPanel1, javax.swing.BoxLayout.LINE_AXIS));
+        translucentPanel1.add(filler1);
 
         jPanel1.setOpaque(false);
         jPanel1.setLayout(new javax.swing.BoxLayout(jPanel1, javax.swing.BoxLayout.PAGE_AXIS));
         jPanel1.add(filler3);
 
-        translucentpanel2.setArcHeight(17);
-        translucentpanel2.setArcWidth(17);
-        translucentpanel2.addMouseListener(new MouseAdapter() {
+        translucentPanel2.setArcHeight(17);
+        translucentPanel2.setArcWidth(17);
+        translucentPanel2.addMouseListener(new MouseAdapter() {
         });
 
         jPanel2.setOpaque(false);
 
-        LbErrorTitle.setFont(new java.awt.Font("Tahoma", 0, 14)); // NOI18N
-        LbErrorTitle.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
-        LbErrorTitle.setIcon(new javax.swing.ImageIcon(getClass().getResource("/com/aeongames/stegsolveplus/ui/reporterr.png"))); // NOI18N
-        LbErrorTitle.setText("Error");
-        LbErrorTitle.setToolTipText("Execution error");
-        if(errdata!=null&&errdata.getErrorTitle()!=null){
-            LbErrorTitle.setText(errdata.getErrorTitle());
-            LbErrorTitle.setToolTipText(errdata.getErrorTitle());
+        errorTitleLabel.setFont(new java.awt.Font("Tahoma", 0, 14)); // NOI18N
+        errorTitleLabel.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
+        errorTitleLabel.setIcon(new javax.swing.ImageIcon(getClass().getResource("/com/aeongames/stegsolveplus/ui/reporterr.png"))); // NOI18N
+        errorTitleLabel.setText("Error");
+        errorTitleLabel.setToolTipText("Execution error");
+        if(errorData!=null&&errorData.getErrorTitle()!=null){
+            errorTitleLabel.setText(errorData.getErrorTitle());
+            errorTitleLabel.setToolTipText(errorData.getErrorTitle());
         }
 
-        closebt.addActionListener(new java.awt.event.ActionListener() {
+        closeButton.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
-                closebtActionPerformed(evt);
+                closeButtonActionPerformed(evt);
             }
         });
-        closebt.addKeyListener(new java.awt.event.KeyAdapter() {
+        closeButton.addKeyListener(new java.awt.event.KeyAdapter() {
             public void keyTyped(java.awt.event.KeyEvent evt) {
-                closebtKeyTyped(evt);
+                closeButtonKeyTyped(evt);
             }
         });
 
@@ -166,12 +166,12 @@ public class ErrorGlassPane extends javax.swing.JPanel {
 
         pstack.setOpaque(false);
 
-        txtstack.setEditable(false);
-        txtstack.setColumns(20);
-        txtstack.setRows(5);
-        txtstack.setText(errdata!=null? errdata.getErrorStack():"");
-        txtstack.putClientProperty(RadianceSynapse.TEXT_EDIT_CONTEXT_MENU, Boolean.TRUE);
-        jScrollPane2.setViewportView(txtstack);
+        txtStack.setEditable(false);
+        txtStack.setColumns(20);
+        txtStack.setRows(5);
+        txtStack.setText(errorData!=null? errorData.getErrorStack():"");
+        txtStack.putClientProperty(RadianceSynapse.TEXT_EDIT_CONTEXT_MENU, Boolean.TRUE);
+        jScrollPane2.setViewportView(txtStack);
 
         javax.swing.GroupLayout pstackLayout = new javax.swing.GroupLayout(pstack);
         pstack.setLayout(pstackLayout);
@@ -184,10 +184,10 @@ public class ErrorGlassPane extends javax.swing.JPanel {
             .addComponent(jScrollPane2, javax.swing.GroupLayout.DEFAULT_SIZE, 170, Short.MAX_VALUE)
         );
 
-        txtmessage.setEditable(false);
-        txtmessage.setContentType("text/html"); // NOI18N
-        txtmessage.setText(errdata!=null? StringEscapeUtils.escapeHtml4(errdata.getErrorMessage()): "Error");
-        jScrollPane3.setViewportView(txtmessage);
+        txtMessage.setEditable(false);
+        txtMessage.setContentType("text/html"); // NOI18N
+        txtMessage.setText(errorData!=null? StringEscapeUtils.escapeHtml4(errorData.getErrorMessage()): "Error");
+        jScrollPane3.setViewportView(txtMessage);
 
         javax.swing.GroupLayout jPanel2Layout = new javax.swing.GroupLayout(jPanel2);
         jPanel2.setLayout(jPanel2Layout);
@@ -199,9 +199,9 @@ public class ErrorGlassPane extends javax.swing.JPanel {
                 .addGroup(jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                     .addGroup(jPanel2Layout.createSequentialGroup()
                         .addContainerGap()
-                        .addComponent(LbErrorTitle, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                        .addComponent(errorTitleLabel, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
                         .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
-                        .addComponent(closebt, javax.swing.GroupLayout.PREFERRED_SIZE, 17, javax.swing.GroupLayout.PREFERRED_SIZE))
+                        .addComponent(closeButton, javax.swing.GroupLayout.PREFERRED_SIZE, 17, javax.swing.GroupLayout.PREFERRED_SIZE))
                     .addGroup(jPanel2Layout.createSequentialGroup()
                         .addComponent(jLabel2)
                         .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
@@ -212,8 +212,8 @@ public class ErrorGlassPane extends javax.swing.JPanel {
             jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(jPanel2Layout.createSequentialGroup()
                 .addGroup(jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addComponent(LbErrorTitle, javax.swing.GroupLayout.PREFERRED_SIZE, 22, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addComponent(closebt, javax.swing.GroupLayout.PREFERRED_SIZE, 17, javax.swing.GroupLayout.PREFERRED_SIZE))
+                    .addComponent(errorTitleLabel, javax.swing.GroupLayout.PREFERRED_SIZE, 22, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(closeButton, javax.swing.GroupLayout.PREFERRED_SIZE, 17, javax.swing.GroupLayout.PREFERRED_SIZE))
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addGroup(jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                     .addComponent(jLabel2, javax.swing.GroupLayout.PREFERRED_SIZE, 94, javax.swing.GroupLayout.PREFERRED_SIZE)
@@ -226,40 +226,40 @@ public class ErrorGlassPane extends javax.swing.JPanel {
 
         pstack.setVisible(false);
 
-        javax.swing.GroupLayout translucentpanel2Layout = new javax.swing.GroupLayout(translucentpanel2);
-        translucentpanel2.setLayout(translucentpanel2Layout);
-        translucentpanel2Layout.setHorizontalGroup(
-            translucentpanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+        javax.swing.GroupLayout translucentPanel2Layout = new javax.swing.GroupLayout(translucentPanel2);
+        translucentPanel2.setLayout(translucentPanel2Layout);
+        translucentPanel2Layout.setHorizontalGroup(
+            translucentPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addComponent(jPanel2, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
         );
-        translucentpanel2Layout.setVerticalGroup(
-            translucentpanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+        translucentPanel2Layout.setVerticalGroup(
+            translucentPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addComponent(jPanel2, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
         );
 
-        jPanel1.add(translucentpanel2);
+        jPanel1.add(translucentPanel2);
         jPanel1.add(filler4);
 
-        translucentpanel1.add(jPanel1);
-        translucentpanel1.add(filler2);
+        translucentPanel1.add(jPanel1);
+        translucentPanel1.add(filler2);
 
         javax.swing.GroupLayout layout = new javax.swing.GroupLayout(this);
         this.setLayout(layout);
         layout.setHorizontalGroup(
             layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addComponent(translucentpanel1, javax.swing.GroupLayout.DEFAULT_SIZE, 273, Short.MAX_VALUE)
+            .addComponent(translucentPanel1, javax.swing.GroupLayout.DEFAULT_SIZE, 273, Short.MAX_VALUE)
         );
         layout.setVerticalGroup(
             layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addComponent(translucentpanel1, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+            .addComponent(translucentPanel1, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
         );
     }// </editor-fold>//GEN-END:initComponents
 
-    private void closebtActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_closebtActionPerformed
+    private void closeButtonActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_closeButtonActionPerformed
         if(callback!=null){
             callback.accept(null);
         }
-    }//GEN-LAST:event_closebtActionPerformed
+    }//GEN-LAST:event_closeButtonActionPerformed
 
     private void jLabel1ShowStack(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_jLabel1ShowStack
         if (evt.getClickCount() >= 1) {
@@ -275,27 +275,27 @@ public class ErrorGlassPane extends javax.swing.JPanel {
         evt.consume();
     }//GEN-LAST:event_jPanel5ShowStack
 
-    private void translucentpanel1MouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_translucentpanel1MouseClicked
+    private void translucentPanel1MouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_translucentPanel1MouseClicked
         if (evt.getButton() == MouseEvent.BUTTON1 && evt.getClickCount() >= 1) {
             //setVisible(false);
             evt.consume();
         }
-    }//GEN-LAST:event_translucentpanel1MouseClicked
+    }//GEN-LAST:event_translucentPanel1MouseClicked
 
-    private void closebtKeyTyped(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_closebtKeyTyped
+    private void closeButtonKeyTyped(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_closeButtonKeyTyped
         if (evt.getKeyChar() == KeyEvent.VK_ENTER) {
             setVisible(false);
             evt.consume();
         }
-    }//GEN-LAST:event_closebtKeyTyped
+    }//GEN-LAST:event_closeButtonKeyTyped
 
     private void formComponentShown(java.awt.event.ComponentEvent evt) {//GEN-FIRST:event_formComponentShown
         //closebt.requestFocusInWindow();
-        closebt.setVisible(false);
+        closeButton.setVisible(false);
     }//GEN-LAST:event_formComponentShown
     // Variables declaration - do not modify//GEN-BEGIN:variables
-    private javax.swing.JLabel LbErrorTitle;
-    private javax.swing.JButton closebt;
+    private javax.swing.JLabel errorTitleLabel;
+    private javax.swing.JButton closeButton;
     private javax.swing.Box.Filler filler1;
     private javax.swing.Box.Filler filler2;
     private javax.swing.Box.Filler filler3;
@@ -308,10 +308,10 @@ public class ErrorGlassPane extends javax.swing.JPanel {
     private javax.swing.JScrollPane jScrollPane2;
     private javax.swing.JScrollPane jScrollPane3;
     private javax.swing.JPanel pstack;
-    private com.aeongames.edi.utils.visual.panels.TranslucentPanel translucentpanel1;
-    private com.aeongames.edi.utils.visual.panels.TranslucentPanel translucentpanel2;
-    private com.aeongames.edi.utils.visual.TranslucentTextPane txtmessage;
-    private javax.swing.JTextArea txtstack;
+    private com.aeongames.edi.utils.visual.panels.TranslucentPanel translucentPanel1;
+    private com.aeongames.edi.utils.visual.panels.TranslucentPanel translucentPanel2;
+    private com.aeongames.edi.utils.visual.TranslucentTextPane txtMessage;
+    private javax.swing.JTextArea txtStack;
     // End of variables declaration//GEN-END:variables
 
 }

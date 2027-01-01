@@ -42,11 +42,11 @@ import javax.swing.plaf.basic.BasicButtonUI;
  */
 public class TabCloseComp extends javax.swing.JPanel {
 
-    protected float Xgap = 2f;
-    protected float Ygap = 3f;
-    protected Icon TabCIcon = null;
-    protected JTabbedPane mainpane;
-    protected Color XColor = Color.lightGray;
+    protected float xGap = 2f;
+    protected float yGap = 3f;
+    protected Icon tabIcon = null;
+    protected JTabbedPane mainPane;
+    protected Color xColor = Color.lightGray;
 
     /**
      * The default constructor is here to ensure that it cannot be called by
@@ -60,48 +60,48 @@ public class TabCloseComp extends javax.swing.JPanel {
      * Creates new form TabCloseComp. It requires a JTabbedPane as a parameter.
      */
     public TabCloseComp(JTabbedPane pane) {
-        mainpane = Objects.requireNonNull(pane, "The tabbed pane is null");
+        mainPane = Objects.requireNonNull(pane, "The tabbed pane is null");
         initComponents();
         checkCondition();
     }
 
-    public TabCloseComp(JTabbedPane pane, Color X_Color) {
-        mainpane = Objects.requireNonNull(pane, "The tabbed pane is null");
-        if (X_Color != null) {
-            XColor = X_Color;
+    public TabCloseComp(JTabbedPane pane, Color closeColor) {
+        mainPane = Objects.requireNonNull(pane, "The tabbed pane is null");
+        if (closeColor != null) {
+            xColor = closeColor;
         }
         initComponents();
         checkCondition();
     }
 
     public TabCloseComp(JTabbedPane pane, Icon icon) {
-        mainpane = Objects.requireNonNull(pane, "The tabbed pane is null");
-        TabCIcon = icon;
+        mainPane = Objects.requireNonNull(pane, "The tabbed pane is null");
+        tabIcon = icon;
         initComponents();
         checkCondition();
     }
 
-    public TabCloseComp(JTabbedPane pane, Color X_Color, Icon icon) {
+    public TabCloseComp(JTabbedPane pane, Color closeColor, Icon icon) {
         if (pane == null) {
             throw new NullPointerException("The tabbed pane is null");
         }
-        mainpane = pane;
-        if (X_Color != null) {
-            XColor = X_Color;
+        mainPane = pane;
+        if (closeColor != null) {
+            xColor = closeColor;
         }
-        TabCIcon = icon;
+        tabIcon = icon;
         initComponents();
         checkCondition();
     }
 
     public void setIcon(Icon icon) {
-        TabCIcon = icon;
-        Iconlb.setIcon(TabCIcon);
+        tabIcon = icon;
+        iconLabel.setIcon(tabIcon);
         checkCondition();
     }
 
     private void checkCondition() {
-        Iconlb.setVisible(TabCIcon != null);
+        iconLabel.setVisible(tabIcon != null);
     }
 
     /**
@@ -110,7 +110,7 @@ public class TabCloseComp extends javax.swing.JPanel {
      * @return the icon, or null if there is none.
      */
     public final Icon getIcon() {
-        return TabCIcon;
+        return tabIcon;
     }
 
     /**
@@ -119,7 +119,7 @@ public class TabCloseComp extends javax.swing.JPanel {
      * @param newXColor the new color. Null is accepted, but it is ignored.
      */
     public void setXColor(Color newXColor) {
-        XColor = Objects.requireNonNullElse(newXColor,XColor);
+        xColor = Objects.requireNonNullElse(newXColor,xColor);
     }
 
     /**
@@ -129,48 +129,48 @@ public class TabCloseComp extends javax.swing.JPanel {
      * @return the color of the X when the mouse is not over it
      */
     public final Color getColorX() {
-        return XColor;
+        return xColor;
     }
 
     public void changeTabPane(JTabbedPane newPane) {
-        mainpane = newPane;
+        mainPane = newPane;
     }
 
     public void setTitle(String text) {
-        LbTitle.setText(text.strip());
+        titleLabel.setText(text.strip());
     }
 
     public final String getTitle() {
-        return LbTitle.getText();
+        return titleLabel.getText();
     }
 
-    public final void Update() {
-        var newIndex = mainpane.indexOfTabComponent(this);
-        setTitle(mainpane.getTitleAt(newIndex));
-        setIcon(mainpane.getIconAt(newIndex));
+    public final void update() {
+        var newIndex = mainPane.indexOfTabComponent(this);
+        setTitle(mainPane.getTitleAt(newIndex));
+        setIcon(mainPane.getIconAt(newIndex));
     }
 
-    public final void Update(int newTabIndex) {
-        if (mainpane.getTabComponentAt(newTabIndex) != this) {
+    public final void update(int newTabIndex) {
+        if (mainPane.getTabComponentAt(newTabIndex) != this) {
             throw new RuntimeException("The provided index does not belong to this instance");
         }
-        setTitle(mainpane.getTitleAt(newTabIndex));
-        setIcon(mainpane.getIconAt(newTabIndex));
+        setTitle(mainPane.getTitleAt(newTabIndex));
+        setIcon(mainPane.getIconAt(newTabIndex));
     }
 
     /**
      * Closes the tab at the provided index, but only if it is <strong>the tab
      * of this component</strong>.
      *
-     * @param TabIndex the index of the tab to close
+     * @param tabIndex the index of the tab to close
      * @return true if the tab was removed, false if the tab does not belong to
      * this component.
      */
-    protected boolean Close(int TabIndex) {
-        if (mainpane.getTabComponentAt(TabIndex) != this) {
+    protected boolean close(int tabIndex) {
+        if (mainPane.getTabComponentAt(tabIndex) != this) {
             return false;
         }
-        mainpane.removeTabAt(TabIndex);
+        mainPane.removeTabAt(tabIndex);
         return true;
     }
 
@@ -179,9 +179,9 @@ public class TabCloseComp extends javax.swing.JPanel {
      *
      * @return true if the tab was found and removed, false otherwise
      */
-    protected final boolean Close() {
-        int myTabComponent = mainpane.indexOfTabComponent(this);
-        return myTabComponent != -1 ? Close(myTabComponent) : false;
+    protected final boolean close() {
+        int myTabComponent = mainPane.indexOfTabComponent(this);
+        return myTabComponent != -1 ? close(myTabComponent) : false;
     }
 
     private class TabButton extends JButton {
@@ -200,7 +200,7 @@ public class TabCloseComp extends javax.swing.JPanel {
             addMouseListener(buttonMouseListener);
             setRolloverEnabled(true);
             //Close the correct tab with a click on the button.
-            addActionListener(e -> Close());
+            addActionListener(e -> close());
         }
 
         //Paint the cross.
@@ -215,14 +215,14 @@ public class TabCloseComp extends javax.swing.JPanel {
             } else {
                 g2.setStroke(new BasicStroke(3));
             }
-            g2.setColor(XColor);
+            g2.setColor(xColor);
             if (getModel().isRollover()) {
                 g2.setColor(Color.RED);
             }
-            float Width = getWidth() - Xgap;
-            float Height = getHeight() - Ygap;
-            g2.draw(new Line2D.Float(Xgap, Ygap, Width, Height));
-            g2.draw(new Line2D.Float(Width, Ygap, Xgap, Height));
+            float width = getWidth() - xGap;
+            float height = getHeight() - yGap;
+            g2.draw(new Line2D.Float(xGap, yGap, width, height));
+            g2.draw(new Line2D.Float(width, yGap, xGap, height));
             g2.dispose();
 
         }
@@ -254,13 +254,13 @@ public class TabCloseComp extends javax.swing.JPanel {
     // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
     private void initComponents() {
 
-        Iconlb = new javax.swing.JLabel();
-        LbTitle = new javax.swing.JLabel();
+        iconLabel = new javax.swing.JLabel();
+        titleLabel = new javax.swing.JLabel();
         jButton1 = new TabButton();
 
         setOpaque(false);
 
-        Iconlb.setIcon(TabCIcon);
+        iconLabel.setIcon(tabIcon);
 
         jButton1.setBorder(javax.swing.BorderFactory.createEmptyBorder(1, 1, 1, 1));
         jButton1.setFocusable(false);
@@ -270,23 +270,23 @@ public class TabCloseComp extends javax.swing.JPanel {
         layout.setHorizontalGroup(
             layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(layout.createSequentialGroup()
-                .addComponent(Iconlb, javax.swing.GroupLayout.DEFAULT_SIZE, 15, Short.MAX_VALUE)
+                .addComponent(iconLabel, javax.swing.GroupLayout.DEFAULT_SIZE, 15, Short.MAX_VALUE)
                 .addGap(0, 0, 0)
-                .addComponent(LbTitle, javax.swing.GroupLayout.DEFAULT_SIZE, 15, Short.MAX_VALUE)
+                .addComponent(titleLabel, javax.swing.GroupLayout.DEFAULT_SIZE, 15, Short.MAX_VALUE)
                 .addGap(0, 0, 0)
                 .addComponent(jButton1, javax.swing.GroupLayout.PREFERRED_SIZE, 14, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addGap(0, 0, 0))
         );
         layout.setVerticalGroup(
             layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addComponent(Iconlb, javax.swing.GroupLayout.DEFAULT_SIZE, 14, Short.MAX_VALUE)
-            .addComponent(LbTitle, javax.swing.GroupLayout.DEFAULT_SIZE, 14, Short.MAX_VALUE)
+            .addComponent(iconLabel, javax.swing.GroupLayout.DEFAULT_SIZE, 14, Short.MAX_VALUE)
+            .addComponent(titleLabel, javax.swing.GroupLayout.DEFAULT_SIZE, 14, Short.MAX_VALUE)
             .addComponent(jButton1, javax.swing.GroupLayout.DEFAULT_SIZE, 14, Short.MAX_VALUE)
         );
     }// </editor-fold>//GEN-END:initComponents
     // Variables declaration - do not modify//GEN-BEGIN:variables
-    private javax.swing.JLabel Iconlb;
-    private javax.swing.JLabel LbTitle;
+    private javax.swing.JLabel iconLabel;
+    private javax.swing.JLabel titleLabel;
     private javax.swing.JButton jButton1;
     // End of variables declaration//GEN-END:variables
 }

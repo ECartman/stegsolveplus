@@ -33,7 +33,7 @@ public class SimpleCloseButton extends JButton {
     /**
      * The colors of the "X", when it is idle and when the mouse is over it.
      */
-    private Color XColor = null, XRolloverColor = null;
+    private Color xColor = null, xRolloverColor = null;
     protected static final float GAP = 3.3f;
     private final static MouseListener buttonMouseListener = new MouseAdapter() {
         @Override
@@ -55,8 +55,8 @@ public class SimpleCloseButton extends JButton {
      * Creates a new SimpleCloseButton.
      */
     public SimpleCloseButton() {
-        XColor = javax.swing.UIManager.getColor("Button.foreground");
-        XRolloverColor = Color.RED;
+        xColor = javax.swing.UIManager.getColor("Button.foreground");
+        xRolloverColor = Color.RED;
         setContentAreaFilled(false);
         setBorderPainted(false);
         addMouseListener(buttonMouseListener);
@@ -67,10 +67,10 @@ public class SimpleCloseButton extends JButton {
      * Changes the color of the "X" when it is drawn. If the provided value is
      * null, it uses the default color of the UIManager for "Button.foreground".
      *
-     * @param NewColor the new color, or null to use the default of the UI.
+     * @param newColor the new color, or null to use the default of the UI.
      */
-    public void SetXColor(Color NewColor) {
-        XColor = Objects.requireNonNullElse(NewColor, javax.swing.UIManager.getColor("Button.foreground"));
+    public void setXColor(Color newColor) {
+        xColor = Objects.requireNonNullElse(newColor, javax.swing.UIManager.getColor("Button.foreground"));
     }
 
     /**
@@ -78,10 +78,10 @@ public class SimpleCloseButton extends JButton {
      * value is null, it uses the default color of the UIManager for
      * "Button.foreground".
      *
-     * @param NewRollColor the new color, or null to use the default of the UI.
+     * @param newRollColor the new color, or null to use the default of the UI.
      */
-    public void SetXRolloverColor(Color NewRollColor) {
-        XRolloverColor = Objects.requireNonNullElse(NewRollColor, Color.RED);
+    public void setXRolloverColor(Color newRollColor) {
+        xRolloverColor = Objects.requireNonNullElse(newRollColor, Color.RED);
     }
 
     //Paint the "X" after the rest of the button is drawn.
@@ -97,14 +97,14 @@ public class SimpleCloseButton extends JButton {
         } else {
             g2.setStroke(new BasicStroke(3));
         }
-        g2.setColor(XColor);
+        g2.setColor(xColor);
         if (getModel().isRollover()) {
-            g2.setColor(XRolloverColor);
+            g2.setColor(xRolloverColor);
         }
         var init = 0f + GAP;
-        var presize = getWidth() - GAP;
-        g2.draw(new Line2D.Float(init, init, presize, presize));
-        g2.draw(new Line2D.Float(presize, init, init, presize));
+        var preferredSize = getWidth() - GAP;
+        g2.draw(new Line2D.Float(init, init, preferredSize, preferredSize));
+        g2.draw(new Line2D.Float(preferredSize, init, init, preferredSize));
         g2.dispose();
 
     }

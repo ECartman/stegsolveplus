@@ -30,7 +30,7 @@ class FrameStateBindTest {
     private boolean isEnabledAfter(BooleanSupplier action) throws Exception {
         var result = new boolean[1];
         SwingUtilities.invokeAndWait(() -> {
-            if (state.Bindings.isEmpty()) {
+            if (state.bindings.isEmpty()) {
                 state.bindEnabledComp(menu);
             }
             try {

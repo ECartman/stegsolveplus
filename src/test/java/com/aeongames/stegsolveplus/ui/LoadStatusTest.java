@@ -44,7 +44,7 @@ class LoadStatusTest {
     }
 
     private static JLabel status(ImagePreviewPanel panel) {
-        return field(panel, "txtloading", JLabel.class);
+        return field(panel, "txtLoading", JLabel.class);
     }
 
     private static JProgressBar bar(ImagePreviewPanel panel) {
@@ -65,12 +65,12 @@ class LoadStatusTest {
             assertEquals("Loading Image", title(panel).getText());
 
             footer.setFooterText("Downloading: 41%");
-            footer.SetProgress(41);
+            footer.setProgress(41);
             assertEquals("Downloading: 41%", status(panel).getText());
             assertEquals(41, bar(panel).getValue());
             assertFalse(bar(panel).isIndeterminate());
 
-            footer.SetProgressIndeterminate();
+            footer.setProgressIndeterminate();
             assertTrue(bar(panel).isIndeterminate());
         });
     }
@@ -99,7 +99,7 @@ class LoadStatusTest {
             var footer = new Footer();
             int before = footer.getStatusBarPojo().getListeners().size();
             var panel = follow(footer);
-            panel.SetImage(new BufferedImage(20, 20, BufferedImage.TYPE_INT_RGB), true);
+            panel.setImage(new BufferedImage(20, 20, BufferedImage.TYPE_INT_RGB), true);
             footer.setFooterText("Analyzing");
             assertNotEquals("Analyzing", status(panel).getText());
             assertEquals(before, footer.getStatusBarPojo().getListeners().size());
@@ -111,7 +111,7 @@ class LoadStatusTest {
         SwingUtilities.invokeAndWait(() -> {
             tab[0] = new InvestigationTab(file);
             tab[0].startLoad();
-            assertTrue(bar(field(tab[0], "Originalimg", ImagePreviewPanel.class)).isIndeterminate());
+            assertTrue(bar(field(tab[0], "originalImage", ImagePreviewPanel.class)).isIndeterminate());
         });
         long limit = System.currentTimeMillis() + 10_000;
         while (tab[0].isBusy() && System.currentTimeMillis() < limit) {
@@ -124,7 +124,7 @@ class LoadStatusTest {
     void aFileWithAnErrorDoesNotLoadForever() throws Exception {
         var tab = load(Files.writeString(folder.resolve("text.png"), "only text"));
         SwingUtilities.invokeAndWait(() -> {
-            var panel = field(tab, "Originalimg", ImagePreviewPanel.class);
+            var panel = field(tab, "originalImage", ImagePreviewPanel.class);
             assertEquals("The image could not be loaded", title(panel).getText());
             assertFalse(bar(panel).isVisible());
             assertFalse(bar(panel).isIndeterminate());
@@ -136,6 +136,6 @@ class LoadStatusTest {
         var file = folder.resolve("good.png");
         assertTrue(ImageIO.write(new BufferedImage(40, 40, BufferedImage.TYPE_3BYTE_BGR), "png", file.toFile()));
         var tab = load(file);
-        SwingUtilities.invokeAndWait(() -> assertNotNull(field(tab, "Originalimg", ImagePreviewPanel.class).getImage()));
+        SwingUtilities.invokeAndWait(() -> assertNotNull(field(tab, "originalImage", ImagePreviewPanel.class).getImage()));
     }
 }

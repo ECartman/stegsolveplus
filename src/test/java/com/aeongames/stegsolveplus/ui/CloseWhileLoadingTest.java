@@ -42,7 +42,7 @@ class CloseWhileLoadingTest {
     }
 
     private static void close(InvestigationTab tab) throws Exception {
-        SwingUtilities.invokeAndWait(() -> assertTrue(tab.Close(true)));
+        SwingUtilities.invokeAndWait(() -> assertTrue(tab.close(true)));
     }
 
     /**

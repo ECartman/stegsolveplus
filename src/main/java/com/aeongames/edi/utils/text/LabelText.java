@@ -6,7 +6,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/.
  */
-/**
+/*
  * LabelText.java
  *
  * Created on 03/11/2010, 03:47:39 PM
@@ -38,16 +38,16 @@ public class LabelText {
      * @param text the text for the label. It is not changed.
      */
     public static void wrapLabelText(final JLabel label, final String text) {
-        final String finalstring = getTrimmedtoComponentsize(text, label);
+        final String finalText = getTrimmedToComponentSize(text, label);
         if (EventQueue.isDispatchThread()) {
-            label.setText(finalstring);
+            label.setText(finalText);
         } else {
             /*
              * We should be more careful and not allow this in this method. It
              * is allowed because many classes might expect help to call AWT.
              */
             java.awt.EventQueue.invokeLater(() -> {
-                label.setText(finalstring);
+                label.setText(finalText);
             });
         }
     }
@@ -63,18 +63,18 @@ public class LabelText {
      * @param label the label that receives the text
      * @param text the text for the label. It is not changed.
      */
-    public static void SyncwrapLabelText(final JLabel label, final String text) {
-        final String finalstring = getTrimmedtoComponentsize(text, label);
+    public static void syncWrapLabelText(final JLabel label, final String text) {
+        final String finalText = getTrimmedToComponentSize(text, label);
         if (EventQueue.isDispatchThread()) {
-            label.setText(finalstring);
+            label.setText(finalText);
         } else {
             try {
                 java.awt.EventQueue.invokeAndWait(() -> {
-                    label.setText(finalstring);
+                    label.setText(finalText);
                 });
             } catch (InterruptedException | InvocationTargetException ex) {
                 java.awt.EventQueue.invokeLater(() -> {
-                    label.setText(finalstring);
+                    label.setText(finalText);
                 });
             }
         }
@@ -90,20 +90,20 @@ public class LabelText {
      *
      * @param label the label that receives the text
      * @param text the text for the label. It is not changed.
-     * @param MinWidth the width to use if the label is not on the screen yet
+     * @param minWidth the width to use if the label is not on the screen yet
      */
-    public static void SyncwrapLabelText(final JLabel label, final String text, int MinWidth) {
-        final String finalstring = getTrimmedtoComponentsize(text, label,MinWidth);
+    public static void syncWrapLabelText(final JLabel label, final String text, int minWidth) {
+        final String finalText = getTrimmedToComponentSize(text, label,minWidth);
         if (EventQueue.isDispatchThread()) {
-            label.setText(finalstring);
+            label.setText(finalText);
         } else {
             try {
                 java.awt.EventQueue.invokeAndWait(() -> {
-                    label.setText(finalstring);
+                    label.setText(finalText);
                 });
             } catch (InterruptedException | InvocationTargetException ex) {
                 java.awt.EventQueue.invokeLater(() -> {
-                    label.setText(finalstring);
+                    label.setText(finalText);
                 });
             }
         }
@@ -115,14 +115,14 @@ public class LabelText {
      * the text cut to that size. It does not change the original text.
      *
      * @param data the text to measure.
-     * @param UIComponent the label that will show the text.
+     * @param uiComponent the label that will show the text.
      * @return the text that can be shown. If it is too long, it ends with
      * &quot;...&quot;, and the space for it is included
      */
-    public static String getTrimmedtoComponentsize(final String data, final Component UIComponent) {
-        if (data != null && UIComponent != null) {
-            java.awt.FontMetrics fm = UIComponent.getFontMetrics(UIComponent.getFont());
-            int containerWidth = UIComponent.getWidth();
+    public static String getTrimmedToComponentSize(final String data, final Component uiComponent) {
+        if (data != null && uiComponent != null) {
+            java.awt.FontMetrics fm = uiComponent.getFontMetrics(uiComponent.getFont());
+            int containerWidth = uiComponent.getWidth();
             StringBuilder trial = new StringBuilder();
             StringBuilder real = new StringBuilder();
             if (!data.trim().equals("")) {
@@ -159,17 +159,17 @@ public class LabelText {
          * text.
          *
          * @param data the text to measure.
-         * @param UIComponent the label that will show the text.
-         * @param DefaultSize the width to use if the component is not drawn
+         * @param uiComponent the label that will show the text.
+         * @param defaultSize the width to use if the component is not drawn
          * yet, or has no size for any other reason
          * @return the text that can be shown. If it is too long, it ends with
          * &quot;...&quot;, and the space for it is included
          */
-    public static String getTrimmedtoComponentsize(final String data, final Component UIComponent, int DefaultSize) {
-        if (data != null && UIComponent != null) {
-            java.awt.FontMetrics fm = UIComponent.getFontMetrics(Objects.requireNonNullElse(UIComponent.getFont(),new JLabel().getFont()));
-            int containerWidth = UIComponent.getWidth();
-            containerWidth= containerWidth==0?DefaultSize:containerWidth;
+    public static String getTrimmedToComponentSize(final String data, final Component uiComponent, int defaultSize) {
+        if (data != null && uiComponent != null) {
+            java.awt.FontMetrics fm = uiComponent.getFontMetrics(Objects.requireNonNullElse(uiComponent.getFont(),new JLabel().getFont()));
+            int containerWidth = uiComponent.getWidth();
+            containerWidth= containerWidth==0?defaultSize:containerWidth;
             StringBuilder trial = new StringBuilder();
             StringBuilder real = new StringBuilder();
             if (!data.trim().equals("")) {

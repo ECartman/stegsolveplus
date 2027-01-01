@@ -55,19 +55,19 @@ public class ImagePreviewPanel extends javax.swing.JPanel {
      * take time to show. So it waits until the panel has its size.
      */
     private static final long HEAVY_IMAGE = 4000000;
-    private final String PreviewTitle;
-    private final CardLayout Layout;
+    private final String previewTitle;
+    private final CardLayout layout;
     /**
      * Who wants to know about a double click on the image. The hand cursor is
      * shown only if there is somebody.
      */
-    private final HashSet<Consumer<Pair<String, BufferedImage>>> DoubleClickConsumers = new LinkedHashSet<>(1);
-    private final List<BaseBinder<?, ? extends JComponent>> StatusBinds = new ArrayList<>(3);
-    private BufferedImage ImageToPreview = null;
+    private final HashSet<Consumer<Pair<String, BufferedImage>>> doubleClickConsumers = new LinkedHashSet<>(1);
+    private final List<BaseBinder<?, ? extends JComponent>> statusBinds = new ArrayList<>(3);
+    private BufferedImage imageToPreview = null;
 
     /**
      * Creates a panel with the title "Image", for the original image. It shows
-     * "Loading" until {@link #SetImage(BufferedImage, boolean)}.
+     * "Loading" until {@link #setImage(BufferedImage, boolean)}.
      */
     public ImagePreviewPanel() {
         this(DEFAULT_TITLE);
@@ -75,17 +75,17 @@ public class ImagePreviewPanel extends javax.swing.JPanel {
 
     /**
      * Creates a thumbnail for an image that is not ready. It keeps its place in
-     * the grid, and shows "Loading" until {@link #SetImage(BufferedImage)}.
+     * the grid, and shows "Loading" until {@link #setImage(BufferedImage)}.
      *
-     * @param Title the title to display
+     * @param title the title to display
      */
-    public ImagePreviewPanel(String Title) {
-        PreviewTitle = Objects.requireNonNull(Title, "The title of the thumbnail is required and cannot be null");
+    public ImagePreviewPanel(String title) {
+        previewTitle = Objects.requireNonNull(title, "The title of the thumbnail is required and cannot be null");
         initComponents();
         if (getLayout() instanceof CardLayout ly) {
-            Layout = ly;
+            layout = ly;
         } else {
-            Layout = null;
+            layout = null;
         }
     }
 
@@ -97,9 +97,9 @@ public class ImagePreviewPanel extends javax.swing.JPanel {
      * @return true if it was added, or false if it was already there
      */
     public boolean addDoubleClickListener(Consumer<Pair<String, BufferedImage>> listener) {
-        if (DoubleClickConsumers.add(Objects.requireNonNull(listener, "The listener cannot be null"))) {
+        if (doubleClickConsumers.add(Objects.requireNonNull(listener, "The listener cannot be null"))) {
             //Only the image receives the click, and it is not visible while it loads.
-            ImagePreviewPanel.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+            imagePanel.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
             return true;
         }
         return false;
@@ -113,14 +113,14 @@ public class ImagePreviewPanel extends javax.swing.JPanel {
      * With HEAVY_IMAGE pixels or more, it shows "Loading" until the grid places
      * it. Then it has a size, and it can create the smaller copy.
      *
-     * @param Title the title to display
-     * @param Image the image to display
+     * @param title the title to display
+     * @param image the image to display
      */
-    public ImagePreviewPanel(String Title, BufferedImage Image) {
-        final var img = Objects.requireNonNull(Image, "The provided image is null");
-        PreviewTitle = Objects.requireNonNull(Title, "The title of the thumbnail is required and cannot be null");
-        var totalpix = img.getWidth() * img.getHeight();
-        if (totalpix >= HEAVY_IMAGE) {
+    public ImagePreviewPanel(String title, BufferedImage image) {
+        final var img = Objects.requireNonNull(image, "The provided image is null");
+        previewTitle = Objects.requireNonNull(title, "The title of the thumbnail is required and cannot be null");
+        var totalPixels = img.getWidth() * img.getHeight();
+        if (totalPixels >= HEAVY_IMAGE) {
             //SetImage needs the size of this panel, and it is 0 until the grid places it. So this waits
             //for that moment, and it works only one time.
             addComponentListener(new ComponentAdapter() {
@@ -128,23 +128,23 @@ public class ImagePreviewPanel extends javax.swing.JPanel {
                 public void componentResized(ComponentEvent evt) {
                     if (getWidth() > 0 && getHeight() > 0) {
                         removeComponentListener(this);
-                        SetImage(ImageToPreview);
+                        setImage(imageToPreview);
                     }
                 }
             });
         } else {
-            ImageToPreview = img;
+            imageToPreview = img;
         }
         initComponents();
         if (getLayout() instanceof CardLayout ly) {
-            Layout = ly;
+            layout = ly;
         } else {
-            Layout = null;
+            layout = null;
         }
-        if (ImageToPreview != null) {
-            Layout.show(this, THUMBNAIL);
+        if (imageToPreview != null) {
+            layout.show(this, THUMBNAIL);
         } else {
-            ImageToPreview = img;
+            imageToPreview = img;
         }
     }
 
@@ -158,15 +158,15 @@ public class ImagePreviewPanel extends javax.swing.JPanel {
      */
     public final void followStatus(PropertyPojo<String> status, PropertyPojo<Integer> percent, BooleanPropertyPojo unknown) {
         stopFollowingStatus();
-        jLabel1.setText("Loading " + PreviewTitle);
-        StatusBinds.add(new JLabelComponentBind(txtloading, status));
-        StatusBinds.add(new JprogressComponentBind(jProgressBar1, percent));
-        StatusBinds.add(new MCBoolProbarIndeterminate(jProgressBar1, unknown));
+        jLabel1.setText("Loading " + previewTitle);
+        statusBinds.add(new JLabelComponentBind(txtLoading, status));
+        statusBinds.add(new JprogressComponentBind(jProgressBar1, percent));
+        statusBinds.add(new MCBoolProbarIndeterminate(jProgressBar1, unknown));
     }
 
     private void stopFollowingStatus() {
-        StatusBinds.forEach(BaseBinder::unbind);
-        StatusBinds.clear();
+        statusBinds.forEach(BaseBinder::unbind);
+        statusBinds.clear();
     }
 
     /**
@@ -177,7 +177,7 @@ public class ImagePreviewPanel extends javax.swing.JPanel {
     public final void showLoadError(String details) {
         stopFollowingStatus();
         jLabel1.setText("The image could not be loaded");
-        txtloading.setText(details);
+        txtLoading.setText(details);
         jProgressBar1.setIndeterminate(false);
         jProgressBar1.setVisible(false);
     }
@@ -186,18 +186,18 @@ public class ImagePreviewPanel extends javax.swing.JPanel {
      * Shows an image, and stops showing the status of the load.
      *
      * @param img the image to display
-     * @param KeepOriginal true to draw the complete image. False to draw a
-     * smaller copy if it is large, as {@link #SetImage(BufferedImage)} does.
+     * @param keepOriginal true to draw the complete image. False to draw a
+     * smaller copy if it is large, as {@link #setImage(BufferedImage)} does.
      */
-    public final void SetImage(BufferedImage img, boolean KeepOriginal) {
+    public final void setImage(BufferedImage img, boolean keepOriginal) {
         stopFollowingStatus();
-        ImageToPreview = img;
-        if (KeepOriginal) {
-            ImagePreviewPanel.setImage(ImageToPreview);
-            Layout.show(this, THUMBNAIL);
+        imageToPreview = img;
+        if (keepOriginal) {
+            imagePanel.setImage(imageToPreview);
+            layout.show(this, THUMBNAIL);
             repaint();
         } else {
-            SetImage(img);
+            setImage(img);
         }
     }
 
@@ -212,17 +212,17 @@ public class ImagePreviewPanel extends javax.swing.JPanel {
      */
     //TODO: we need to use the original reference and resize it, NOT copy the image, because
     //this approach might leak memory. It is OK if it takes longer.
-    public final void SetImage(BufferedImage img) {
-        ImageToPreview = img;
-        var totalpix = ImageToPreview.getWidth() * ImageToPreview.getHeight();
+    public final void setImage(BufferedImage img) {
+        imageToPreview = img;
+        var totalPixels = imageToPreview.getWidth() * imageToPreview.getHeight();
         var acceptable = this.getWidth() * this.getHeight() * 1.50;
-        if (totalpix >= acceptable) {
+        if (totalPixels >= acceptable) {
             new SwingWorker<BufferedImage, Void>() {
                 @Override
                 protected BufferedImage doInBackground() throws Exception {
-                    double scalex = (double) (ImagePreviewPanel.this.getWidth() * 1.50) / ImageToPreview.getWidth();
-                    double scaley = (double) (ImagePreviewPanel.this.getHeight() * 1.50) / ImageToPreview.getHeight();
-                    BufferedImage tmp = scale(ImageToPreview, Math.min(scalex, scaley), AffineTransformOp.TYPE_NEAREST_NEIGHBOR);
+                    double scaleX = (double) (ImagePreviewPanel.this.getWidth() * 1.50) / imageToPreview.getWidth();
+                    double scaleY = (double) (ImagePreviewPanel.this.getHeight() * 1.50) / imageToPreview.getHeight();
+                    BufferedImage tmp = scale(imageToPreview, Math.min(scaleX, scaleY), AffineTransformOp.TYPE_NEAREST_NEIGHBOR);
                     return tmp;
                 }
 
@@ -230,8 +230,8 @@ public class ImagePreviewPanel extends javax.swing.JPanel {
                 protected void done() {
                     try {
                         var result = get();
-                        ImagePreviewPanel.setImage(result);
-                        ImagePreviewPanel.this.Layout.show(ImagePreviewPanel.this, THUMBNAIL);
+                        imagePanel.setImage(result);
+                        ImagePreviewPanel.this.layout.show(ImagePreviewPanel.this, THUMBNAIL);
                         ImagePreviewPanel.this.repaint();
                     } catch (ExecutionException | InterruptedException err) {
                     }
@@ -241,8 +241,8 @@ public class ImagePreviewPanel extends javax.swing.JPanel {
             //If the image has 1.5 times the pixels of this panel or more, scale it down to an
             //acceptable size, to draw it faster. The original image does not change.
         } else {
-            ImagePreviewPanel.setImage(ImageToPreview);
-            Layout.show(this, THUMBNAIL);
+            imagePanel.setImage(imageToPreview);
+            layout.show(this, THUMBNAIL);
             repaint();
         }
     }
@@ -277,7 +277,7 @@ public class ImagePreviewPanel extends javax.swing.JPanel {
      * @return the image, or null if it is not loaded yet.
      */
     public BufferedImage getImage() {
-        return ImageToPreview;
+        return imageToPreview;
     }
 
     /**
@@ -288,67 +288,67 @@ public class ImagePreviewPanel extends javax.swing.JPanel {
     // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
     private void initComponents() {
 
-        LoadPanel = new com.aeongames.edi.utils.visual.panels.TranslucentPanel();
-        txtloading = new RestrictedLabel(200);
+        loadPanel = new com.aeongames.edi.utils.visual.panels.TranslucentPanel();
+        txtLoading = new RestrictedLabel(200);
         jProgressBar1 = new javax.swing.JProgressBar();
         jLabel1 = new javax.swing.JLabel();
-        ImagThumbpanel = new com.aeongames.edi.utils.visual.panels.TranslucentPanel();
+        thumbnailPanel = new com.aeongames.edi.utils.visual.panels.TranslucentPanel();
         jPanel1 = new javax.swing.JPanel();
         txtTitle = new javax.swing.JLabel();
-        ImagePreviewPanel = ImageToPreview == null
+        imagePanel = imageToPreview == null
         ? new ImagePanel()
-        : new ImagePanel(ImageToPreview);
+        : new ImagePanel(imageToPreview);
 
         setMinimumSize(new java.awt.Dimension(300, 270));
         setOpaque(false);
         setPreferredSize(new java.awt.Dimension(300, 300));
         setLayout(new java.awt.CardLayout());
 
-        txtloading.setFont(new java.awt.Font(txtloading.getFont().getName(), 0, 15));
-        txtloading.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
-        txtloading.setText(PreviewTitle);
-        txtloading.setToolTipText("");
+        txtLoading.setFont(new java.awt.Font(txtLoading.getFont().getName(), 0, 15));
+        txtLoading.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
+        txtLoading.setText(previewTitle);
+        txtLoading.setToolTipText("");
 
         jProgressBar1.setIndeterminate(true);
 
-        jLabel1.setFont(new java.awt.Font(txtloading.getFont().getName(), 0, 15));
+        jLabel1.setFont(new java.awt.Font(txtLoading.getFont().getName(), 0, 15));
         jLabel1.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
         jLabel1.setText("Loading");
 
-        javax.swing.GroupLayout LoadPanelLayout = new javax.swing.GroupLayout(LoadPanel);
-        LoadPanel.setLayout(LoadPanelLayout);
-        LoadPanelLayout.setHorizontalGroup(
-            LoadPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(LoadPanelLayout.createSequentialGroup()
+        javax.swing.GroupLayout loadPanelLayout = new javax.swing.GroupLayout(loadPanel);
+        loadPanel.setLayout(loadPanelLayout);
+        loadPanelLayout.setHorizontalGroup(
+            loadPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(loadPanelLayout.createSequentialGroup()
                 .addContainerGap()
-                .addGroup(LoadPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                .addGroup(loadPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                     .addComponent(jProgressBar1, javax.swing.GroupLayout.DEFAULT_SIZE, 288, Short.MAX_VALUE)
-                    .addComponent(txtloading, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                    .addComponent(txtLoading, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
                     .addComponent(jLabel1, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
                 .addContainerGap())
         );
-        LoadPanelLayout.setVerticalGroup(
-            LoadPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(LoadPanelLayout.createSequentialGroup()
+        loadPanelLayout.setVerticalGroup(
+            loadPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(loadPanelLayout.createSequentialGroup()
                 .addContainerGap(53, Short.MAX_VALUE)
                 .addComponent(jLabel1)
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addComponent(txtloading, javax.swing.GroupLayout.PREFERRED_SIZE, 44, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addComponent(txtLoading, javax.swing.GroupLayout.PREFERRED_SIZE, 44, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addGap(18, 18, 18)
                 .addComponent(jProgressBar1, javax.swing.GroupLayout.PREFERRED_SIZE, 38, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addContainerGap(95, Short.MAX_VALUE))
         );
 
-        add(LoadPanel, "Loading");
+        add(loadPanel, "Loading");
 
-        ImagThumbpanel.setBackground(new java.awt.Color(255, 255, 255));
-        ImagThumbpanel.setArcHeight(20);
-        ImagThumbpanel.setArcWidth(20);
+        thumbnailPanel.setBackground(new java.awt.Color(255, 255, 255));
+        thumbnailPanel.setArcHeight(20);
+        thumbnailPanel.setArcWidth(20);
 
         jPanel1.setBorder(javax.swing.BorderFactory.createBevelBorder(javax.swing.border.BevelBorder.RAISED));
 
         txtTitle.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
-        txtTitle.setText(PreviewTitle);
+        txtTitle.setText(previewTitle);
         txtTitle.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
 
         javax.swing.GroupLayout jPanel1Layout = new javax.swing.GroupLayout(jPanel1);
@@ -362,70 +362,70 @@ public class ImagePreviewPanel extends javax.swing.JPanel {
             .addComponent(txtTitle, javax.swing.GroupLayout.Alignment.TRAILING, javax.swing.GroupLayout.DEFAULT_SIZE, 31, Short.MAX_VALUE)
         );
 
-        ImagePreviewPanel.setOpaque(false);
-        ImagePreviewPanel.SetBackgroundPolicy(ImageScaleComponents.SCALE_ALWAYS);
-        ImagePreviewPanel.addMouseListener(new java.awt.event.MouseAdapter() {
+        imagePanel.setOpaque(false);
+        imagePanel.setBackgroundPolicy(ImageScaleComponents.SCALE_ALWAYS);
+        imagePanel.addMouseListener(new java.awt.event.MouseAdapter() {
             public void mouseClicked(java.awt.event.MouseEvent evt) {
-                ImagePreviewPanelMouseClicked(evt);
+                imagePanelMouseClicked(evt);
             }
         });
-        ImagePreviewPanel.addComponentListener(new java.awt.event.ComponentAdapter() {
+        imagePanel.addComponentListener(new java.awt.event.ComponentAdapter() {
             public void componentResized(java.awt.event.ComponentEvent evt) {
-                ImagePreviewPanelComponentResized(evt);
+                imagePanelComponentResized(evt);
             }
         });
 
-        javax.swing.GroupLayout ImagePreviewPanelLayout = new javax.swing.GroupLayout(ImagePreviewPanel);
-        ImagePreviewPanel.setLayout(ImagePreviewPanelLayout);
-        ImagePreviewPanelLayout.setHorizontalGroup(
-            ImagePreviewPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+        javax.swing.GroupLayout imagePanelLayout = new javax.swing.GroupLayout(imagePanel);
+        imagePanel.setLayout(imagePanelLayout);
+        imagePanelLayout.setHorizontalGroup(
+            imagePanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGap(0, 0, Short.MAX_VALUE)
         );
-        ImagePreviewPanelLayout.setVerticalGroup(
-            ImagePreviewPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+        imagePanelLayout.setVerticalGroup(
+            imagePanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGap(0, 235, Short.MAX_VALUE)
         );
 
-        javax.swing.GroupLayout ImagThumbpanelLayout = new javax.swing.GroupLayout(ImagThumbpanel);
-        ImagThumbpanel.setLayout(ImagThumbpanelLayout);
-        ImagThumbpanelLayout.setHorizontalGroup(
-            ImagThumbpanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+        javax.swing.GroupLayout thumbnailPanelLayout = new javax.swing.GroupLayout(thumbnailPanel);
+        thumbnailPanel.setLayout(thumbnailPanelLayout);
+        thumbnailPanelLayout.setHorizontalGroup(
+            thumbnailPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addComponent(jPanel1, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-            .addComponent(ImagePreviewPanel, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+            .addComponent(imagePanel, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
         );
-        ImagThumbpanelLayout.setVerticalGroup(
-            ImagThumbpanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(ImagThumbpanelLayout.createSequentialGroup()
+        thumbnailPanelLayout.setVerticalGroup(
+            thumbnailPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(thumbnailPanelLayout.createSequentialGroup()
                 .addComponent(jPanel1, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addGap(0, 0, 0)
-                .addComponent(ImagePreviewPanel, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
+                .addComponent(imagePanel, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
         );
 
-        add(ImagThumbpanel, "ImageView");
+        add(thumbnailPanel, "ImageView");
     }// </editor-fold>//GEN-END:initComponents
 
-    private void ImagePreviewPanelMouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_ImagePreviewPanelMouseClicked
+    private void imagePanelMouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_imagePanelMouseClicked
         //There is nothing to open until the image is loaded.
-        if (evt.getClickCount() >= 2 && ImageToPreview != null) {
+        if (evt.getClickCount() >= 2 && imageToPreview != null) {
             evt.consume();
-            DoubleClickConsumers.forEach(consumer -> consumer.accept(new Pair<>(PreviewTitle, ImageToPreview)));
+            doubleClickConsumers.forEach(consumer -> consumer.accept(new Pair<>(previewTitle, imageToPreview)));
         }
-    }//GEN-LAST:event_ImagePreviewPanelMouseClicked
+    }//GEN-LAST:event_imagePanelMouseClicked
 
-    private void ImagePreviewPanelComponentResized(java.awt.event.ComponentEvent evt) {//GEN-FIRST:event_ImagePreviewPanelComponentResized
+    private void imagePanelComponentResized(java.awt.event.ComponentEvent evt) {//GEN-FIRST:event_imagePanelComponentResized
         //TO CONSIDER: if the size changes a lot, calculate or create a new copy of the thumbnail
         //for the ImagePanel.
-    }//GEN-LAST:event_ImagePreviewPanelComponentResized
+    }//GEN-LAST:event_imagePanelComponentResized
 
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
-    private com.aeongames.edi.utils.visual.panels.TranslucentPanel ImagThumbpanel;
-    private com.aeongames.edi.utils.visual.panels.ImagePanel ImagePreviewPanel;
-    private com.aeongames.edi.utils.visual.panels.TranslucentPanel LoadPanel;
+    private com.aeongames.edi.utils.visual.panels.TranslucentPanel thumbnailPanel;
+    private com.aeongames.edi.utils.visual.panels.ImagePanel imagePanel;
+    private com.aeongames.edi.utils.visual.panels.TranslucentPanel loadPanel;
     private javax.swing.JLabel jLabel1;
     private javax.swing.JPanel jPanel1;
     private javax.swing.JProgressBar jProgressBar1;
     private javax.swing.JLabel txtTitle;
-    private javax.swing.JLabel txtloading;
+    private javax.swing.JLabel txtLoading;
     // End of variables declaration//GEN-END:variables
 }

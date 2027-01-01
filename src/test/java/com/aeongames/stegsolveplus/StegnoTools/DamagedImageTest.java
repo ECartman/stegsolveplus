@@ -52,7 +52,7 @@ class DamagedImageTest {
 
     private WrappedImage load(byte[] data, List<String> texts) throws IOException {
         var image = new WrappedImage(Files.write(folder.resolve("image"), data));
-        image.LoadImage(texts::add);
+        image.loadImage(texts::add);
         return image;
     }
 
@@ -108,7 +108,7 @@ class DamagedImageTest {
         model.linkMetadataComponent(metadata);
         analyzer.setLinkingPojo(model);
         var result = new CompletableFuture<Boolean>();
-        analyzer.LoadImageData(image -> result.complete(image != null && metadata.getText().contains("cannot be read")));
+        analyzer.loadImageData(image -> result.complete(image != null && metadata.getText().contains("cannot be read")));
         assertTrue(result.get(20, TimeUnit.SECONDS));
     }
 }

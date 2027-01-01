@@ -64,7 +64,7 @@ public class StringExtractor {
     /**
      * The minimum length of a text for this instance.
      */
-    private final int MinLen;
+    private final int minLength;
     /**
      * The character set that this instance uses to convert the raw data into
      * texts.
@@ -97,11 +97,11 @@ public class StringExtractor {
      * for texts with at least the provided number of characters.
      *
      * @param charSet the character set to convert the raw bytes into characters
-     * @param minlen the minimum length of a text.
+     * @param minimumLength the minimum length of a text.
      */
-    public StringExtractor(Charset charSet, int minlen, boolean onlyLatinChars) {
+    public StringExtractor(Charset charSet, int minimumLength, boolean onlyLatinChars) {
         charset = Objects.requireNonNullElse(charSet, StandardCharsets.UTF_8);
-        MinLen = minlen;
+        minLength = minimumLength;
         this.onlyLatinChars = onlyLatinChars;
     }
 
@@ -147,12 +147,12 @@ public class StringExtractor {
      * Latin characters we look for both orders, at any position.
      *
      * @param bis the data to read, up to its end.
-     * @param ReporterFunction receives each text.
+     * @param reporterFunction receives each text.
      * @throws IOException if the data cannot be read.
      */
-    public void readFromBuffer(BufferedInputStream bis, Consumer<String> ReporterFunction) throws IOException {
+    public void readFromBuffer(BufferedInputStream bis, Consumer<String> reporterFunction) throws IOException {
         if (onlyLatinChars && UTF_16.equals(charset)) {
-            readWideText(bis, ReporterFunction);
+            readWideText(bis, reporterFunction);
             return;
         }
         //The decoder, the bytes and the text are kept between reads, because a text or a character
@@ -169,15 +169,15 @@ public class StringExtractor {
         while ((bytesRead = bis.read(bytes.array(), bytes.position(), bytes.remaining())) != -1) {
             bytes.position(bytes.position() + bytesRead);
             bytes.flip();
-            decode(decoder, bytes, characters, false, text, ReporterFunction);
+            decode(decoder, bytes, characters, false, text, reporterFunction);
             bytes.compact();
         }
         bytes.flip();
-        decode(decoder, bytes, characters, true, text, ReporterFunction);
-        reportText(text, ReporterFunction);
+        decode(decoder, bytes, characters, true, text, reporterFunction);
+        reportText(text, reporterFunction);
     }
 
-    private void decode(CharsetDecoder decoder, ByteBuffer bytes, CharBuffer characters, boolean isEnd, StringBuilder text, Consumer<String> ReporterFunction) {
+    private void decode(CharsetDecoder decoder, ByteBuffer bytes, CharBuffer characters, boolean isEnd, StringBuilder text, Consumer<String> reporterFunction) {
         CoderResult result;
         do {
             result = decoder.decode(bytes, characters, isEnd);
@@ -187,7 +187,7 @@ public class StringExtractor {
                 if (isPrintable(c, onlyLatinChars) && c != '\n' && c != '\r' && c != INVALID_DATA.charAt(0)) {
                     text.append(c);
                 } else {
-                    reportText(text, ReporterFunction);
+                    reportText(text, reporterFunction);
                 }
             }
             characters.clear();
@@ -199,7 +199,7 @@ public class StringExtractor {
      * printable byte, a zero and so on. We look for that. Reading the data once
      * for each order would report the same text twice.
      */
-    private void readWideText(BufferedInputStream bis, Consumer<String> ReporterFunction) throws IOException {
+    private void readWideText(BufferedInputStream bis, Consumer<String> reporterFunction) throws IOException {
         var block = new byte[BLOCK_SIZE];
         var text = new StringBuilder();
         boolean zeroBeforeText = false;
@@ -211,7 +211,7 @@ public class StringExtractor {
                 boolean isText = current != '\n' && current != '\r' && isPrintable((char) current, true);
                 boolean continues = previous == 0 ? isText : current == 0;
                 if (!continues) {
-                    reportWideText(text, zeroBeforeText || previous == 0, ReporterFunction);
+                    reportWideText(text, zeroBeforeText || previous == 0, reporterFunction);
                 }
                 if (isText) {
                     if (text.isEmpty()) {
@@ -222,7 +222,7 @@ public class StringExtractor {
                 previous = current;
             }
         }
-        reportWideText(text, zeroBeforeText || previous == 0, ReporterFunction);
+        reportWideText(text, zeroBeforeText || previous == 0, reporterFunction);
     }
 
     /**
@@ -230,21 +230,21 @@ public class StringExtractor {
      * Then one of the characters at the ends is not part of it, and does not
      * count for the minimum length.
      */
-    private void reportWideText(StringBuilder text, boolean isComplete, Consumer<String> ReporterFunction) {
-        if (!isComplete && text.length() <= MinLen) {
+    private void reportWideText(StringBuilder text, boolean isComplete, Consumer<String> reporterFunction) {
+        if (!isComplete && text.length() <= minLength) {
             text.setLength(0);
         }
-        reportText(text, ReporterFunction);
+        reportText(text, reporterFunction);
     }
 
     /**
      * Reports the text if it is long enough, and clears the builder.
      */
-    private void reportText(StringBuilder builder, Consumer<String> ReporterFunction) {
+    private void reportText(StringBuilder builder, Consumer<String> reporterFunction) {
         var text = builder.toString();
         builder.setLength(0);
-        if (text.strip().length() >= MinLen) {
-            ReporterFunction.accept(text);
+        if (text.strip().length() >= minLength) {
+            reporterFunction.accept(text);
         }
     }
 }

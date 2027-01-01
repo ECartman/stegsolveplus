@@ -32,29 +32,29 @@ public class TabClose extends TabCloseComp {
         super(pane);
     }
 
-    public TabClose(JTabbedPane pane, Color X_Color) {
-        super(pane, X_Color);
+    public TabClose(JTabbedPane pane, Color closeColor) {
+        super(pane, closeColor);
     }
 
     public TabClose(JTabbedPane pane, Icon icon) {
         super(pane, icon);
     }
 
-    public TabClose(JTabbedPane pane, Color X_Color, Icon icon) {
-        super(pane, X_Color, icon);
+    public TabClose(JTabbedPane pane, Color closeColor, Icon icon) {
+        super(pane, closeColor, icon);
     }
     // </editor-fold> 
 
     @Override
-    protected boolean Close(int TabIndex) {
-        if (mainpane.getTabComponentAt(TabIndex) != this) {
+    protected boolean close(int tabIndex) {
+        if (mainPane.getTabComponentAt(tabIndex) != this) {
             return false;
         }
 
         boolean remove;
-        if (mainpane.getComponentAt(TabIndex) instanceof Tab tab) {
+        if (mainPane.getComponentAt(tabIndex) instanceof Tab tab) {
             try {
-                remove = tab.Close(false);
+                remove = tab.close(false);
             } catch (Exception e) {
                 //Something failed. This is not an appropriate approach. Try to find a better way to log the
                 //issue.
@@ -66,7 +66,7 @@ public class TabClose extends TabCloseComp {
             remove = true;
         }
         if (remove) {
-            mainpane.removeTabAt(TabIndex);
+            mainPane.removeTabAt(tabIndex);
         }
         return remove;
     }

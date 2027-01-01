@@ -54,10 +54,10 @@ class InvertedColorsTest {
         var analyzer = new StegnoAnalyzer(file);
         analyzer.setLinkingPojo(model);
         var loaded = new CountDownLatch(1);
-        analyzer.LoadImageData(original -> loaded.countDown());
+        analyzer.loadImageData(original -> loaded.countDown());
         assertTrue(loaded.await(20, TimeUnit.SECONDS), "the image was not loaded");
         var finished = new CountDownLatch(4);
-        analyzer.RunTransformations(list -> {
+        analyzer.runTransformations(list -> {
             if (list != null) {
                 for (var pair : list) {
                     if (pair.getLeft().startsWith("Inverted ") && RESULTS.put(pair.getLeft(), pair.getRight()) == null) {

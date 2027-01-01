@@ -71,7 +71,7 @@ class DownloadMessagesTest {
 
     private void cancelAfter(String path, String message) throws Exception {
         var image = new WrappedImage(url(path));
-        var reader = new Thread(() -> assertThrows(ClosedByInterruptException.class, () -> image.LoadImage(messages::add)));
+        var reader = new Thread(() -> assertThrows(ClosedByInterruptException.class, () -> image.loadImage(messages::add)));
         reader.start();
         for (int i = 0; i < 200 && !messages.contains(message); i++) {
             Thread.sleep(20);
@@ -97,14 +97,14 @@ class DownloadMessagesTest {
     @Test
     void failedWithTheNameOfTheError() throws Exception {
         var image = new WrappedImage(url("/missing"));
-        assertThrows(IOException.class, () -> image.LoadImage(messages::add));
+        assertThrows(IOException.class, () -> image.loadImage(messages::add));
         assertEquals("Download failed, IOException: The server answered with the error 404", messages.getLast());
     }
 
     @Test
     void aFileThatIsNotAnImageWasStillDownloaded() throws Exception {
         var image = new WrappedImage(url("/text"));
-        assertThrows(IOException.class, () -> image.LoadImage(messages::add));
+        assertThrows(IOException.class, () -> image.loadImage(messages::add));
         assertTrue(messages.contains("Downloaded 5 bytes"), messages::toString);
         assertTrue(messages.stream().noneMatch(message -> message.contains("failed")), messages::toString);
     }

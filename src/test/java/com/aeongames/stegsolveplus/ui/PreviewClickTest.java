@@ -75,14 +75,14 @@ class PreviewClickTest {
         SwingUtilities.invokeAndWait(() -> {
             var image = new BufferedImage(20, 20, BufferedImage.TYPE_INT_RGB);
             var preview = new ImagePreviewPanel("Red");
-            preview.SetImage(image, true);
+            preview.setImage(image, true);
             assertFalse(showsHand(preview), "nobody listens");
 
             preview = new ImagePreviewPanel("Red");
             assertTrue(preview.addDoubleClickListener(click -> {
             }));
             assertFalse(showsHand(preview), "it is loading");
-            preview.SetImage(image, true);
+            preview.setImage(image, true);
             assertTrue(showsHand(preview), "it can be opened");
         });
     }

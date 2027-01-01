@@ -24,7 +24,7 @@ public class TranslucentPanel extends JPanel {
     private int arcWidth = DEFAULTARC,
             arcHeight = DEFAULTARC;
     private short alphaIntensity = DEFTRANSPARENCY;
-    private Color ColorOverride = DEFAULT_COLOR;
+    private Color colorOverride = DEFAULT_COLOR;
 
     public TranslucentPanel() {
         super();
@@ -36,26 +36,26 @@ public class TranslucentPanel extends JPanel {
     protected void paintComponent(Graphics g) {
         super.paintComponent(g);
         Color temp = g.getColor();
-        g.setColor(ColorOverride);
+        g.setColor(colorOverride);
         g.fillRoundRect(0, 0, this.getWidth(), this.getHeight(), arcWidth, arcHeight);
         g.setColor(temp);
     }
 
-    public void setuniformarc(int arc) {
+    public void setUniformArc(int arc) {
         if (arc > 0) {
             arcWidth = arcHeight = arc;
         }
     }
 
-    public void setPanelTransparency(short NewTransparency) {
-        if (NewTransparency >= MIN_ALPHA && NewTransparency <= MAX_ALPHA) {
-            alphaIntensity = NewTransparency;
-            setColor(ColorOverride);
+    public void setPanelTransparency(short newTransparency) {
+        if (newTransparency >= MIN_ALPHA && newTransparency <= MAX_ALPHA) {
+            alphaIntensity = newTransparency;
+            setColor(colorOverride);
         }
         repaint();
     }
 
-    public short getpanelAlpha() {
+    public short getPanelAlpha() {
         return alphaIntensity;
     }
 
@@ -108,18 +108,18 @@ public class TranslucentPanel extends JPanel {
         setColor(col, false);
     }
 
-    public final void setColor(Color col, boolean UseColorAlpha) {
+    public final void setColor(Color col, boolean useColorAlpha) {
         if (col != null) {
             if (alphaIntensity == 0xFF && col.getAlpha() == 0xFF) {
-                ColorOverride = col;
+                colorOverride = col;
             }
-            if (!UseColorAlpha) {
-                var colorvalue = 0x00FFFFFF & col.getRGB();//Strip the alpha, if there is any.
-                colorvalue = ((alphaIntensity & 0xFF) << 24) | colorvalue;
-                ColorOverride = new Color(colorvalue, true);
-            } else if (UseColorAlpha) {
-                ColorOverride = col;
-                alphaIntensity = (short) ColorOverride.getAlpha();
+            if (!useColorAlpha) {
+                var colorValue = 0x00FFFFFF & col.getRGB();//Strip the alpha, if there is any.
+                colorValue = ((alphaIntensity & 0xFF) << 24) | colorValue;
+                colorOverride = new Color(colorValue, true);
+            } else if (useColorAlpha) {
+                colorOverride = col;
+                alphaIntensity = (short) colorOverride.getAlpha();
             }
             this.repaint();
         }

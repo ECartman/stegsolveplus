@@ -29,11 +29,11 @@ public class FrameStateBind {
     /**
      * The list of the registered bindings.
      */
-    public final ArrayList<BaseBinder<?, ? extends JComponent>> Bindings;
+    public final ArrayList<BaseBinder<?, ? extends JComponent>> bindings;
     /**
      * This POJO represents whether the frame is enabled.
      */
-    private final BooleanPropertyPojo FrameEnabled = new BooleanPropertyPojo();
+    private final BooleanPropertyPojo frameEnabled = new BooleanPropertyPojo();
     private final JTabbedPane mainFrameTabPane;
     /**
      * How many drops or clipboards are being searched in another thread.
@@ -42,12 +42,12 @@ public class FrameStateBind {
 
     public FrameStateBind(JTabbedPane mainTabPane) {
         mainFrameTabPane= Objects.requireNonNull(mainTabPane, "The tab pane cannot be null");
-        Bindings = new ArrayList<>(3);
+        bindings = new ArrayList<>(3);
     }
     public void setFrameEnabled(boolean enabledState) {
         if (SwingUtilities.isEventDispatchThread()) {
             //TODO: do other verifications.
-            FrameEnabled.setValue(enabledState);
+            frameEnabled.setValue(enabledState);
         } else {
             throw new IllegalThreadStateException("This function must be called from the EDT");
         }
@@ -103,14 +103,14 @@ public class FrameStateBind {
      * disables them.
      */
     public void updateFrameEnabled() {
-        var isbusy = searches > 0;
-        for (var index = 0; !isbusy && index < mainFrameTabPane.getTabCount(); index++) {
+        var isBusy = searches > 0;
+        for (var index = 0; !isBusy && index < mainFrameTabPane.getTabCount(); index++) {
             if (mainFrameTabPane.getComponentAt(index) instanceof InvestigationTab tab) {
-                isbusy = tab.isBusy();
+                isBusy = tab.isBusy();
             }
         }
-        if (!Objects.equals(!isbusy, FrameEnabled.getValue())) {
-            setFrameEnabled(!isbusy);
+        if (!Objects.equals(!isBusy, frameEnabled.getValue())) {
+            setFrameEnabled(!isBusy);
         }
     }
     
@@ -126,11 +126,11 @@ public class FrameStateBind {
         if (comps.length < 1) {
             throw new IllegalArgumentException("You need to provide at least 1 item");
         }
-        var binding = new MCBoolCompEnableBind(comps[0], FrameEnabled);
+        var binding = new MCBoolCompEnableBind(comps[0], frameEnabled);
         for (int i = 1; i < comps.length; i++) {
             binding.addComponent(comps[i]);
         }
-        Bindings.add(binding);
+        bindings.add(binding);
         return binding;
     }
 

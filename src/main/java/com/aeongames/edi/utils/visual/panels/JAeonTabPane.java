@@ -74,7 +74,7 @@ public class JAeonTabPane extends JImageTabPane {
      * A transparent panel that is used to paint transparent components and
      * images.
      */
-    private final Ghostpainter Ghostdavici = new Ghostpainter();
+    private final GhostPainter ghostPane = new GhostPainter();
 
     /* Drag and drop operations, to track the state of the user's gesture. */
     private final DragSourceListener dsl = new DragSourceListener() {
@@ -100,7 +100,7 @@ public class JAeonTabPane extends JImageTabPane {
         public void dragExit(DragSourceEvent e) {
             e.getDragSourceContext().setCursor(DragSource.DefaultMoveNoDrop);
             lineRect.setRect(0, 0, 0, 0);
-            Ghostdavici.setPoint(new Point(-1000, -1000));
+            ghostPane.setPoint(new Point(-1000, -1000));
             JAeonTabPane.this.repaint();
         }
 
@@ -113,10 +113,10 @@ public class JAeonTabPane extends JImageTabPane {
          */
         @Override
         public void dragOver(DragSourceDragEvent e) {
-            var DragLocation = e.getLocation();
-            SwingUtilities.convertPointFromScreen(DragLocation, JAeonTabPane.this);
-            int targetIdx = getTargetTabIndex(DragLocation);
-            if (getTabAreaRectangle().contains(DragLocation) && targetIdx >= 0
+            var dragLocation = e.getLocation();
+            SwingUtilities.convertPointFromScreen(dragLocation, JAeonTabPane.this);
+            int targetIdx = getTargetTabIndex(dragLocation);
+            if (getTabAreaRectangle().contains(dragLocation) && targetIdx >= 0
                     && targetIdx != dragIndex && targetIdx != dragIndex + 1) {
                 e.getDragSourceContext().setCursor(DragSource.DefaultMoveDrop);
                 JAeonTabPane.this.setCursor(DragSource.DefaultMoveDrop);
@@ -136,10 +136,10 @@ public class JAeonTabPane extends JImageTabPane {
         public void dragDropEnd(DragSourceDropEvent e) {
             lineRect.setRect(0, 0, 0, 0);
             dragIndex = -1;
-            Ghostdavici.setVisible(false);
-            if (DrawsGhost()) {
-                Ghostdavici.setVisible(false);
-                Ghostdavici.setImage(null);
+            ghostPane.setVisible(false);
+            if (drawsGhost()) {
+                ghostPane.setVisible(false);
+                ghostPane.setImage(null);
             }
             e.getDragSourceContext().setCursor(Cursor.getDefaultCursor());
             JAeonTabPane.this.setCursor(Cursor.getDefaultCursor());
@@ -166,7 +166,7 @@ public class JAeonTabPane extends JImageTabPane {
 
         /**
          * Returns the flavors in which the data can be provided, see {@link
-         * #SupportFlavors}. It currently supports:
+         * #supportFlavors}. It currently supports:
          * <ul>
          * <li>{@link JAeonTabPane#J_AEON_TAB_FLAVOR}</li>
          * </ul>
@@ -176,23 +176,23 @@ public class JAeonTabPane extends JImageTabPane {
          */
         @Override
         public DataFlavor[] getTransferDataFlavors() {
-            return SupportFlavors;
+            return supportFlavors;
         }
 
         /**
          * Returns whether the specified data flavor is supported. The supported
-         * flavors are in {@link #SupportFlavors}.
+         * flavors are in {@link #supportFlavors}.
          *
          * @param flavor the requested flavor for the data
-         * @return true if the data flavor is in {@link #SupportFlavors}.
+         * @return true if the data flavor is in {@link #supportFlavors}.
          */
         @Override
         public boolean isDataFlavorSupported(DataFlavor flavor) {
-            for (DataFlavor SupportFlavor : SupportFlavors) {
-                if (SupportFlavor.equals(flavor)) {
+            for (DataFlavor supportFlavor : supportFlavors) {
+                if (supportFlavor.equals(flavor)) {
                     return true;
                 }
-                if (flavor.getHumanPresentableName().equals(SupportFlavor.getHumanPresentableName())) {
+                if (flavor.getHumanPresentableName().equals(supportFlavor.getHumanPresentableName())) {
                     return true;
                 }
             }
@@ -218,7 +218,7 @@ public class JAeonTabPane extends JImageTabPane {
     /**
      * Whether the ghost of the dragged component is painted.
      */
-    private boolean ShouldDrawGhost = true;
+    private boolean shouldDrawGhost = true;
     /**
      * This rectangle has 2 purposes: to know when to scroll the tabs forward,
      * and to draw something that tells the user that there is more space to
@@ -244,7 +244,7 @@ public class JAeonTabPane extends JImageTabPane {
     /**
      * The data flavors that this pane accepts for drag and drop.
      */
-    private DataFlavor[] SupportFlavors = {J_AEON_TAB_FLAVOR};
+    private DataFlavor[] supportFlavors = {J_AEON_TAB_FLAVOR};
     // </editor-fold>
 
     // <editor-fold defaultstate="collapsed" desc="Constructors">
@@ -253,17 +253,17 @@ public class JAeonTabPane extends JImageTabPane {
      */
     public JAeonTabPane() {
         super();
-        initdnd();
+        initDragAndDrop();
     }
 
     /**
      * Creates a new JAeonTabPane with the provided image.
      *
-     * @param todisplay the {@link java.awt.Image} to show on the pane
+     * @param toDisplay the {@link java.awt.Image} to show on the pane
      */
-    public JAeonTabPane(Image todisplay) {
-        super(todisplay);
-        initdnd();
+    public JAeonTabPane(Image toDisplay) {
+        super(toDisplay);
+        initDragAndDrop();
     }
     // </editor-fold>
 
@@ -274,7 +274,7 @@ public class JAeonTabPane extends JImageTabPane {
      * @param flag true to paint it
      */
     public void setPaintGhost(boolean flag) {
-        ShouldDrawGhost = Objects.requireNonNullElse(flag, ShouldDrawGhost);
+        shouldDrawGhost = Objects.requireNonNullElse(flag, shouldDrawGhost);
     }
 
     /**
@@ -301,8 +301,8 @@ public class JAeonTabPane extends JImageTabPane {
      *
      * @return true if it is painted
      */
-    public boolean DrawsGhost() {
-        return ShouldDrawGhost;
+    public boolean drawsGhost() {
+        return shouldDrawGhost;
     }
 
     /**
@@ -340,16 +340,16 @@ public class JAeonTabPane extends JImageTabPane {
      * Creates or updates the rBackward and rForward boxes. Then, if the drag is
      * inside one of these boxes, it scrolls this pane if required.
      */
-    private void ScrollCheckAndMove(Point glassPt) {
-        int buttonsize = 30; //XXX: this is a magic number for the size of the scroll button.
+    private void scrollCheckAndMove(Point glassPt) {
+        int buttonSize = 30; //XXX: this is a magic number for the size of the scroll button.
         int rwh = 20;
         Rectangle r = getTabAreaRectangle();
         if (tabPlacement == JTabbedPane.TOP || tabPlacement == JTabbedPane.BOTTOM) {
             rBackward.setBounds(r.x, r.y, rwh, r.height);
-            rForward.setBounds(r.x + r.width - rwh - buttonsize, r.y, rwh, r.height);
+            rForward.setBounds(r.x + r.width - rwh - buttonSize, r.y, rwh, r.height);
         } else if (tabPlacement == LEFT || tabPlacement == RIGHT) {
             rBackward.setBounds(r.x, r.y, r.width, rwh);
-            rForward.setBounds(r.x, r.y + r.height - rwh - buttonsize, r.width, rwh);
+            rForward.setBounds(r.x, r.y + r.height - rwh - buttonSize, r.width, rwh);
         }
         if (rBackward.contains(glassPt)) {
             scrollTabs(false);
@@ -368,9 +368,9 @@ public class JAeonTabPane extends JImageTabPane {
     protected final void scrollTabs(boolean forward) {
         if (getTabLayoutPolicy() == SCROLL_TAB_LAYOUT) {
             if (forward) {
-                TriggerAction("scrollTabsForwardAction");
+                triggerAction("scrollTabsForwardAction");
             } else {
-                TriggerAction("scrollTabsBackwardAction");
+                triggerAction("scrollTabsBackwardAction");
             }
         }
     }
@@ -379,7 +379,7 @@ public class JAeonTabPane extends JImageTabPane {
      * Runs the action of the action map that has the provided name. WE ASSUME
      * that the value is NOT null.
      */
-    private void TriggerAction(String actionKey) {
+    private void triggerAction(String actionKey) {
         ActionMap map = getActionMap();
         if (map != null) {
             Action action = map.get(actionKey);
@@ -395,8 +395,8 @@ public class JAeonTabPane extends JImageTabPane {
      * ghost must be drawn, it also updates the glass pane with the ghost image
      * of the tab.
      */
-    private void UpdateGhostPainter(Component c, Point tabPt) {
-        if (DrawsGhost()) {
+    private void updateGhostPainter(Component c, Point tabPt) {
+        if (drawsGhost()) {
             Rectangle rect = getBoundsAt(dragIndex);
             BufferedImage image = new BufferedImage(c.getWidth(), c.getHeight(), BufferedImage.TYPE_INT_ARGB);
             Graphics g = image.getGraphics();
@@ -405,12 +405,12 @@ public class JAeonTabPane extends JImageTabPane {
                 rect.x = rect.x < 0 ? 0 : rect.x;
                 rect.y = rect.y < 0 ? 0 : rect.y;
                 image = image.getSubimage(rect.x, rect.y, rect.width, rect.height);
-                Ghostdavici.setImage(image);
+                ghostPane.setImage(image);
             }
             Point glassPt = SwingUtilities.convertPoint(c, tabPt, this);
-            Ghostdavici.setPoint(glassPt);
+            ghostPane.setPoint(glassPt);
         }
-        Ghostdavici.setVisible(true);
+        ghostPane.setVisible(true);
         repaint();
     }
 
@@ -476,18 +476,18 @@ public class JAeonTabPane extends JImageTabPane {
      * Calculates the highlight rectangle, between two tabs, that shows where
      * the dragged tab will be placed.
      *
-     * @param DropIndex the index where the tab would be dropped
+     * @param dropIndex the index where the tab would be dropped
      */
-    private Rectangle getTargetRectangle(int DropIndex) {
-        if (DropIndex < 0 || dragIndex == DropIndex || DropIndex - dragIndex == 1) {
+    private Rectangle getTargetRectangle(int dropIndex) {
+        if (dropIndex < 0 || dragIndex == dropIndex || dropIndex - dragIndex == 1) {
             return new Rectangle();
         }
-        var DrawAt = DropIndex - 1;
-        DrawAt = DrawAt < 0 ? 0 : DrawAt;
-        Rectangle r = getBoundsAt(DrawAt);
+        var drawAt = dropIndex - 1;
+        drawAt = drawAt < 0 ? 0 : drawAt;
+        Rectangle r = getBoundsAt(drawAt);
         boolean isTopOrBottom = tabPlacement == JTabbedPane.TOP || tabPlacement == JTabbedPane.BOTTOM;
         double rx, ry;
-        if (DropIndex == 0) {
+        if (dropIndex == 0) {
             rx = isTopOrBottom ? r.x - LINEWIDTH / 2 : r.x;
             ry = isTopOrBottom ? r.y : r.y - LINEWIDTH / 2;
         } else {
@@ -500,8 +500,8 @@ public class JAeonTabPane extends JImageTabPane {
         return r;
     }
     
-    private int getTargetTabIndex(Point RelativePoint){
-        return getTargetTabIndex(RelativePoint,false);
+    private int getTargetTabIndex(Point relativePoint){
+        return getTargetTabIndex(relativePoint,false);
     }
 
     /**
@@ -512,11 +512,11 @@ public class JAeonTabPane extends JImageTabPane {
      * the first tab. To move the 4th tab to the second position (index = 1),
      * drag it between the first and the second tab.
      *
-     * @param RelativePoint the position of the mouse or of the drag
+     * @param relativePoint the position of the mouse or of the drag
      * @return the TARGET index where the tab would land.
      */
-    private int getTargetTabIndex(Point RelativePoint, boolean MostIntersect) {
-        Point tabPt = RelativePoint; //SwingUtilities.convertPoint(this, RelativePoint, JAeonTabPane.this);
+    private int getTargetTabIndex(Point relativePoint, boolean mostIntersect) {
+        Point tabPt = relativePoint; //SwingUtilities.convertPoint(this, relativePoint, JAeonTabPane.this);
         //The source code of the next line does basically the same as we do. But we need to change
         //the rectangle, so a tab can be dropped between two tabs. So with tabForCoordinate we would
         //lose performance.
@@ -538,9 +538,9 @@ public class JAeonTabPane extends JImageTabPane {
                 var moved = r.y - r.height / 2;
                 r.setRect(r.x, moved, r.width, r.height);
             }
-            if(!MostIntersect && isTopOrBottom){
+            if(!mostIntersect && isTopOrBottom){
                 tabPt.move(tabPt.x, r.y+r.height/2);
-            }else if(!MostIntersect){
+            }else if(!mostIntersect){
                 tabPt.move(r.x+r.width/2, tabPt.y);
             }
             if (r.contains(tabPt)) {
@@ -567,11 +567,11 @@ public class JAeonTabPane extends JImageTabPane {
      * @param prevIndex the previous index of the tab.
      * @param newIndex the new index of the tab.
      */
-    protected final void TransferTab(int prevIndex, int newIndex) {
+    protected final void transferTab(int prevIndex, int newIndex) {
         if (newIndex < 0 || prevIndex == newIndex) {
             return;
         }
-        int tgtindex = prevIndex > newIndex ? newIndex : newIndex - 1;
+        int targetIndex = prevIndex > newIndex ? newIndex : newIndex - 1;
         Component cmp = getComponentAt(prevIndex);
         Component tabComp = getTabComponentAt(prevIndex);
         String str = getTitleAt(prevIndex);
@@ -579,25 +579,25 @@ public class JAeonTabPane extends JImageTabPane {
         String tip = getToolTipTextAt(prevIndex);
         boolean flg = isEnabledAt(prevIndex);
         removeTabAt(prevIndex);
-        insertTab(str, icon, cmp, tip, tgtindex);
-        setEnabledAt(tgtindex, flg);
+        insertTab(str, icon, cmp, tip, targetIndex);
+        setEnabledAt(targetIndex, flg);
         //When you drag and drop a disabled tab, it ends enabled and selected.
         if (flg) {
-            setSelectedIndex(tgtindex);
+            setSelectedIndex(targetIndex);
         }
         if (moveTabComponent) {
-            setTabComponentAt(tgtindex, tabComp);
+            setTabComponentAt(targetIndex, tabComp);
         }
-        PostDropActivity(tgtindex);
+        postDropActivity(targetIndex);
     }
 
     /**
      * This function does nothing in this class. The child classes can use it to
      * update the tabs, or to do any other work, after a tab is moved.
      *
-     * @param IndexOfDroppedTab the index where the tab was moved to.
+     * @param indexOfDroppedTab the index where the tab was moved to.
      */
-    protected void PostDropActivity(int IndexOfDroppedTab) {
+    protected void postDropActivity(int indexOfDroppedTab) {
     }
 
     /**
@@ -606,31 +606,31 @@ public class JAeonTabPane extends JImageTabPane {
      * prepares the glass pane as the drop target, so this pane accepts drops.
      * (This last part needs more work to accept other things.)
      */
-    private void initdnd() {
+    private void initDragAndDrop() {
         //Listen to the start of a drag in this component (when we start to drag a tab).
-        final DragGestureListener dgl = (var DragGestureEvt) -> {
+        final DragGestureListener dgl = (var dragGestureEvt) -> {
             //If there is only 1 tab or none, do not allow the drag.
             if (getTabCount() <= 1) {
                 return;
             }
-            Point tabPt = DragGestureEvt.getDragOrigin();
+            Point tabPt = dragGestureEvt.getDragOrigin();
             dragIndex = indexAtLocation(tabPt.x, tabPt.y);
             //Do not allow the drag if the index is invalid or the tab is disabled.
             if (dragIndex < 0 || !isEnabledAt(dragIndex)) {
                 return;
             }
             //Update the glass pane, and show the ghost if needed.
-            UpdateGhostPainter(DragGestureEvt.getComponent(), DragGestureEvt.getDragOrigin());
+            updateGhostPainter(dragGestureEvt.getComponent(), dragGestureEvt.getDragOrigin());
             try {
                 //Start the drag and drop action.
-                DragGestureEvt.startDrag(DragSource.DefaultMoveDrop, dndTransferable, dsl);
+                dragGestureEvt.startDrag(DragSource.DefaultMoveDrop, dndTransferable, dsl);
             } catch (InvalidDnDOperationException idoe) {
             }
         };
         new DragSource().createDefaultDragGestureRecognizer(this, DnDConstants.ACTION_COPY_OR_MOVE, dgl);
         //Set up the source and the target. We set both here, because the tabs move inside the same
         //pane.
-        var dptarget = new DropTarget(this,/*glassPane,*/ DnDConstants.ACTION_COPY_OR_MOVE, new CDropTargetListener(), true);
+        var dropTarget = new DropTarget(this,/*glassPane,*/ DnDConstants.ACTION_COPY_OR_MOVE, new CDropTargetListener(), true);
     }
 
     //The documentation is pending after this point.
@@ -668,20 +668,20 @@ public class JAeonTabPane extends JImageTabPane {
                 e.rejectDrag();
                 return;
             }
-            var DragLocation = e.getLocation();
-            lineRect.setBounds(getTargetRectangle(getTargetTabIndex(DragLocation)));
-            if (DrawsGhost()) {
-                Ghostdavici.setPoint(DragLocation);
+            var dragLocation = e.getLocation();
+            lineRect.setBounds(getTargetRectangle(getTargetTabIndex(dragLocation)));
+            if (drawsGhost()) {
+                ghostPane.setPoint(dragLocation);
                 JAeonTabPane.this.repaint();
             }
-            ScrollCheckAndMove(DragLocation);
+            scrollCheckAndMove(dragLocation);
         }
 
         @Override
         public void drop(DropTargetDropEvent e) {
             if (isDropAcceptable(e)) {
-                var DragLocation = e.getLocation();
-                TransferTab(dragIndex, getTargetTabIndex(DragLocation));
+                var dragLocation = e.getLocation();
+                transferTab(dragIndex, getTargetTabIndex(dragLocation));
                 e.dropComplete(true);
             } else {
                 e.dropComplete(false);
@@ -711,7 +711,7 @@ public class JAeonTabPane extends JImageTabPane {
     @Override
     public void paintComponent(Graphics g) {
         super.paintComponent(g); //Paint the parent first. Then we draw on top of it.
-        Ghostdavici.paintComponent(g);
+        ghostPane.paintComponent(g);
     }
 
     /**
@@ -719,7 +719,7 @@ public class JAeonTabPane extends JImageTabPane {
      * the "ghost" image of the tab that is dragged. It can also be used to
      * paint other transparent effects.
      */
-    protected class Ghostpainter {
+    protected class GhostPainter {
 
         /**
          * The default transparency to draw on this pane.
@@ -731,14 +731,14 @@ public class JAeonTabPane extends JImageTabPane {
          * null.
          */
         private Point location;
-        private BufferedImage TabGhost;
-        private boolean isvisible;
+        private BufferedImage tabGhost;
+        private boolean isVisible;
 
-        public Ghostpainter() {
+        public GhostPainter() {
             composite = AlphaComposite.getInstance(AlphaComposite.SRC_OVER, ALPHA_FACTOR);
             location = new Point(0, 0);
-            TabGhost = null;
-            isvisible = false;
+            tabGhost = null;
+            isVisible = false;
         }
 
         /**
@@ -747,7 +747,7 @@ public class JAeonTabPane extends JImageTabPane {
          * @param draggingGhost the image to draw, or null to draw nothing.
          */
         public void setImage(BufferedImage draggingGhost) {
-            TabGhost = draggingGhost;
+            tabGhost = draggingGhost;
         }
 
         /**
@@ -767,7 +767,7 @@ public class JAeonTabPane extends JImageTabPane {
          * @param g the graphics to paint on
          */
         public void paintComponent(Graphics g) {
-            if (!isvisible) {
+            if (!isVisible) {
                 return;
             }
             if (g instanceof Graphics2D g2) {
@@ -777,37 +777,37 @@ public class JAeonTabPane extends JImageTabPane {
             double xx = 0, yy = 0;
             if (tabPlacement == BOTTOM || tabPlacement == TOP) {
                 if (JAeonTabPane.this.isPaintScrollArea() && JAeonTabPane.this.getTabLayoutPolicy() == SCROLL_TAB_LAYOUT) {
-                    var centerpoint = getCenterPosition(rBackward, LEFTIMG.getWidth(null), LEFTIMG.getHeight(null));
-                    g.drawImage(LEFTIMG, centerpoint.x, centerpoint.y, null);
-                    centerpoint = getCenterPosition(rForward, RIGHTIMG.getWidth(null), RIGHTIMG.getHeight(null));
-                    g.drawImage(RIGHTIMG, centerpoint.x, centerpoint.y, null);
+                    var centerPoint = getCenterPosition(rBackward, LEFTIMG.getWidth(null), LEFTIMG.getHeight(null));
+                    g.drawImage(LEFTIMG, centerPoint.x, centerPoint.y, null);
+                    centerPoint = getCenterPosition(rForward, RIGHTIMG.getWidth(null), RIGHTIMG.getHeight(null));
+                    g.drawImage(RIGHTIMG, centerPoint.x, centerPoint.y, null);
                 }
-                if (TabGhost != null) {
-                    xx = location.getX() - (TabGhost.getWidth() / 2d);
-                    yy = getCenterY(rForward, TabGhost.getHeight());
+                if (tabGhost != null) {
+                    xx = location.getX() - (tabGhost.getWidth() / 2d);
+                    yy = getCenterY(rForward, tabGhost.getHeight());
                 }
             } else {
                 if (JAeonTabPane.this.isPaintScrollArea() && JAeonTabPane.this.getTabLayoutPolicy() == SCROLL_TAB_LAYOUT) {
                     g.drawImage(UPIMG, rBackward.x, rBackward.y, null);
-                    double initpos = (rForward.getY() + rForward.getHeight()) - DOWNIMG.getHeight(null);
-                    g.drawImage(DOWNIMG, rForward.x, (int) initpos, null);
+                    double initialPosition = (rForward.getY() + rForward.getHeight()) - DOWNIMG.getHeight(null);
+                    g.drawImage(DOWNIMG, rForward.x, (int) initialPosition, null);
                 }
-                if (TabGhost != null) {
-                    xx = getCenterX(rForward, TabGhost.getWidth());
-                    yy = location.getY() - (TabGhost.getHeight() / 2d);
+                if (tabGhost != null) {
+                    xx = getCenterX(rForward, tabGhost.getWidth());
+                    yy = location.getY() - (tabGhost.getHeight() / 2d);
                 }
             }
-            if (TabGhost != null) {
-                g.drawImage(TabGhost, (int) xx, (int) yy, null);
+            if (tabGhost != null) {
+                g.drawImage(tabGhost, (int) xx, (int) yy, null);
                /*
                 //debug
                 if (debug && g instanceof Graphics2D g2) {
-                    Rectangle r = new Rectangle((int) xx, (int) yy, TabGhost.getWidth(), TabGhost.getHeight());
+                    Rectangle r = new Rectangle((int) xx, (int) yy, tabGhost.getWidth(), tabGhost.getHeight());
                     g2.setPaint(Color.GREEN);
                     g2.fill(r);
-                    xx = location.getX() - (TabGhost.getWidth() / 2d);
-                    yy = location.getY() - (TabGhost.getHeight() / 2d);
-                    r = new Rectangle((int) xx, (int) yy, TabGhost.getWidth(), TabGhost.getHeight());
+                    xx = location.getX() - (tabGhost.getWidth() / 2d);
+                    yy = location.getY() - (tabGhost.getHeight() / 2d);
+                    r = new Rectangle((int) xx, (int) yy, tabGhost.getWidth(), tabGhost.getHeight());
                     g2.fill(r);
                 }
                 */
@@ -832,44 +832,44 @@ public class JAeonTabPane extends JImageTabPane {
          * Returns the point where the inner rectangle is centered in the outer
          * one.
          *
-         * @param Outer the outer rectangle
-         * @param Width the width of the image to draw inside the outer
+         * @param outer the outer rectangle
+         * @param width the width of the image to draw inside the outer
          * rectangle
-         * @param Height the height of the image to draw inside the outer
+         * @param height the height of the image to draw inside the outer
          * rectangle
          * @return the point where the inner rectangle is centered in the outer
          * one.
          */
-        private Point getCenterPosition(Rectangle Outer, int Width, int Height) {
-            var CenteredY = Outer.y;
-            if (Outer.getHeight() > Height) {
-                CenteredY = (int) (Outer.getCenterY() - Height / 2.0);
+        private Point getCenterPosition(Rectangle outer, int width, int height) {
+            var centeredY = outer.y;
+            if (outer.getHeight() > height) {
+                centeredY = (int) (outer.getCenterY() - height / 2.0);
             }
-            var CenteredX = Outer.x;
-            if (Outer.getWidth() > Width) {
-                CenteredX = (int) (Outer.getCenterX() - Width / 2.0);
+            var centeredX = outer.x;
+            if (outer.getWidth() > width) {
+                centeredX = (int) (outer.getCenterX() - width / 2.0);
             }
-            return new Point(CenteredX, CenteredY);
+            return new Point(centeredX, centeredY);
         }
 
-        private int getCenterY(Rectangle Outer, int Height) {
-            var CenteredY = Outer.y;
-            if (Outer.getHeight() > Height) {
-                CenteredY = (int) (Outer.getCenterY() - Height / 2.0);
+        private int getCenterY(Rectangle outer, int height) {
+            var centeredY = outer.y;
+            if (outer.getHeight() > height) {
+                centeredY = (int) (outer.getCenterY() - height / 2.0);
             }
-            return CenteredY;
+            return centeredY;
         }
 
-        private int getCenterX(Rectangle Outer, int Width) {
-            var CenteredX = Outer.x;
-            if (Outer.getWidth() > Width) {
-                CenteredX = (int) (Outer.getCenterX() - Width / 2.0);
+        private int getCenterX(Rectangle outer, int width) {
+            var centeredX = outer.x;
+            if (outer.getWidth() > width) {
+                centeredX = (int) (outer.getCenterX() - width / 2.0);
             }
-            return CenteredX;
+            return centeredX;
         }
 
         private void setVisible(boolean b) {
-            isvisible = b;
+            isVisible = b;
         }
     }
 }

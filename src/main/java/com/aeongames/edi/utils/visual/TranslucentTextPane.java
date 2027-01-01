@@ -40,20 +40,20 @@ public class TranslucentTextPane extends JTextPane{
 //        g.dispose();
     }
 
-    public void setuniformarc(int arc) {
+    public void setUniformArc(int arc) {
         if (arc > 0) {
             arcWidth = arcHeight = arc;
         }
     }
 
-    public void setPanelTransparency(int NewTransparency) {
-        if (NewTransparency >= 0 && NewTransparency <= 255) {
-            transparency = NewTransparency;
+    public void setPanelTransparency(int newTransparency) {
+        if (newTransparency >= 0 && newTransparency <= 255) {
+            transparency = newTransparency;
         }
         repaint();
     }
 
-    public int getpanelAlpha() {
+    public int getPanelAlpha() {
         return transparency;
     }
 
