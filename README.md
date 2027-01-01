@@ -65,7 +65,7 @@ The program uses these libraries:
 
 | Library | What it does here | License |
 |---|---|---|
-| [AeonEdUtils](https://github.com/ECartman/AeonEdUtils) 1.11 | Downloads, drag and drop, and logs | MPL 2.0 |
+| [AeonEdUtils](https://github.com/ECartman/AeonEdUtils) 2.0 | Downloads, drag and drop, and logs | MPL 2.0 |
 | [AeonPojoBindingLib](https://github.com/ECartman/AeonPojoBindingLib) 2.0 | Connects the data with the window | MPL 2.0 |
 | [Metadata Extractor](https://github.com/drewnoakes/metadata-extractor) 2.22.0, by Drew Noakes | Reads the metadata of the images | Apache 2.0 |
 | [Radiance](https://github.com/kirill-grouchnikov/radiance) 9.0.0, by Kirill Grouchnikov | The look of the window | BSD 3-Clause |
