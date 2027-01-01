@@ -31,10 +31,9 @@ import javax.swing.JOptionPane;
 import javax.swing.JFileChooser;
 import java.util.logging.Logger;
 import javax.swing.SwingUtilities;
-import com.aeongames.edi.utils.data.Pair;
 import java.beans.PropertyChangeListener;
-import java.util.concurrent.RecursiveTask;
-import java.util.concurrent.ConcurrentLinkedDeque;
+import java.util.concurrent.ForkJoinPool;
+import java.util.concurrent.ForkJoinTask;
 import com.aeongames.edi.utils.error.LoggingHelper;
 import javax.swing.filechooser.FileNameExtensionFilter;
 import com.aeongames.edi.utils.visual.panels.JAeonTabPane;
@@ -571,26 +570,13 @@ public class MainFrame extends javax.swing.JFrame {
         new SwingWorker<Void, Path>() {
             @Override
             protected Void doInBackground() throws Exception {
-                final var taskStack = new ConcurrentLinkedDeque<RecursiveTask<Pair<Path, Boolean>>>();
-                for (final var file : fileList) {
-                    taskStack.push(new RecursiveTask<Pair<Path, Boolean>>() {
-                        @Override
-                        protected Pair<Path, Boolean> compute() {
-                            var created = new Pair<>(file,
-                                    Files.exists(file)
-                                    && Files.isRegularFile(file)
-                                    && Files.isReadable(file));
-                            if (created.getRight()) {
-                                publish(file);
-                            }
-                            return created;
-                        }
-                    });
-                    taskStack.peek().fork();
-                }
-                while (!taskStack.isEmpty()) {
-                    taskStack.pop().join();
-                }
+                //One task for each file, so a slow file does not stop the others.
+                var checks = fileList.stream().map(file -> ForkJoinPool.commonPool().submit(() -> {
+                    if (Files.exists(file) && Files.isRegularFile(file) && Files.isReadable(file)) {
+                        publish(file);
+                    }
+                })).toList();
+                checks.forEach(ForkJoinTask::join);
                 return null;
             }
 
@@ -798,7 +784,7 @@ public class MainFrame extends javax.swing.JFrame {
         if (getRootPane().getGlassPane() instanceof GlassFileDnDPanel glass) {
             glassPane = glass;
         } else {
-            glassPane = new GlassFileDnDPanel(((t) -> dragAndDropHelper.unRegisterTarget(t)));
+            glassPane = new GlassFileDnDPanel(dragAndDropHelper::unRegisterTarget);
             getRootPane().setGlassPane(glassPane);
         }
         dragAndDropHelper.RegisterTarget(glassPane);

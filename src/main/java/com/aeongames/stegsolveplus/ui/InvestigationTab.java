@@ -163,7 +163,7 @@ public class InvestigationTab extends Tab {
                     preview.setImage(pair.getRight());
                 }
                 //Redundant:
-                //mapvalue.repaint();
+                //preview.repaint();
             }
             views.clear();
             thumbGridPanel.invalidate();
@@ -188,9 +188,7 @@ public class InvestigationTab extends Tab {
         thumbGridPanel.setLayout(null);
         thumbGridPanel.removeAll();
         var err = new ErrorGlassPane(new ErrorData(title, description, error),
-                (t) -> {
-                    this.close(true);
-                });
+                ignored -> close(true));
         thumbGridPanel.add(err);
         thumbGridPanel.setLayout(new javax.swing.BoxLayout(thumbGridPanel, javax.swing.BoxLayout.PAGE_AXIS));
         err.setVisible(true);
@@ -300,9 +298,7 @@ public class InvestigationTab extends Tab {
         if (txtFileText01.getText().strip().isBlank() && isImageReady()) {
             pFooter.setFooterText(String.format("Analyzing the text of: %s", analyst.getSourceName()));
             setBusy();
-            analyst.runTextAnalysis((t) -> {
-                setAvailable();
-            });
+            analyst.runTextAnalysis(completed -> setAvailable());
             analysisTabs.setSelectedIndex(2);
         }
     }
