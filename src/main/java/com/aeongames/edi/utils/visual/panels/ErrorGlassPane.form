@@ -170,7 +170,7 @@
                         <Property name="toolTipText" type="java.lang.String" value="Execution error"/>
                       </Properties>
                       <AuxValues>
-                        <AuxValue name="JavaCodeGenerator_InitCodePost" type="java.lang.String" value="if(errdata!=null&amp;&amp;errdata.getErrorTittle()!=null){&#xa;LbErrorTitle.setText(errdata.getErrorTittle());&#xa;LbErrorTitle.setToolTipText(errdata.getErrorTittle());&#xa;}"/>
+                        <AuxValue name="JavaCodeGenerator_InitCodePost" type="java.lang.String" value="if(errdata!=null&amp;&amp;errdata.getErrorTitle()!=null){&#xa;LbErrorTitle.setText(errdata.getErrorTitle());&#xa;LbErrorTitle.setToolTipText(errdata.getErrorTitle());&#xa;}"/>
                       </AuxValues>
                     </Component>
                     <Component class="javax.swing.JButton" name="closebt">

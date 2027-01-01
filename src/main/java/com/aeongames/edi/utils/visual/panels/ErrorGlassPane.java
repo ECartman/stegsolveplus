@@ -51,8 +51,8 @@ public class ErrorGlassPane extends javax.swing.JPanel {
 
     private void update() {
         //errdata cannot... should not be null at this point. 
-        LbErrorTitle.setText(errdata.getErrorTittle());
-        LbErrorTitle.setToolTipText(errdata.getErrorTittle());
+        LbErrorTitle.setText(errdata.getErrorTitle());
+        LbErrorTitle.setToolTipText(errdata.getErrorTitle());
         txtmessage.setText(StringEscapeUtils.escapeHtml4(errdata.getErrorMessage()));
         txtstack.setText(errdata.getErrorStack());
     }
@@ -117,9 +117,9 @@ public class ErrorGlassPane extends javax.swing.JPanel {
         LbErrorTitle.setIcon(new javax.swing.ImageIcon(getClass().getResource("/com/aeongames/stegsolveplus/ui/reporterr.png"))); // NOI18N
         LbErrorTitle.setText("Error");
         LbErrorTitle.setToolTipText("Execution error");
-        if(errdata!=null&&errdata.getErrorTittle()!=null){
-            LbErrorTitle.setText(errdata.getErrorTittle());
-            LbErrorTitle.setToolTipText(errdata.getErrorTittle());
+        if(errdata!=null&&errdata.getErrorTitle()!=null){
+            LbErrorTitle.setText(errdata.getErrorTitle());
+            LbErrorTitle.setToolTipText(errdata.getErrorTitle());
         }
 
         closebt.addActionListener(new java.awt.event.ActionListener() {

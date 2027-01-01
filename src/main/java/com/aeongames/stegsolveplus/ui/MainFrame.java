@@ -88,6 +88,10 @@ public class MainFrame extends javax.swing.JFrame {
      * how many images without a file or a link were opened. used for their name.
      */
     private int MemoryImages = 0;
+    /**
+     * With more links than this, the program asks before it opens them.
+     */
+    private static final int MANY_LINKS = 10;
     private final FrameStateBind UIPojos;
     private final PropertyChangeListener BusyStateCallback;
 
@@ -342,22 +346,44 @@ public class MainFrame extends javax.swing.JFrame {
         if (Objects.isNull(response) || response.isBlank()) {
             return false;
         }
-        URI uri = TextResolver.toLink(response);
-        if (Objects.isNull(uri)) {
+        var links = TextResolver.toLinks(response);
+        if (links.isEmpty()) {
             showNothingToOpen("This text is not a valid link, or a file that exists.");
             return false;
         }
-        var file = TextResolver.toFile(uri);
-        if (Objects.nonNull(file)) {
-            return loadImages(List.of(file));
-        } else {
+        var files = links.stream().map(TextResolver::toFile).filter(Objects::nonNull).toList();
+        openLinks(links.stream().filter(link -> TextResolver.toFile(link) == null).toList());
+        return loadImages(files);
+    }
+
+    /**
+     * Opens one tab for each link. If there are many, it asks first.
+     *
+     * @param links the web links to open.
+     */
+    private void openLinks(List<URI> links) {
+        if (links.size() > MANY_LINKS && !confirmLinks(links.size())) {
+            return;
+        }
+        for (var link : links) {
             try {
-                newURLTab(uri.toURL());
+                newURLTab(link.toURL());
             } catch (MalformedURLException ex) {
                 UIlogger.log(Level.SEVERE, "unable to transform the URI to URL", ex);
             }
         }
-        return false;
+    }
+
+    /**
+     * Asks the user if the program must open many links.
+     *
+     * @param total the number of links.
+     * @return true if the user accepts.
+     */
+    boolean confirmLinks(int total) {
+        return JOptionPane.showConfirmDialog(this,
+                String.format("There are %d links. Each one opens in its own tab, and is downloaded now.%nDo you want to open all of them?", total),
+                "Open many links", JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE) == JOptionPane.YES_OPTION;
     }
 
     private void MainTabPanePropertyChange(java.beans.PropertyChangeEvent evt) {//GEN-FIRST:event_MainTabPanePropertyChange
@@ -791,6 +817,15 @@ public class MainFrame extends javax.swing.JFrame {
                 } catch (MalformedURLException err) {
                     UIlogger.log(Level.SEVERE, "Could not convert the URI TO URL", err);
                 }
+            }
+
+            @Override
+            public void HandleLinks(List<URI> links) {
+                //later, because the program that dropped the links waits for us.
+                SwingUtilities.invokeLater(() -> UIPojos.runWithFrameDisabled(() -> {
+                    openLinks(links);
+                    return false;
+                }));
             }
 
             @Override

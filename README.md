@@ -27,7 +27,7 @@ Each bit of each color has its own view. Here, the lowest blue bit has a hidden 
 - **Text and metadata:** the metadata of the image, and the text inside the file, also after the end of the image.
 - **Damaged images:** it shows the part of the image that can be read, with a warning.
 - **Formats:** PNG, JPG, GIF (only the first picture), BMP and TIFF.
-- **Ways to open an image:** "Open File", "Open Link", "Open Clipboard", or drag and drop. The last two accept files, links, paths, Base64 images and copied images. A copied image, like a screenshot, has only pixels: there is no metadata and no text.
+- **Ways to open an image:** "Open File", "Open Link", "Open Clipboard", or drag and drop. The last two accept files, links, paths, Base64 images and copied images. A list of links opens one tab for each link, and the source of a web page (HTML) opens its images. If there are more than 10, the program asks first. A copied image, like a screenshot, has only pixels: there is no metadata and no text.
 
 ## How to use it
 
@@ -65,7 +65,7 @@ The program uses these libraries:
 
 | Library | What it does here | License |
 |---|---|---|
-| [AeonEdUtils](https://github.com/ECartman/AeonEdUtils) 1.11 | Downloads, drag and drop, and logs | MPL 2.0 |
+| [AeonEdUtils](https://github.com/ECartman/AeonEdUtils) 2.0 | Downloads, drag and drop, and logs | MPL 2.0 |
 | [AeonPojoBindingLib](https://github.com/ECartman/AeonPojoBindingLib) 2.0 | Connects the data with the window | MPL 2.0 |
 | [Metadata Extractor](https://github.com/drewnoakes/metadata-extractor) 2.22.0, by Drew Noakes | Reads the metadata of the images | Apache 2.0 |
 | [Radiance](https://github.com/kirill-grouchnikov/radiance) 9.0.0, by Kirill Grouchnikov | The look of the window | BSD 3-Clause |
