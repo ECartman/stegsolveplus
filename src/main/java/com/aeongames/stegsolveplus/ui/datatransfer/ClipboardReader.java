@@ -7,7 +7,7 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/.
  *
  */
-package com.aeongames.stegsolveplus.ui.dnd;
+package com.aeongames.stegsolveplus.ui.datatransfer;
 
 import com.aeongames.edi.utils.datatransfer.DataTransferException;
 import com.aeongames.edi.utils.datatransfer.FlavorHandler;
@@ -25,9 +25,9 @@ public final class ClipboardReader {
     private final Clipboard clipboard;
     private final FlavorHandler handler;
 
-    public ClipboardReader(Clipboard clipboard, DragStegnoProcessor processor) {
+    public ClipboardReader(Clipboard clipboard, ImageTransferProcessor processor) {
         this.clipboard = clipboard;
-        handler = new FlavorHandler(null, processor, DragStegnoProcessor.Myflavors);
+        handler = new FlavorHandler(null, processor, ImageTransferProcessor.SUPPORTED_FLAVORS);
     }
 
     /**

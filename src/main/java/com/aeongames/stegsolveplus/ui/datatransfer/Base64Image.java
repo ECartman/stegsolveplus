@@ -7,7 +7,7 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/.
  *
  */
-package com.aeongames.stegsolveplus.ui.dnd;
+package com.aeongames.stegsolveplus.ui.datatransfer;
 
 import com.drew.imaging.FileType;
 import com.drew.imaging.FileTypeDetector;

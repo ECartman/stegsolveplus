@@ -7,7 +7,7 @@
  */
 package com.aeongames.stegsolveplus.ui;
 
-import com.aeongames.stegsolveplus.ui.dnd.ClipboardReader;
+import com.aeongames.stegsolveplus.ui.datatransfer.ClipboardReader;
 import java.util.function.Function;
 import java.util.concurrent.ExecutionException;
 import java.awt.image.BufferedImage;
@@ -41,9 +41,9 @@ import java.lang.reflect.InvocationTargetException;
 import javax.swing.filechooser.FileNameExtensionFilter;
 import com.aeongames.edi.utils.visual.panels.JAeonTabPane;
 import com.aeongames.edi.utils.visual.ImageScaleComponents;
-import com.aeongames.stegsolveplus.ui.dnd.ImageInputListener;
-import com.aeongames.stegsolveplus.ui.dnd.DragStegnoProcessor;
-import com.aeongames.stegsolveplus.ui.dnd.TextResolver;
+import com.aeongames.stegsolveplus.ui.datatransfer.ImageInputListener;
+import com.aeongames.stegsolveplus.ui.datatransfer.ImageTransferProcessor;
+import com.aeongames.stegsolveplus.ui.datatransfer.TextResolver;
 import com.aeongames.stegsolveplus.StegnoTools.StegnoAnalyzer;
 import com.aeongames.edi.utils.datatransfer.dnd.DragAndDropHelper;
 import com.aeongames.stegsolveplus.ui.tabcomponents.JStegnoTabbedPane;
@@ -83,7 +83,7 @@ public class MainFrame extends javax.swing.JFrame {
     /**
      * reads the images of drag and drop, and of the clipboard.
      */
-    private final DragStegnoProcessor ImageProcessor = new DragStegnoProcessor(getImageCallback());
+    private final ImageTransferProcessor ImageProcessor = new ImageTransferProcessor(getImageCallback());
     /**
      * how many images without a file or a link were opened. used for their name.
      */
@@ -780,7 +780,7 @@ public class MainFrame extends javax.swing.JFrame {
         if (DragAndDrophelper == null) {
             DragAndDrophelper = new DragAndDropHelper(JAeonTabPane.J_AEON_TAB_FLAVOR);
             DragAndDrophelper.registerEventListener(getCallbackObject());
-            DragAndDrophelper.addFlavorHandler(ImageProcessor, DragStegnoProcessor.Myflavors);
+            DragAndDrophelper.addFlavorHandler(ImageProcessor, ImageTransferProcessor.SUPPORTED_FLAVORS);
         }
         GlassFileDnDPanel glasspane;
         if (getRootPane().getGlassPane() instanceof GlassFileDnDPanel glass) {

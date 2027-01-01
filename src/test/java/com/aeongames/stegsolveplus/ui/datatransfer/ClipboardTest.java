@@ -7,7 +7,7 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/.
  *
  */
-package com.aeongames.stegsolveplus.ui.dnd;
+package com.aeongames.stegsolveplus.ui.datatransfer;
 
 import java.awt.Image;
 import java.awt.Toolkit;
@@ -42,10 +42,10 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 class ClipboardTest {
 
-    private static final DataFlavor URL_OBJECT = DragStegnoProcessor.Myflavors[1];
-    private static final DataFlavor URI_LIST = DragStegnoProcessor.Myflavors[2];
+    private static final DataFlavor URL_OBJECT = ImageTransferProcessor.SUPPORTED_FLAVORS[1];
+    private static final DataFlavor URI_LIST = ImageTransferProcessor.SUPPORTED_FLAVORS[2];
     private final List<Object> received = new ArrayList<>();
-    private final DragStegnoProcessor processor = new DragStegnoProcessor(new ImageInputListener() {
+    private final ImageTransferProcessor processor = new ImageTransferProcessor(new ImageInputListener() {
         @Override
         public void HandleFileList(List<Path> files) {
             received.add(files);

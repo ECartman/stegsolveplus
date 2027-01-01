@@ -5,7 +5,7 @@
  *  License, v. 2.0. If a copy of the MPL was not distributed with this
  *  file, You can obtain one at https://mozilla.org/MPL/2.0/.
  */
-package com.aeongames.stegsolveplus.ui.dnd;
+package com.aeongames.stegsolveplus.ui.datatransfer;
 
 import com.aeongames.edi.utils.datatransfer.DataTransferException;
 import com.aeongames.edi.utils.datatransfer.FlavorProcessor;
@@ -46,7 +46,7 @@ import javax.swing.ImageIcon;
  * @author Eduardo Vindas
  * @version 1.5
  */
-public class DragStegnoProcessor implements FlavorProcessor {
+public class ImageTransferProcessor implements FlavorProcessor {
 
     /**
      * The name of the logger.
@@ -63,7 +63,7 @@ public class DragStegnoProcessor implements FlavorProcessor {
      * example in the download, we do not try the next one. Also, Java does not
      * keep the order in which the other program offers its flavors.
      */
-    public static final DataFlavor[] Myflavors = new DataFlavor[]{
+    public static final DataFlavor[] SUPPORTED_FLAVORS = new DataFlavor[]{
         DataFlavor.javaFileListFlavor,
         new DataFlavor("application/x-java-url;class=java.net.URL", "URL Flavor"),
         new DataFlavor("text/uri-list;class=java.lang.String", "URI Flavor"),
@@ -102,7 +102,7 @@ public class DragStegnoProcessor implements FlavorProcessor {
     static {
         PropertiesHelper res = null;
         try {
-            res = new PropertiesHelper(RESOURCEPATH, false, DragStegnoProcessor.class);
+            res = new PropertiesHelper(RESOURCEPATH, false, ImageTransferProcessor.class);
         } catch (IOException ex) {
             LoggingHelper.getLogger(LOGGERNAME).log(Level.SEVERE, "Unable to load the regular expressions. The program cannot continue", ex);
         }
@@ -137,7 +137,7 @@ public class DragStegnoProcessor implements FlavorProcessor {
      *
      * @param listener receives the images that are found.
      */
-    public DragStegnoProcessor(ImageInputListener listener) {
+    public ImageTransferProcessor(ImageInputListener listener) {
         ANALYSIS_DIRECTORY = prepareTmpFolder();
         ImageListener = Objects.requireNonNull(listener, "The listener cannot be null");
     }
@@ -154,7 +154,7 @@ public class DragStegnoProcessor implements FlavorProcessor {
             tmp = Files.createTempDirectory("ImageAnalysis");
             tmp.toFile().deleteOnExit();
         } catch (IOException ex) {
-            LoggingHelper.getLogger(DragStegnoProcessor.class.getName()).log(Level.SEVERE, "Unable to create the temporary folder", ex);
+            LoggingHelper.getLogger(ImageTransferProcessor.class.getName()).log(Level.SEVERE, "Unable to create the temporary folder", ex);
         }
         return tmp;
     }
@@ -292,7 +292,7 @@ public class DragStegnoProcessor implements FlavorProcessor {
     /**
      * {@inheritDoc}
      * <p>
-     * It checks all the flavors of {@link #Myflavors}, not only the one of the
+     * It checks all the flavors of {@link #SUPPORTED_FLAVORS}, not only the one of the
      * parameter, and it opens the source with the most complete data. From the
      * most to the least complete:
      * <ol>
@@ -314,11 +314,11 @@ public class DragStegnoProcessor implements FlavorProcessor {
             }
         }
         //there can be no files, or only shortcuts to web pages. then we check the links and the text.
-        URL link = transferData.isDataFlavorSupported(Myflavors[1]) ? preProcessURL(Myflavors[1], transferData) : null;
+        URL link = transferData.isDataFlavorSupported(SUPPORTED_FLAVORS[1]) ? preProcessURL(SUPPORTED_FLAVORS[1], transferData) : null;
         //the link of the other program can have invalid characters.
         URI validLink = link == null ? null : TextResolver.toLink(link.toString());
-        List<URI> links = transferData.isDataFlavorSupported(Myflavors[2]) ? preProcessURI(Myflavors[2], transferData) : List.of();
-        Object text = transferData.isDataFlavorSupported(Myflavors[3]) ? preProcessText(Myflavors[3], transferData) : null;
+        List<URI> links = transferData.isDataFlavorSupported(SUPPORTED_FLAVORS[2]) ? preProcessURI(SUPPORTED_FLAVORS[2], transferData) : List.of();
+        Object text = transferData.isDataFlavorSupported(SUPPORTED_FLAVORS[3]) ? preProcessText(SUPPORTED_FLAVORS[3], transferData) : null;
 
         var files = findFiles(validLink, links, text);
         if (!files.isEmpty()) {

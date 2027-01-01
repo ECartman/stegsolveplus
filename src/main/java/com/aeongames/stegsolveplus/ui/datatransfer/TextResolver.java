@@ -7,7 +7,7 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/.
  *
  */
-package com.aeongames.stegsolveplus.ui.dnd;
+package com.aeongames.stegsolveplus.ui.datatransfer;
 
 import java.io.IOException;
 import java.io.StringReader;
@@ -57,7 +57,7 @@ public final class TextResolver {
      */
     public static URI toLink(String text) {
         text = removeQuotes(text);
-        var matcher = DragStegnoProcessor.URL_PATTERN.matcher(text);
+        var matcher = ImageTransferProcessor.URL_PATTERN.matcher(text);
         if (!matcher.matches() || LINK_SEPARATOR.matcher(text).find()) {
             return null;
         }

@@ -7,7 +7,7 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/.
  *
  */
-package com.aeongames.stegsolveplus.ui.dnd;
+package com.aeongames.stegsolveplus.ui.datatransfer;
 
 import java.net.URI;
 import java.nio.file.Files;
@@ -130,7 +130,7 @@ class TextResolverTest {
 
     private List<Path> files(String text) {
         boolean windows = OS.WINDOWS.isCurrentOs();
-        return TextResolver.toFiles(text, windows ? DragStegnoProcessor.WINDOWS_PATTERN : DragStegnoProcessor.LINUX_PATTERN, 0x7FFF);
+        return TextResolver.toFiles(text, windows ? ImageTransferProcessor.WINDOWS_PATTERN : ImageTransferProcessor.LINUX_PATTERN, 0x7FFF);
     }
 
     @Test
