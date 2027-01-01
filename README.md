@@ -54,7 +54,7 @@ You need Java 21 and Maven.
 2. Run `mvn package` in this project. It creates two files in `target`. The one that ends with `jar-with-dependencies.jar` has everything inside, so you can copy it and run it alone:
 
 ```
-java -jar StegsolvePlus-0.7.5-jar-with-dependencies.jar
+java -jar StegsolvePlus-0.7.8-jar-with-dependencies.jar
 ```
 
 The program creates a `Logs` folder where you run it.
