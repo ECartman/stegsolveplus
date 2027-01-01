@@ -49,6 +49,12 @@ public class ImagePreviewPanel extends javax.swing.JPanel {
     public static final String THUMB_CLICK_EVENT = "ThumbClicked";
     private static final String THUMBNAIL = "ImageView";
     private static final String DEFAULT_TITLE = "Image";
+    /**
+     * 4 million pixels consider a heavy image that could take time to show on 
+     * the UI and thus we need a trigger when it loads on the UI for proper size
+     * of the panel
+     */
+    private static final long HEAVY_IMAGE = 4000000;
     
     private final String PreviewTitle;
     private final CardLayout Layout;
@@ -84,7 +90,7 @@ public class ImagePreviewPanel extends javax.swing.JPanel {
      * have no place in the grid yet, because their names are not known before
      * the analysis.
      * <p>
-     * With 4 million pixels or more, it shows "Loading" until the grid places
+     * With HEAVY_IMAGE pixels or more, it shows "Loading" until the grid places
      * it. Then it has a size, and it can create the smaller copy.
      *
      * @param Title the title to display
@@ -94,7 +100,7 @@ public class ImagePreviewPanel extends javax.swing.JPanel {
         final var img = Objects.requireNonNull(Image, "The provided image is null");
         PreviewTitle = Objects.requireNonNull(Title, "The title for the thumb is required and cannot be null");
         var totalpix = img.getWidth() * img.getHeight();
-        if (totalpix >= 4000000) {
+        if (totalpix >= HEAVY_IMAGE) {
             //SetImage needs the size of this panel, and it is 0 until the grid places it.
             //so this waits for that moment, and it works only one time.
             addComponentListener(new ComponentAdapter() {
