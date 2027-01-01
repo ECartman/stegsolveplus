@@ -93,6 +93,12 @@ public class ImageTransferProcessor implements FlavorProcessor {
     private static final DataFlavor TEXT_READER_FLAVOR = new DataFlavor("text/plain;class=java.io.Reader", "Text Reader Flavor");
 
     /**
+     * All that is not a normal letter, number or symbol. Java can also write a
+     * '?' in place of a special letter.
+     */
+    private static final Pattern NOT_COMPARED = Pattern.compile("[^!-~]+|\\?+");
+
+    /**
      * With more links than this, the user must accept before they are opened.
      */
     public static final int MANY_LINKS = 10;
@@ -187,7 +193,9 @@ public class ImageTransferProcessor implements FlavorProcessor {
     }
 
     /**
-     * Reads the data of one flavor. The errors are only written in the log.
+     * Reads the data of one flavor. The errors are only written in the log, so
+     * a flavor that fails does not stop the others. For example, Java offers
+     * the text of another Java program as a link, also if it is not one.
      *
      * @param flav the flavor to read.
      * @param DropTransferable the data of the drop or of the clipboard.
@@ -200,8 +208,12 @@ public class ImageTransferProcessor implements FlavorProcessor {
             ob = DropTransferable.getTransferData(flav);
         } catch (UnsupportedFlavorException ex) {
             log.log(Level.SEVERE, "The flavor is not supported", ex);
-        } catch (IOException ex) {
-            log.log(Level.SEVERE, "Unable to read the data", ex);
+        } catch (MalformedURLException ex) {
+            log.log(Level.INFO, "The link object is not a link: {0}", ex.getMessage());
+            return null;
+        } catch (IOException | RuntimeException ex) {
+            log.log(Level.WARNING, "Unable to read the data as " + flav.getHumanPresentableName(), ex);
+            return null;
         }
         if (ob == null) {
             log.log(Level.WARNING, "The data has no content");
@@ -289,10 +301,11 @@ public class ImageTransferProcessor implements FlavorProcessor {
                     LoggingHelper.getLogger(LOGGERNAME).log(Level.WARNING, "The link is not valid", e);
                 }
             }
-            default -> {
-                String tmp = Objects.isNull(ob) ? "nothing" : ob.getClass().getName();
-                LoggingHelper.getLogger(LOGGERNAME).log(Level.WARNING, "The data is not a link. Its type is: {0}", tmp);
+            case null -> {
+                //the log already has the reason
             }
+            default ->
+                LoggingHelper.getLogger(LOGGERNAME).log(Level.WARNING, "The data is not a link. Its type is: {0}", ob.getClass().getName());
         }
         return linkreturn;
     }
@@ -353,9 +366,29 @@ public class ImageTransferProcessor implements FlavorProcessor {
         var linkList = transferData.isDataFlavorSupported(LINK_LIST_FLAVOR)
                 && getTransferableData(LINK_LIST_FLAVOR, transferData) instanceof String list ? LimitedText.of(list) : null;
         var text = readText(transferData);
+        //it can be a normal text that Java also offers as a link. then only the text has the correct rules.
+        if (link != null && isSameText(link.toString(), text)) {
+            link = null;
+        }
+        if (linkList != null && isSameText(linkList.getText(), text)) {
+            linkList = null;
+        }
         //a link is always better than the pixels. without it, we do not know yet if they are needed.
         var pixels = link == null ? readPixels(transferData) : null;
         return new TransferContent(List.of(), link, linkList, text, pixels);
+    }
+
+    /**
+     * Compares a link with the text. The spaces, the ends of the lines and the
+     * special letters can be different, because each flavor is converted in its
+     * own way.
+     *
+     * @param link the link object, or the list of links.
+     * @param text the text, or null.
+     * @return true if both are the same.
+     */
+    private static boolean isSameText(String link, LimitedText text) {
+        return text != null && NOT_COMPARED.matcher(link).replaceAll("").equals(NOT_COMPARED.matcher(text.getText()).replaceAll(""));
     }
 
     /**

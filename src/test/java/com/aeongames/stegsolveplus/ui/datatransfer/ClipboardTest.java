@@ -16,10 +16,13 @@ import java.awt.datatransfer.DataFlavor;
 import java.awt.datatransfer.StringSelection;
 import java.awt.datatransfer.Transferable;
 import java.awt.datatransfer.UnsupportedFlavorException;
+import java.awt.dnd.InvalidDnDOperationException;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
+import java.io.IOException;
 import java.net.URI;
+import java.net.URL;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -300,5 +303,52 @@ class ClipboardTest {
         var large = new byte[LimitedText.MAX_LENGTH];
         System.arraycopy(png(), 0, large, 0, png().length);
         assertArrayEquals(large, (byte[]) openOne(new StringSelection(Base64.getEncoder().encodeToString(large))));
+    }
+
+    /**
+     * Another Java program writes its text also as a link. So Java offers the
+     * same text as a link object and as a list of links.
+     *
+     * @param text the text.
+     * @param isDrop true if it is a drop. Then Java cannot convert any link.
+     */
+    private record JavaText(String text, boolean isDrop) implements Transferable {
+
+        @Override
+        public DataFlavor[] getTransferDataFlavors() {
+            return new DataFlavor[]{DataFlavor.stringFlavor, URL_OBJECT, URI_LIST};
+        }
+
+        @Override
+        public boolean isDataFlavorSupported(DataFlavor flavor) {
+            return List.of(getTransferDataFlavors()).contains(flavor);
+        }
+
+        @Override
+        @SuppressWarnings("deprecation")
+        public Object getTransferData(DataFlavor flavor) throws IOException {
+            if (!URL_OBJECT.equals(flavor)) {
+                return text;
+            }
+            if (isDrop) {
+                throw new InvalidDnDOperationException("invalid stream header: 433A5C55");
+            }
+            return new URL(text);
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void theTextOfAnotherJavaProgram(boolean isDrop, @TempDir Path folder) throws Exception {
+        var file = Files.write(folder.resolve("a b.png"), png());
+        for (var text : List.of("Hello, how are you?", "https://a.com/x.png", "https://a.com/x.png is nice", "https://a.com/?\u00f1=1 is nice",
+                "Look at https://a.com/x.png, it is nice", "Look at https://a.com/page, it is nice", "mailto:someone",
+                "https://a.com/1\nhttps://a.com/2", "<img src='https://a.com/x.png'>", folder.resolve("no.png") + "\n" + file, file.toUri().toString())) {
+            var expected = openOne(new StringSelection(text));
+            var isAsked = results.getFirst() instanceof SearchResult.Links links && links.askFirst();
+            assertEquals(expected, openOne(new JavaText(text, isDrop)), text);
+            assertEquals(isAsked, results.getFirst() instanceof SearchResult.Links links && links.askFirst(), text);
+        }
+        assertArrayEquals(png(), (byte[]) openOne(new JavaText("data:image/png;base64," + Base64.getEncoder().encodeToString(png()), isDrop)));
     }
 }
