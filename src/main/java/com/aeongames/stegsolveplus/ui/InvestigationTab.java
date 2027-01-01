@@ -23,12 +23,12 @@ import java.awt.image.BufferedImage;
 import com.aeongames.edi.utils.data.Pair;
 import java.beans.PropertyChangeListener;
 import com.aeongames.edi.utils.error.ErrorData;
-import com.aeongames.edi.utils.visual.TabStatus;
+import com.aeongames.edi.utils.visual.tabs.Tab;
+import com.aeongames.edi.utils.visual.tabs.TabStatus;
+import com.aeongames.edi.utils.visual.tabs.TabHeader;
 import com.aeongames.edi.utils.visual.panels.ImagePanel;
-import com.aeongames.stegsolveplus.ui.tabcomponents.Tab;
 import com.aeongames.edi.utils.visual.ImageScaleComponents;
 import com.aeongames.edi.utils.visual.panels.ErrorGlassPane;
-import com.aeongames.stegsolveplus.ui.tabcomponents.TabClose;
 import com.aeongames.stegsolveplus.StegnoTools.StegnoAnalyzer;
 
 /**
@@ -125,7 +125,7 @@ public class InvestigationTab extends Tab {
 
     private Consumer<Pair<String, BufferedImage>> generateThumbReader() {
         return (doubleClick) -> {
-            var closeComponent = new TabClose(analysisTabs);
+            var closeComponent = new TabHeader(analysisTabs);
             var imagePanel = new ImagePanel(doubleClick.getRight());
             imagePanel.setBackgroundPolicy(ImageScaleComponents.SCALE_ALWAYS);
             imagePanel.smoothWhenScale(false);
@@ -421,7 +421,7 @@ public class InvestigationTab extends Tab {
     private void initComponents() {
 
         jPanel2 = new javax.swing.JPanel();
-        analysisTabs = new com.aeongames.edi.utils.visual.panels.JImageTabPane();
+        analysisTabs = new com.aeongames.edi.utils.visual.tabs.JImageTabPane();
         originalImage = new com.aeongames.stegsolveplus.ui.ImagePreviewPanel();
         transformPanel = new javax.swing.JPanel();
         jScrollPane1 = new javax.swing.JScrollPane();
@@ -581,7 +581,7 @@ public class InvestigationTab extends Tab {
     }
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
-    private com.aeongames.edi.utils.visual.panels.JImageTabPane analysisTabs;
+    private com.aeongames.edi.utils.visual.tabs.JImageTabPane analysisTabs;
     private javax.swing.JPanel imgInfoPanel;
     private com.aeongames.edi.utils.visual.TranslucentTextArea txtMetadata;
     private com.aeongames.stegsolveplus.ui.ImagePreviewPanel originalImage;

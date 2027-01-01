@@ -5,9 +5,8 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/.
  */
-package com.aeongames.stegsolveplus.ui.tabcomponents;
+package com.aeongames.edi.utils.visual.tabs;
 
-import com.aeongames.edi.utils.visual.TabStatus;
 import static org.pushingpixels.radiance.theming.api.RadianceThemingCortex.GlobalScope;
 
 /**

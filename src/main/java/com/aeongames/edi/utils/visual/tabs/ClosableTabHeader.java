@@ -8,9 +8,9 @@
  */
 
  /*
- * TabCloseComp.java
+ * ClosableTabHeader.java
  */
-package com.aeongames.edi.utils.visual;
+package com.aeongames.edi.utils.visual.tabs;
 
 import java.awt.*;
 import java.awt.event.*;
@@ -40,7 +40,7 @@ import javax.swing.plaf.basic.BasicButtonUI;
  *
  * @author Eduardo Vindas C
  */
-public class TabCloseComp extends javax.swing.JPanel {
+public class ClosableTabHeader extends javax.swing.JPanel {
 
     protected float xGap = 2f;
     protected float yGap = 3f;
@@ -52,20 +52,20 @@ public class TabCloseComp extends javax.swing.JPanel {
      * The default constructor is here to ensure that it cannot be called by
      * reflection.
      */
-    private TabCloseComp() {
+    private ClosableTabHeader() {
         throw new IllegalAccessError("Illegal call to the default constructor. Was it called by reflection?");
     }
 
     /**
-     * Creates new form TabCloseComp. It requires a JTabbedPane as a parameter.
+     * Creates new form ClosableTabHeader. It requires a JTabbedPane as a parameter.
      */
-    public TabCloseComp(JTabbedPane pane) {
+    public ClosableTabHeader(JTabbedPane pane) {
         mainPane = Objects.requireNonNull(pane, "The tabbed pane is null");
         initComponents();
         checkCondition();
     }
 
-    public TabCloseComp(JTabbedPane pane, Color closeColor) {
+    public ClosableTabHeader(JTabbedPane pane, Color closeColor) {
         mainPane = Objects.requireNonNull(pane, "The tabbed pane is null");
         if (closeColor != null) {
             xColor = closeColor;
@@ -74,14 +74,14 @@ public class TabCloseComp extends javax.swing.JPanel {
         checkCondition();
     }
 
-    public TabCloseComp(JTabbedPane pane, Icon icon) {
+    public ClosableTabHeader(JTabbedPane pane, Icon icon) {
         mainPane = Objects.requireNonNull(pane, "The tabbed pane is null");
         tabIcon = icon;
         initComponents();
         checkCondition();
     }
 
-    public TabCloseComp(JTabbedPane pane, Color closeColor, Icon icon) {
+    public ClosableTabHeader(JTabbedPane pane, Color closeColor, Icon icon) {
         if (pane == null) {
             throw new NullPointerException("The tabbed pane is null");
         }

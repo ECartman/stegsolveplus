@@ -6,9 +6,8 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/.
  */
-package com.aeongames.stegsolveplus.ui.tabcomponents;
+package com.aeongames.edi.utils.visual.tabs;
 
-import com.aeongames.edi.utils.visual.TabCloseComp;
 import java.awt.Color;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -16,31 +15,32 @@ import javax.swing.Icon;
 import javax.swing.JTabbedPane;
 
 /**
- * A class that extends TabCloseComp, to close the tabs that extend Tab.
+ * The header of a {@link Tab}. Before it closes the tab, it asks it with {@link
+ * Tab#close(boolean)}.
  *
  * @author Eduardo Vindas C
  */
-public class TabClose extends TabCloseComp {
+public class TabHeader extends ClosableTabHeader {
 
     // <editor-fold defaultstate="collapsed" desc="Constructors"> 
     /**
-     * Creates new form TabClose. It requires a JTabbedPane as a parameter.
+     * Creates new form TabHeader. It requires a JTabbedPane as a parameter.
      *
      * @param pane the pane that has the tab
      */
-    public TabClose(JTabbedPane pane) {
+    public TabHeader(JTabbedPane pane) {
         super(pane);
     }
 
-    public TabClose(JTabbedPane pane, Color closeColor) {
+    public TabHeader(JTabbedPane pane, Color closeColor) {
         super(pane, closeColor);
     }
 
-    public TabClose(JTabbedPane pane, Icon icon) {
+    public TabHeader(JTabbedPane pane, Icon icon) {
         super(pane, icon);
     }
 
-    public TabClose(JTabbedPane pane, Color closeColor, Icon icon) {
+    public TabHeader(JTabbedPane pane, Color closeColor, Icon icon) {
         super(pane, closeColor, icon);
     }
     // </editor-fold> 
@@ -58,7 +58,7 @@ public class TabClose extends TabCloseComp {
             } catch (Exception e) {
                 //Something failed. This is not an appropriate approach. Try to find a better way to log the
                 //issue.
-                Logger.getLogger(TabClose.class.getName()).log(Level.SEVERE, null, e);
+                Logger.getLogger(TabHeader.class.getName()).log(Level.SEVERE, null, e);
                 remove = true;
             }
         } else {

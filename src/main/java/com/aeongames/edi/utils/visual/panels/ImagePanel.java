@@ -171,7 +171,13 @@ public class ImagePanel extends javax.swing.JPanel {
         }
     }
 
-    static synchronized Image loadDefault() {
+    /**
+     * Returns the default image of the panels. It is kept in memory only while
+     * somebody uses it.
+     *
+     * @return the image, which is the same one for all the panels.
+     */
+    public static synchronized Image loadDefault() {
         //Java can remove the image of a weak reference at any time.
         Image image = defaultImageLoaded == null ? null : defaultImageLoaded.get();
         if (image == null) {

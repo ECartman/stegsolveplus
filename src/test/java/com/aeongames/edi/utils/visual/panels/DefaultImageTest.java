@@ -9,6 +9,7 @@
  */
 package com.aeongames.edi.utils.visual.panels;
 
+import com.aeongames.edi.utils.visual.tabs.JImageTabPane;
 import java.lang.ref.WeakReference;
 import org.junit.jupiter.api.Test;
 
