@@ -19,54 +19,52 @@ import java.util.Objects;
 import javax.imageio.ImageIO;
 
 /**
- * a JPanel that support to display a background image on the panel itself.
+ * A JPanel that can show an image as its background.
  *
  * @author Eduardo Vindas
  */
 public class ImagePanel extends javax.swing.JPanel {
 
     /**
-     * whenever or not we should smooth the Image scaling
+     * Whether the image is smoothed when it is scaled.
      */
     private boolean SmothPaint = true;
     /**
-     * the policy to use to resize and or print the image the default is Scale
-     * Small Only
+     * The policy to resize or paint the image. The default is to scale only to
+     * a smaller size.
      */
     private ImageScaleComponents ScalePolicy = ImageScaleComponents.SCALE_SMALL_ONLY;
     /**
-     * the default image location we use on our Image panel when none is
-     * provided.
+     * The location of the default image, which is used when none is provided.
      */
     static final String DEF_LOGO = "/com/aeongames/stegsolveplus/ui/pexels-photo-7319068.jpeg";
 
     private static WeakReference<Image> DefaultImageLoaded;
     /**
-     * the image to be show or process.
+     * The image to show or process.
      */
     private Image OriginalImage = null;
     /**
-     * the image to be show or process.
+     * The image to show or process.
      */
     private Image RenderImage;
     /**
-     * the image transparency level.
+     * The transparency level of the image.
      */
     private float translucent = 1.0f;
     /**
-     * if the Texture paint enabled. this 2 settings allow us to know if the
-     * texture should be repeated on X and or on Y axis
+     * If the texture is enabled, these 2 settings tell if it must be repeated
+     * on the X axis or on the Y axis, or on both.
      */
     private boolean repeat_X = true, repeat_Y = true;
     /**
-     * minimal transparency
+     * The minimum transparency.
      */
     private static final float MIN_TRANSPARENCY = 0.20f;
 
     /**
-     * the Image Panel is a normal Swing panel that just change the way it draws
-     * the background instead of the silly and boring color will draw a image
-     * whenever is required or wanted to be implemented.
+     * An ImagePanel is a normal Swing panel that draws an image as its
+     * background, instead of a boring color.
      */
     public ImagePanel() {
         readDefault();
@@ -74,11 +72,10 @@ public class ImagePanel extends javax.swing.JPanel {
     }
 
     /**
-     * the Image Panel is a normal Swing panel that just change the way it draws
-     * the background instead of the silly and boring color will draw a image
-     * whenever is required or wanted to be implemented.
+     * An ImagePanel is a normal Swing panel that draws an image as its
+     * background, instead of a boring color.
      *
-     * @param todisplay
+     * @param todisplay the image to show
      */
     public ImagePanel(Image todisplay) {
         if (todisplay != null) {
@@ -90,12 +87,11 @@ public class ImagePanel extends javax.swing.JPanel {
     }
 
     /**
-     * the Image Panel is a normal Swing panel that just change the way it draws
-     * the background instead of the silly and boring color will draw a image
-     * whenever is required or wanted to be implemented.
+     * An ImagePanel is a normal Swing panel that draws an image as its
+     * background, instead of a boring color.
      *
-     * @param todisplay
-     * @param alpha
+     * @param todisplay the image to show
+     * @param alpha the transparency level of the image
      */
     public ImagePanel(Image todisplay, float alpha) {
         if (todisplay != null) {
@@ -112,7 +108,7 @@ public class ImagePanel extends javax.swing.JPanel {
 
     /**
      * Java draws the images with less than 8 bits for each pixel very slowly.
-     * so the panel draws a copy with 8 bits, and the provided image does not
+     * So the panel draws a copy with 8 bits, and the provided image does not
      * change.
      *
      * @return the copy, or the same image if it is fast to draw.
@@ -135,7 +131,7 @@ public class ImagePanel extends javax.swing.JPanel {
     }
 
     /**
-     * sets the dimensions for this panel according to the image.
+     * Sets the dimensions of this panel to the ones of the image.
      */
     private void set() {
         java.awt.Dimension size = new java.awt.Dimension(RenderImage.getWidth(this), RenderImage.getHeight(this));
@@ -143,12 +139,12 @@ public class ImagePanel extends javax.swing.JPanel {
     }
 
     /**
-     * configures the image to be printed as transparency on the panel if
-     * required, otherwise just set the image.
+     * Prepares the image with transparency if it is required. If not, it only
+     * sets the image.
      */
     private void config() {
         if (Objects.isNull(RenderImage)) {
-            return;//nothing to config
+            return;//There is nothing to prepare.
         }
         if (translucent < MIN_TRANSPARENCY || translucent >= 1.0f) {
             return;
@@ -159,13 +155,16 @@ public class ImagePanel extends javax.swing.JPanel {
         } else {
             BuffOrigin = ImageUtils.toBufferedImage(RenderImage);
         }
-        /*done with checks BuffOrigin COULD be null here but if so the code SHOULD puke that is OK here. */
+        /*
+         * The checks are done. BuffOrigin COULD be null here. Then the code
+         * SHOULD fail, and that is OK.
+         */
         if (BuffOrigin.getType() != BufferedImage.TRANSLUCENT) {
             var TransparentAppliedBuffer = new BufferedImage(BuffOrigin.getWidth(), BuffOrigin.getHeight(), BufferedImage.TRANSLUCENT);
             Graphics2D g2 = TransparentAppliedBuffer.createGraphics();
             g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, translucent));
             g2.drawImage(BuffOrigin, null, 0, 0);
-            // let go of all system resources in this Graphics  
+            // Let go of all the system resources of this Graphics.
             g2.dispose();
             OriginalImage = RenderImage;
             RenderImage = TransparentAppliedBuffer;
@@ -188,21 +187,21 @@ public class ImagePanel extends javax.swing.JPanel {
     }
 
     /**
-     * read and sets the default image for the panel.
+     * Reads and sets the default image of the panel.
      */
     private void readDefault() {
         RenderImage = LoadDefault();
     }
 
     /**
-     * sets the policy for resize the background image acceptable parameters
-     * SCALE_ALWAYS SCALE_USE_ALL_SPACE SCALE_SMALL_ONLY
+     * Sets the policy to resize the background image. The accepted values are
+     * SCALE_ALWAYS, SCALE_USE_ALL_SPACE and SCALE_SMALL_ONLY.
      *
      * @param policy the policy to use.
-     * @throws IllegalArgumentException if a invalid parameter is sent
+     * @throws IllegalArgumentException if the value is not valid
      */
     public void SetBackgroundPolicy(ImageScaleComponents policy) {
-        Objects.requireNonNull(policy, "Invalid Policy");
+        Objects.requireNonNull(policy, "Invalid policy");
         ScalePolicy = policy;
     }
 
@@ -211,12 +210,11 @@ public class ImagePanel extends javax.swing.JPanel {
     }
 
     /**
-     * this method changes the image of the panel.
+     * Changes the image of the panel.
      *
-     * @param todisplay the image to display
-     * @return either true or false determine whenever or not the change were
-     * successful or not if the image is the same as before this will return
-     * false.
+     * @param todisplay the image to show
+     * @return true if the image was changed. If it is the same as before, it
+     * returns false.
      */
     public final boolean changeImage(Image todisplay) {
         boolean result = false;
@@ -254,16 +252,16 @@ public class ImagePanel extends javax.swing.JPanel {
     }
 
     /**
-     * returns the alpha Level of the Image that is printed on this panel.
+     * Returns the alpha level of the image that is painted on this panel.
      *
-     * @return Alpha Level of the image Begin printed on this panel.
+     * @return the alpha level of the image.
      */
     public final float getImageAlphaLevel() {
         return translucent;
     }
 
     /**
-     * returns the default background for a image panel that is the Logo image.
+     * Returns the default background of an image panel, which is the logo.
      */
     protected final void returntodefault() {
         readDefault();
@@ -276,9 +274,9 @@ public class ImagePanel extends javax.swing.JPanel {
     }
 
     /**
-     * returns the current policy
+     * Returns the current policy.
      *
-     * @return current policy
+     * @return the current policy
      */
     public final ImageScaleComponents getBackgroundScalePolicy() {
         return ScalePolicy;
@@ -323,18 +321,17 @@ public class ImagePanel extends javax.swing.JPanel {
             case NO_SCALABLE_TEXTURE:
                 paintsTexture(g);
                 break;
-            default:/*do the same as SCALE_SMALL_ONLY by default*/
+            default:/* Do the same as SCALE_SMALL_ONLY by default. */
             case SCALE_SMALL_ONLY:
-                //meh lets set paint to size as default if somthing is wrong...
+                //Use the default if something is wrong.
                 paintToSize(g);
                 break;
         }
     }
 
     /**
-     * paints the image from size 1x1 to the image actual size that of course we
-     * will respect the image ratio so the image will be show as it should with
-     * not forced size also will center the image
+     * Paints the image in any size from 1x1 to its real size. We keep the
+     * aspect ratio, so the image looks as it should. It is also centered.
      */
     private void paintToSize(Graphics g) {
         if (RenderImage.getWidth(null) > -1 && RenderImage.getWidth(null) < getWidth() && RenderImage.getHeight(null) < getHeight()) {
@@ -347,28 +344,29 @@ public class ImagePanel extends javax.swing.JPanel {
     }
 
     /**
-     * paints the image from size 1x1 to whatever is possible without error (yet
-     * unknown to me) use with caution also if the image is expanded to much
-     * might eventually look... stretch... it respect the image ratio BTW
+     * Paints the image in any size from 1x1 to the largest that is possible.
+     * Use it with caution: if the image is made too large, it may look
+     * stretched. It keeps the aspect ratio.
      */
     private void paintRespectRatio(Graphics g) {
-        //ok now we want to keep the image ratio so lets try the new aproach
+        //Keep the aspect ratio of the image.
         int[] size = ImageUtils.keep_ratio_for_size(getWidth(), getHeight(), RenderImage);
         g.drawImage(RenderImage, size[2], size[3], size[0], size[1], this);
     }
 
     /**
-     * sets the image on the panel but stretch to the PANEL size so this will
-     * not respect the ratio will fill the hold panel.
+     * Paints the image with the complete size of the PANEL. It does not keep
+     * the aspect ratio, and it fills the whole panel.
      */
     private void paintDefault(Graphics g) {
         g.drawImage(RenderImage, 0, 0, getWidth(), getHeight(), this);
     }
 
     /**
-     * draws the image all over the Panel as we want a textured Panel.
+     * Draws the image over the whole panel, because we want a panel with a
+     * texture.
      *
-     * @param g
+     * @param g the graphics to paint on
      */
     private void paintsTexture(Graphics g) {
         if (!(RenderImage instanceof BufferedImage)) {
@@ -391,11 +389,10 @@ public class ImagePanel extends javax.swing.JPanel {
     }
 
     /**
-     * provides the image Dimension. the Dimensions are generated each time this
-     * method is called.
+     * Returns the dimensions of the image. They are calculated each time that
+     * this method is called.
      *
-     * @return returns the Dimension of the underline image that is being
-     * rendered.
+     * @return the dimensions of the image that is painted.
      */
     public Dimension getImageSize() {
         if (RenderImage != null) {

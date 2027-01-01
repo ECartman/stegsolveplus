@@ -62,7 +62,7 @@ public class ImageTransferProcessor implements FlavorProcessor {
      */
     static final String LOGGERNAME = "DataTransferLogger";
     /**
-     * True in Windows. It decides how the paths of a text are written.
+     * True on Windows. It decides how the paths of a text are written.
      */
     static final boolean IS_WINDOWS = System.getProperty("os.name", "generic").toLowerCase().contains("window");
     /**
@@ -93,8 +93,8 @@ public class ImageTransferProcessor implements FlavorProcessor {
     private static final DataFlavor TEXT_READER_FLAVOR = new DataFlavor("text/plain;class=java.io.Reader", "Text Reader Flavor");
 
     /**
-     * All that is not a normal letter, number or symbol. Java can also write a
-     * '?' in place of a special letter.
+     * Everything that is not a normal letter, number or symbol. Java can also
+     * write a '?' in place of a special letter.
      */
     private static final Pattern NOT_COMPARED = Pattern.compile("[^!-~]+|\\?+");
 
@@ -113,7 +113,7 @@ public class ImageTransferProcessor implements FlavorProcessor {
     private final ImageInputListener ImageListener;
     /**
      * Only one search works at the same time. The next one waits for its turn,
-     * also if one comes from a drop and the other one from the clipboard. The
+     * even if one comes from a drop and the other one from the clipboard. The
      * thread of the window (EDT) must never wait for it.
      */
     private final ReentrantLock searchLock = new ReentrantLock(true);
@@ -195,7 +195,7 @@ public class ImageTransferProcessor implements FlavorProcessor {
     /**
      * Reads the data of one flavor. The errors are only written in the log, so
      * a flavor that fails does not stop the others. For example, Java offers
-     * the text of another Java program as a link, also if it is not one.
+     * the text of another Java program as a link, even if it is not one.
      *
      * @param flav the flavor to read.
      * @param DropTransferable the data of the drop or of the clipboard.
@@ -302,7 +302,7 @@ public class ImageTransferProcessor implements FlavorProcessor {
                 }
             }
             case null -> {
-                //the log already has the reason
+                //The log already has the reason.
             }
             default ->
                 LoggingHelper.getLogger(LOGGERNAME).log(Level.WARNING, "The data is not a link. Its type is: {0}", ob.getClass().getName());
@@ -348,7 +348,7 @@ public class ImageTransferProcessor implements FlavorProcessor {
     }
 
     /**
-     * Copies all that the search needs. It checks the flavors of {@link
+     * Copies everything that the search needs. It checks the flavors of {@link
      * #SUPPORTED_FLAVORS}, and it does not search the text.
      *
      * @param transferData the data of the drop or of the clipboard.
@@ -361,19 +361,22 @@ public class ImageTransferProcessor implements FlavorProcessor {
                 return new TransferContent(files, null, null, null, null);
             }
         }
-        //there can be no files, or only shortcuts to web pages. then we check the links and the text.
+        //There can be no files, or only shortcuts to web pages. Then we check the links and the
+        //text.
         var link = transferData.isDataFlavorSupported(LINK_FLAVOR) ? preProcessURL(LINK_FLAVOR, transferData) : null;
         var linkList = transferData.isDataFlavorSupported(LINK_LIST_FLAVOR)
                 && getTransferableData(LINK_LIST_FLAVOR, transferData) instanceof String list ? LimitedText.of(list) : null;
         var text = readText(transferData);
-        //it can be a normal text that Java also offers as a link. then only the text has the correct rules.
+        //It can be a normal text that Java also offers as a link. Then only the text has the
+        //correct rules.
         if (link != null && isSameText(link.toString(), text)) {
             link = null;
         }
         if (linkList != null && isSameText(linkList.getText(), text)) {
             linkList = null;
         }
-        //a link is always better than the pixels. without it, we do not know yet if they are needed.
+        //A link is always better than the pixels. Without it, we do not know yet if they are
+        //needed.
         var pixels = link == null ? readPixels(transferData) : null;
         return new TransferContent(List.of(), link, linkList, text, pixels);
     }
@@ -462,7 +465,7 @@ public class ImageTransferProcessor implements FlavorProcessor {
         if (!content.files().isEmpty()) {
             return new SearchResult.Files(content.files(), Set.of());
         }
-        //the link of the other program can have invalid characters.
+        //The link of the other program can have invalid characters.
         var link = content.link() == null ? null : TextResolver.toLink(content.link().toString());
         var file = link == null ? null : TextResolver.toFile(link);
         if (file != null) {
@@ -531,8 +534,8 @@ public class ImageTransferProcessor implements FlavorProcessor {
                 return toResult(TextResolver.toURLs(links.links()), links.areCertain(), limits);
             }
         }
-        LoggingHelper.getLogger(LOGGERNAME).log(Level.WARNING, "The text is not a link, an image or a file that exists");
-        return new SearchResult.Nothing("This text is not a valid link, a file that exists, or an image.", limits);
+        LoggingHelper.getLogger(LOGGERNAME).log(Level.WARNING, "The text is not a link, an image or an existing file");
+        return new SearchResult.Nothing("This text is not a valid link, an existing file or an image.", limits);
     }
 
     /**

@@ -20,7 +20,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * the copy for the window must look the same as the image.
+ * The copy for the window must look the same as the image.
  */
 class FastDrawingTest {
 
@@ -28,7 +28,7 @@ class FastDrawingTest {
     @ValueSource(ints = {1, 2, 4})
     void theCopyHasTheSameColors(int bits) {
         var random = new Random(3);
-        //the colors can be transparent too.
+        //The colors can be transparent too.
         var model = new IndexColorModel(bits, 1 << bits, random.ints(1 << bits).toArray(), 0, true, -1, DataBuffer.TYPE_BYTE);
         var image = new BufferedImage(13, 5, BufferedImage.TYPE_BYTE_BINARY, model);
         for (int i = 0; i < 13 * 5; i++) {

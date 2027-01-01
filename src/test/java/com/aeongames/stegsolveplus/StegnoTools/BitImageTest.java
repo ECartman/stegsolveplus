@@ -21,7 +21,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * the bit images must have the right colors, and 1 bit for each pixel.
+ * The bit images must have the correct colors, and 1 bit for each pixel.
  */
 class BitImageTest {
 
@@ -31,7 +31,7 @@ class BitImageTest {
     @TempDir
     Path folder;
 
-    //the widths that are not a multiple of 8 end in the middle of a byte.
+    //The widths that are not a multiple of 8 end in the middle of a byte.
     @ParameterizedTest
     @CsvSource({"1,5", "7,5", "8,5", "9,5", "17,5", "9,6", "16,6", "17,6", "9,10", "17,13"})
     void eachBitHasItsColor(int width, int type) throws Exception {

@@ -19,7 +19,7 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * the menus must be enabled again after a link or a file is opened.
+ * The menus must be enabled again after a link or a file is opened.
  */
 class FrameStateBindTest {
 
@@ -39,7 +39,7 @@ class FrameStateBindTest {
                     return action.getAsBoolean();
                 });
             } catch (IllegalStateException expected) {
-                //the test of an action that fails
+                //The test of an action that fails.
             }
             result[0] = menu.isEnabled();
         });
@@ -91,7 +91,7 @@ class FrameStateBindTest {
             state.searchStarted();
             state.searchStarted();
             state.searchEnded();
-            //for example, a tab that finished to load
+            //For example, a tab that finished loading.
             state.updateFrameEnabled();
             assertFalse(menu.isEnabled());
             state.searchEnded();

@@ -45,7 +45,7 @@ public sealed interface SearchResult {
      * The files to open.
      *
      * @param files the files, at least one.
-     * @param reachedLimits the limits that left something out, so there can be
+     * @param reachedLimits the limits that left something out, so there may be
      * more files. Empty if everything was searched. It does not mean that a
      * file is damaged or not complete.
      */
@@ -64,9 +64,9 @@ public sealed interface SearchResult {
      * The links to open.
      *
      * @param links the links, at least one. Each one is there only once.
-     * @param askFirst true if the user must accept before the links are
-     * opened, because there are many, or because they may not be images.
-     * @param reachedLimits the limits that left something out, so there can be
+     * @param askFirst true if the user must accept before the links are opened,
+     * because there are many, or because they may not be images.
+     * @param reachedLimits the limits that left something out, so there may be
      * more links. Empty if everything was searched. It does not mean that a
      * download is not complete.
      */
@@ -105,7 +105,7 @@ public sealed interface SearchResult {
      *
      * @param reason the message for the user.
      * @param reachedLimits the limits that left something out, so the part that
-     * was not searched can have images. Empty if everything was searched.
+     * was not searched may have images. Empty if everything was searched.
      */
     record Nothing(String reason, Set<Limit> reachedLimits) implements SearchResult {
 

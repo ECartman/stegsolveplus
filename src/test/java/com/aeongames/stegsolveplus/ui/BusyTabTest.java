@@ -29,7 +29,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * a tab must never stay busy after its work ends, also if there was an error.
+ * A tab must never stay busy after its work ends, even if there was an error.
  */
 class BusyTabTest {
 
@@ -168,7 +168,7 @@ class BusyTabTest {
         var cache = field(field(tab, "Analyst"), "ImageCache");
         var source = cache.getClass().getDeclaredField("originalImageHolder");
         source.setAccessible(true);
-        source.set(cache, null); //the analysis needs it, so it fails.
+        source.set(cache, null); //The analysis needs it, so it fails.
         SwingUtilities.invokeAndWait(tab::startAnalysis);
         waitUntilReady(tab);
         assertTrue(footer(tab).startsWith("The analysis finished with errors"), footer(tab));

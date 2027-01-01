@@ -25,12 +25,12 @@ import org.junit.jupiter.api.io.TempDir;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * checks the four images that invert the hue, the saturation or the brightness.
+ * Checks the four images that invert the hue, the saturation or the brightness.
  */
 class InvertedColorsTest {
 
     /**
-     * orange, red, green, blue, yellow, gray, black and white.
+     * Orange, red, green, blue, yellow, gray, black and white.
      */
     private static final int[] SOURCE = {0xC86432, 0xE53935, 0x43A047, 0x1E88E5, 0xFDD835, 0x808080, 0x000000, 0xFFFFFF};
     private static final Map<String, BufferedImage> RESULTS = new HashMap<>();
@@ -39,7 +39,7 @@ class InvertedColorsTest {
     static Path folder;
 
     /**
-     * runs the complete analysis as the program does.
+     * Runs the complete analysis as the program does.
      */
     @BeforeAll
     static void analyze() throws Exception {

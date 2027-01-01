@@ -60,7 +60,7 @@ public class TranslucentPanel extends JPanel {
     }
 
     /**
-     * @param arcWidth the arcWidth to set
+     * @param arcWidth the new arcWidth
      */
     public void setArcWidth(int arcWidth) {
         if (arcWidth > 0) {
@@ -69,7 +69,7 @@ public class TranslucentPanel extends JPanel {
     }
 
     /**
-     * @param arcHeight the arcHeight to set
+     * @param arcHeight the new arcHeight
      */
     public void setArcHeight(int arcHeight) {
         if (arcHeight > 0) {
@@ -78,12 +78,12 @@ public class TranslucentPanel extends JPanel {
     }
 
     /**
-     * unlike the original implementation on this case if you set opaque or not
-     * will result in either begin completely opaque or complete transparent on
-     * the internal alpha level. so it will not call the parent implementation.
-     * however the result will appear to be the same
+     * In the original implementation, this only changes a flag. Here, it makes
+     * the panel completely opaque or completely transparent with the internal
+     * alpha level. So it does not call the parent implementation, but the
+     * result looks the same.
      *
-     * @param isOpaque
+     * @param isOpaque true for opaque, false for transparent
      */
     @Override
     public void setOpaque(boolean isOpaque) {
@@ -114,7 +114,7 @@ public class TranslucentPanel extends JPanel {
                 ColorOverride = col;
             }
             if (!UseColorAlpha) {
-                var colorvalue = 0x00FFFFFF & col.getRGB();//strip alpha if any
+                var colorvalue = 0x00FFFFFF & col.getRGB();//Strip the alpha, if there is any.
                 colorvalue = ((alphaIntensity & 0xFF) << 24) | colorvalue;
                 ColorOverride = new Color(colorvalue, true);
             } else if (UseColorAlpha) {

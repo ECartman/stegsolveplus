@@ -51,13 +51,13 @@ class ClipboardTest {
 
     private static final DataFlavor URL_OBJECT = ImageTransferProcessor.SUPPORTED_FLAVORS[1];
     private static final DataFlavor URI_LIST = ImageTransferProcessor.SUPPORTED_FLAVORS[2];
-    private static final String NO_IMAGE = "This text is not a valid link, a file that exists, or an image.";
+    private static final String NO_IMAGE = "This text is not a valid link, an existing file or an image.";
     private static final String EMPTY = "There is no image, file or link in the clipboard.";
     private final List<Object> received = new ArrayList<>();
     private final List<SearchResult> results = new ArrayList<>();
     private final ImageTransferProcessor processor = new ImageTransferProcessor(result -> {
         results.add(result);
-        //the class URL connects to the server to compare two links. so this uses URI.
+        //The class URL connects to the server to compare two links, so this uses URI.
         received.add(switch (result) {
             case SearchResult.Files found ->
                 found.files();
@@ -254,7 +254,7 @@ class ClipboardTest {
             }
         };
         assertEquals(links("https://example.com/a.png"), openOne(busy));
-        //two that fail, one for the types and one for the data
+        //Two that fail, one for the types and one for the data.
         assertEquals(4, attempts.get());
         attempts.set(-1000);
         assertTrue(openOne(busy).toString().startsWith("The clipboard cannot be read."));

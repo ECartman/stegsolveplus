@@ -25,7 +25,7 @@ import javax.swing.text.JTextComponent;
  */
 public class InvestigationModel {
 
-    //lets link a Pojo to the text 
+    //Let's link a POJO to the text.
     private JtextComponentAppendUpdateBind bind = null;
     private JtextComponentAppendUpdateBind filetextfirstbind = null;    
     private JtextComponentAppendUpdateBind filetextsecondbind = null;
@@ -70,16 +70,16 @@ public class InvestigationModel {
     }
 
     public void setStatusBarTextPojo(PropertyPojo<String> statusbar) {
-        StatusBarText = Objects.requireNonNull(statusbar, "the Status Bar Pojo Should not be null");
+        StatusBarText = Objects.requireNonNull(statusbar, "The POJO of the status bar must not be null");
     }
 
     public void setProgressPojos(PropertyPojo<Integer> percent, BooleanPropertyPojo unknown) {
-        ProgressPercent = Objects.requireNonNull(percent, "the progress Pojo Should not be null");
-        ProgressUnknown = Objects.requireNonNull(unknown, "the unknown progress Pojo Should not be null");
+        ProgressPercent = Objects.requireNonNull(percent, "The POJO of the progress must not be null");
+        ProgressUnknown = Objects.requireNonNull(unknown, "The POJO of the unknown progress must not be null");
     }
 
     /**
-     * it can be called from any thread. the binds update the window.
+     * It can be called from any thread. The binds update the window.
      *
      * @param percent from 0 to 100, or -1 if the progress is not known.
      */

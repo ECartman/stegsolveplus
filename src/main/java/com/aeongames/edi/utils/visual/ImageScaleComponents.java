@@ -14,27 +14,23 @@ package com.aeongames.edi.utils.visual;
  */
 public enum ImageScaleComponents {
         /**
-         * variable to determine a policy where allow the image from a
-         * ImagePanel to scale the image to a smaller size only used for when
-         * you want to show a image up to its original size
+         * The image is scaled only to a smaller size. Use it to show an image
+         * up to its original size.
          */
         SCALE_SMALL_ONLY,
         /**
-         * variable to determine a policy where allow the image from a
-         * ImagePanel to scale the image to the size required to show on the
-         * panel but keep the aspect ratio of the image, also will be center
+         * The image is scaled to the size of the panel, but its aspect ratio is
+         * kept. It is also centered.
          */
         SCALE_ALWAYS,
         /**
-         * will scale the image to use ALL the space of the panel will not try
-         * to keep the ratio will not keep the aspect will fill the hold panel
-         * space. this thought is not a good idea.
+         * The image is scaled to use ALL the space of the panel. Its aspect
+         * ratio is not kept, so this is usually not a good idea.
          */
         SCALE_USE_ALL_SPACE,
         /**
-         * will Not Scale the image, but will instead use the image as A texture
-         * to be used to Paint the background of the Panel. (repeated as much as
-         * needed)
+         * The image is NOT scaled. It is used as a texture to paint the
+         * background of the panel (repeated as many times as needed).
          */
         NO_SCALABLE_TEXTURE
     };

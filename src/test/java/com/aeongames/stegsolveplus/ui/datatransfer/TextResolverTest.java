@@ -27,7 +27,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * checks the links and the paths that the user writes or drops as text.
+ * Checks the links and the paths that the user writes or drops as text.
  */
 class TextResolverTest {
 
@@ -120,7 +120,7 @@ class TextResolverTest {
     @Test
     void theLinkOfAFileIsAFile() throws Exception {
         assertEquals(photo, TextResolver.toFile(TextResolver.toLink(photo.toUri().toString())));
-        //the class URL writes only one slash
+        //The class URL writes only one slash.
         assertEquals(photo, TextResolver.toFile(TextResolver.toLink(photo.toUri().toURL().toString())));
         var special = folder.resolve("50%off #1.png");
         var link = folder.toUri() + "50%off #1.png";
@@ -210,7 +210,7 @@ class TextResolverTest {
         var pattern = windows ? ImageTransferProcessor.WINDOWS_PATTERN : ImageTransferProcessor.LINUX_PATTERN;
         var missing = new StringBuilder();
         for (int number = 1; number < TextResolver.MAX_PATHS; number++) {
-            //the same path again is not counted
+            //The same path again is not counted.
             missing.append(folder.resolve(number + ".png")).append('\n').append(folder.resolve("1.png")).append('\n');
         }
         var exact = TextResolver.toFiles(missing + image.toString(), pattern, 0x7FFF);

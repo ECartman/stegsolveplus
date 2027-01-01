@@ -22,15 +22,16 @@ import javax.swing.AbstractButton;
 import javax.swing.JButton;
 
 /**
- * a Simple "Close Button" that render a normal empty Jbutton
- * and adds a "X" that becomes the color setup (default RED) 
- * when the mouse rolls over it. 
+ * A simple "close button". It draws a normal empty JButton and adds an "X",
+ * which changes to the configured color (red by default) when the mouse is over
+ * it.
+ *
  * @author Eduardo V
  */
 public class SimpleCloseButton extends JButton {
 
     /**
-     * the Colors to render the "X" when idle and when Rolled over.
+     * The colors of the "X", when it is idle and when the mouse is over it.
      */
     private Color XColor = null, XRolloverColor = null;
     protected static final float GAP = 3.3f;
@@ -51,7 +52,7 @@ public class SimpleCloseButton extends JButton {
     };
 
     /**
-     * creates a new instance of this SimpleCloseButton
+     * Creates a new SimpleCloseButton.
      */
     public SimpleCloseButton() {
         XColor = javax.swing.UIManager.getColor("Button.foreground");
@@ -63,32 +64,33 @@ public class SimpleCloseButton extends JButton {
     }
 
     /**
-     * Changes the color of the "X" when renders. 
-     * if the provided value is null the color is set to the default UIManager color for 
-     * "Button.foreground"
-     * @param NewColor the new color to set. or Null to set the UI default. 
+     * Changes the color of the "X" when it is drawn. If the provided value is
+     * null, it uses the default color of the UIManager for "Button.foreground".
+     *
+     * @param NewColor the new color, or null to use the default of the UI.
      */
     public void SetXColor(Color NewColor) {
         XColor = Objects.requireNonNullElse(NewColor, javax.swing.UIManager.getColor("Button.foreground"));
     }
 
     /**
-     * Changes the color of the "X" when the mouse rollover it. 
-     * if the provided value is null the color is set to the default UIManager color for 
-     * "Button.foreground"
-     * @param NewRollColor the new color to set. or Null to set the UI default. 
+     * Changes the color of the "X" when the mouse is over it. If the provided
+     * value is null, it uses the default color of the UIManager for
+     * "Button.foreground".
+     *
+     * @param NewRollColor the new color, or null to use the default of the UI.
      */
     public void SetXRolloverColor(Color NewRollColor) {
         XRolloverColor = Objects.requireNonNullElse(NewRollColor, Color.RED);
     }
 
-    //paint the "X" after the rest of the button is rendered.
+    //Paint the "X" after the rest of the button is drawn.
     @Override
     protected void paintComponent(Graphics g) {
         super.paintComponent(g);
         Graphics2D g2 = (Graphics2D) g.create();
         g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-//            shift the image for pressed buttons (animate it slightly)
+//            Shift the image for pressed buttons (animate it slightly).
         if (getModel().isPressed()) {
             g2.setStroke(new BasicStroke(2));
             //g2.translate(1, 1);

@@ -30,15 +30,13 @@ import javax.swing.JTabbedPane;
 import javax.swing.SwingUtilities;
 
 /**
- *
  * A component that lets the user switch between a group of components by
- * clicking on a tab with a given title and/or icon. this version extends on
- * <a href="https://docs.oracle.com/javase/tutorial/uiswing/components/tabbedpane.html">How
- * to Use Tabbed Panes</a>
+ * clicking on a tab with a given title and/or icon. See <a
+ * href="https://docs.oracle.com/javase/tutorial/uiswing/components/tabbedpane.html">How
+ * to Use Tabbed Panes</a>.
  * <br>
- * this version extends from a normal {@link JTabbedPane} and from
- * {@link JImageTabPane} as this version also support Dragging and Dropping Tabs
- * from this Pane into a different positions.
+ * This version extends {@link JImageTabPane}, and it also supports dragging the
+ * tabs of this pane and dropping them in a different position.
  *
  * @author Eduardo V
  * @version 1.7
@@ -49,23 +47,22 @@ public class JAeonTabPane extends JImageTabPane {
 
     // <editor-fold defaultstate="collapsed" desc="Constants">
     /**
-     * name of this type of data from this class
+     * The name of the type of data of this class.
      */
     private static final String DATA_FLAVOR_NAME = "JAeonTabPane";
     /**
-     * the images to show when we want to drag in order to inform...
+     * The images to show during a drag, to inform the user.
      */
     private static final Image DOWNIMG = java.awt.Toolkit.getDefaultToolkit().getImage(JAeonTabPane.class.getResource("/com/aeongames/stegsolveplus/ui/downarrow.png")),
             LEFTIMG = java.awt.Toolkit.getDefaultToolkit().getImage(JAeonTabPane.class.getResource("/com/aeongames/stegsolveplus/ui/leftarrow.png")),
             RIGHTIMG = java.awt.Toolkit.getDefaultToolkit().getImage(JAeonTabPane.class.getResource("/com/aeongames/stegsolveplus/ui/rightarrow.png")),
             UPIMG = java.awt.Toolkit.getDefaultToolkit().getImage(JAeonTabPane.class.getResource("/com/aeongames/stegsolveplus/ui/uparrow.png"));
     /**
-     * the width we will draw the line for the user to know where to place the
-     * tab.
+     * The width of the line that shows the user where the tab will be placed.
      */
     private static final int LINEWIDTH = 3;
     /**
-     * the flavor of the data on DND
+     * The flavor of the data for drag and drop.
      *
      * @see JAeonTabPane#DATA_FLAVOR_NAME
      */
@@ -74,17 +71,17 @@ public class JAeonTabPane extends JImageTabPane {
 
     // <editor-fold defaultstate="collapsed" desc="ReadOnly">
     /**
-     * a transparent panel that is use to paint transparent components and
+     * A transparent panel that is used to paint transparent components and
      * images.
      */
     private final Ghostpainter Ghostdavici = new Ghostpainter();
 
-    /* Drag and Drop operations to track the state of the user's gesture */
+    /* Drag and drop operations, to track the state of the user's gesture. */
     private final DragSourceListener dsl = new DragSourceListener() {
 
         /**
-         * for this particular Listener we just update the Cursor. when it enter
-         * a Drop-able point
+         * This listener only updates the cursor when it enters a place that
+         * accepts the drop.
          *
          * @see DragSourceListener#dragEnter(java.awt.dnd.DragSourceDragEvent)
          */
@@ -94,8 +91,8 @@ public class JAeonTabPane extends JImageTabPane {
         }
 
         /**
-         * if Drag is finish or Exit the Zone of interest hide the highlight
-         * Rectangle. and of course repaint the glass pane
+         * When the drag leaves the area, it hides the highlight rectangle and
+         * repaints the glass pane.
          *
          * @see DragSourceListener#dragExit(java.awt.dnd.DragSourceEvent)
          */
@@ -108,9 +105,9 @@ public class JAeonTabPane extends JImageTabPane {
         }
 
         /**
-         * for this particular Listener we just update the Cursor. when it drags
-         * Over valid Positions it set the cursor where it allow the drop and
-         * "No Drop" otherwise (outside of the section)
+         * This listener only updates the cursor. Over a valid position, the
+         * cursor shows that the drop is allowed. Anywhere else, it shows "No
+         * Drop".
          *
          * @see DragSourceListener#dragOver(java.awt.dnd.DragSourceDragEvent)
          */
@@ -130,8 +127,8 @@ public class JAeonTabPane extends JImageTabPane {
         }
 
         /**
-         * if Drag has ended hide the highlight Rectangle. and of course repaint
-         * the glass pane
+         * When the drag ends, it hides the highlight rectangle and repaints the
+         * glass pane.
          *
          * @see DragSourceListener#dragDropEnd(java.awt.dnd.DragSourceDropEvent)
          */
@@ -150,7 +147,7 @@ public class JAeonTabPane extends JImageTabPane {
         }
 
         /**
-         * this particular implementation does nothing.
+         * This implementation does nothing.
          *
          * @see
          * DragSourceListener#dropActionChanged(java.awt.dnd.DragSourceDragEvent)
@@ -159,7 +156,7 @@ public class JAeonTabPane extends JImageTabPane {
         public void dropActionChanged(DragSourceDragEvent e) {
         }
     };
-    /* drag and Drop Transferible details */
+    /* Details of the Transferable for drag and drop. */
     private final Transferable dndTransferable = new Transferable() {
 
         @Override
@@ -168,8 +165,8 @@ public class JAeonTabPane extends JImageTabPane {
         }
 
         /**
-         * Returns an array of DataFlavor objects indicating the flavors the
-         * data can be provided in {@link #SupportFlavors}. currently supports:
+         * Returns the flavors in which the data can be provided, see {@link
+         * #SupportFlavors}. It currently supports:
          * <ul>
          * <li>{@link JAeonTabPane#J_AEON_TAB_FLAVOR}</li>
          * </ul>
@@ -183,13 +180,11 @@ public class JAeonTabPane extends JImageTabPane {
         }
 
         /**
-         * Returns whether or not the specified data flavor is supported for
-         * this object, the supported list is at {@link #SupportFlavors}.
-         *
+         * Returns whether the specified data flavor is supported. The supported
+         * flavors are in {@link #SupportFlavors}.
          *
          * @param flavor the requested flavor for the data
-         * @return boolean indicating whether or not the data flavor is in
-         * {@link #SupportFlavors}.
+         * @return true if the data flavor is in {@link #SupportFlavors}.
          */
         @Override
         public boolean isDataFlavorSupported(DataFlavor flavor) {
@@ -208,55 +203,53 @@ public class JAeonTabPane extends JImageTabPane {
 
     // <editor-fold defaultstate="collapsed" desc="variables">
     /**
-     * the index from we will drag the tab.
+     * The index of the tab that is dragged.
      */
     private int dragIndex = -1;
     /**
-     * determines whenever is fine to paint the scroll area components
+     * Whether the scroll areas can be painted.
      */
     private boolean isPaintScrollArea = true;
     /**
-     * when Drag and Dropping we should move the Tab Component too. defaults to
-     * false.
+     * Whether a drag and drop also moves the component of the tab. The default
+     * is false.
      */
     private boolean moveTabComponent = false;
     /**
-     * determines if we should paint the ghost of the component we are dragging
+     * Whether the ghost of the dragged component is painted.
      */
     private boolean ShouldDrawGhost = true;
     /**
-     * this rectangle are used with 2 purpose to know when to move next or back
-     * on a tab scroll and to draw something and allow the User to know there is
-     * more space to move into.
+     * This rectangle has 2 purposes: to know when to scroll the tabs forward,
+     * and to draw something that tells the user that there is more space to
+     * move to.
      */
     protected final Rectangle rForward = new Rectangle();
     /**
-     * this rectangle are used with 2 purpose to know when to move next or back
-     * on a tab scroll and to draw something and allow the User to know there is
-     * more space to move into.
+     * This rectangle has 2 purposes: to know when to scroll the tabs back, and
+     * to draw something that tells the user that there is more space to move
+     * to.
      */
     protected final Rectangle rBackward = new Rectangle();
     /**
-     * a rectangle that we will draw on the place or places we are able to drop
-     * our data (tab)
+     * The rectangle that shows where we can drop our data (the tab).
      */
     private final Rectangle lineRect = new Rectangle();
     /**
-     * the color we want to draw our Rectangle to know we can place a Tab we
-     * dragged let set it a default as a nice "blue??" we will allow change so
-     * the implementation color can be changed where required.
+     * The color of the rectangle that shows where a dragged tab can be placed.
+     * The default is a blue, and it can be changed where it is required.
      */
     private Color lineColor = new Color(0, 150, 255);
 
     /**
-     * the supported flavors of data to accept on D&D for this TabPane.
+     * The data flavors that this pane accepts for drag and drop.
      */
     private DataFlavor[] SupportFlavors = {J_AEON_TAB_FLAVOR};
     // </editor-fold>
 
     // <editor-fold defaultstate="collapsed" desc="Constructors">
     /**
-     * creates a new instance of the Aeon tab pane using the Default Logo
+     * Creates a new JAeonTabPane with the default logo.
      */
     public JAeonTabPane() {
         super();
@@ -264,11 +257,9 @@ public class JAeonTabPane extends JImageTabPane {
     }
 
     /**
-     * creates a new instance of JAeonTabPane using the provided image parsed by
-     * parameter.
+     * Creates a new JAeonTabPane with the provided image.
      *
-     * @param todisplay <code>java.awt.Image</code>, the image to display on the
-     * pane
+     * @param todisplay the {@link java.awt.Image} to show on the pane
      */
     public JAeonTabPane(Image todisplay) {
         super(todisplay);
@@ -278,68 +269,66 @@ public class JAeonTabPane extends JImageTabPane {
 
     // <editor-fold defaultstate="collapsed" desc="small setters and getters">
     /**
-     * set the variable for paint the ghost image shown when we drag a tab.
+     * Sets if the ghost image is painted when a tab is dragged.
      *
-     * @param flag
+     * @param flag true to paint it
      */
     public void setPaintGhost(boolean flag) {
         ShouldDrawGhost = Objects.requireNonNullElse(flag, ShouldDrawGhost);
     }
 
     /**
-     * sets whenever or not when Dropping a tab it should also move the
-     * TabComponent
+     * Sets if the component of the tab is also moved when a tab is dropped.
      *
      * @see JTabbedPane#getTabComponentAt(int)
-     * @param newSetting
+     * @param newSetting true to move it
      */
     protected void setMoveTabComponent(boolean newSetting) {
         moveTabComponent = newSetting;
     }
 
     /**
-     * set whenever we want to paint the sides of the tab pane when dragging
+     * Sets if the sides of the tab pane are painted during a drag.
      *
-     * @param flag the new value if to paint the sides of the tab pane when
-     * dragging
+     * @param flag true to paint them
      */
     public void setPaintScrollArea(boolean flag) {
         isPaintScrollArea = Objects.requireNonNullElse(flag, isPaintScrollArea);
     }
 
     /**
-     * returns whenever we are painting the ghost image of the tab or not,
+     * Returns whether the ghost image of the tab is painted.
      *
-     * @return whenever we are painting the ghost image of the tab or not
+     * @return true if it is painted
      */
     public boolean DrawsGhost() {
         return ShouldDrawGhost;
     }
 
     /**
-     * get whenever we want to paint the sides of the tab pane when dragging
+     * Returns whether the sides of the tab pane are painted during a drag.
      *
-     * @return
+     * @return true if they are painted
      */
     public boolean isPaintScrollArea() {
         return isPaintScrollArea;
     }
 
     /**
-     * returns the {@link Color} to use on the highlight position where the tabs
+     * Returns the {@link Color} that highlights the positions where the tabs
      * can be placed.
      *
-     * @return the lineColor
+     * @return the color of the line
      */
     protected Color getLineColor() {
         return lineColor;
     }
 
     /**
-     * Sets the {@link Color} to use on the highlight position where tabs can be
-     * placed. the value if null will be ignored
+     * Sets the {@link Color} that highlights the positions where the tabs can
+     * be placed. A null value is ignored.
      *
-     * @param newColor the new lineColor to set
+     * @param newColor the new color of the line
      */
     public void setLineColor(Color newColor) {
         lineColor = Objects.requireNonNullElse(newColor, lineColor);
@@ -348,12 +337,11 @@ public class JAeonTabPane extends JImageTabPane {
     // </editor-fold>
     // <editor-fold defaultstate="collapsed" desc="TabScrolling">
     /**
-     * creates and or updates the rBackward and rForward boxes. then if the Drag
-     * is within the bounds of this boxes it triggers Scrolling on this pane if
-     * required.
+     * Creates or updates the rBackward and rForward boxes. Then, if the drag is
+     * inside one of these boxes, it scrolls this pane if required.
      */
     private void ScrollCheckAndMove(Point glassPt) {
-        int buttonsize = 30; //xxx magic number of scroll button size
+        int buttonsize = 30; //XXX: this is a magic number for the size of the scroll button.
         int rwh = 20;
         Rectangle r = getTabAreaRectangle();
         if (tabPlacement == JTabbedPane.TOP || tabPlacement == JTabbedPane.BOTTOM) {
@@ -371,13 +359,11 @@ public class JAeonTabPane extends JImageTabPane {
     }
 
     /**
-     * causes the Tab pane to scroll if the
-     * {@link javax.swing.JTabbedPane#SCROLL_TAB_LAYOUT} policy is enabled on
-     * this Pane. is required to determine whenever is require to scroll forward
-     * of backwards. (via the parameter.)
+     * Scrolls the tabs, if the {@link
+     * javax.swing.JTabbedPane#SCROLL_TAB_LAYOUT} policy is enabled on this
+     * pane.
      *
-     * @param forward {@code boolean} to determine whenever is require to scroll
-     * forward or backwards.
+     * @param forward true to scroll forward, false to scroll backward.
      */
     protected final void scrollTabs(boolean forward) {
         if (getTabLayoutPolicy() == SCROLL_TAB_LAYOUT) {
@@ -390,8 +376,8 @@ public class JAeonTabPane extends JImageTabPane {
     }
 
     /**
-     * triggers an action from the action map with the name that is provided on
-     * the parameter. WE ASSUME the provided value is NOT null.
+     * Runs the action of the action map that has the provided name. WE ASSUME
+     * that the value is NOT null.
      */
     private void TriggerAction(String actionKey) {
         ActionMap map = getActionMap();
@@ -405,11 +391,9 @@ public class JAeonTabPane extends JImageTabPane {
     //</editor-fold>
 
     /**
-     * Sets up (if not done already) the GlassPane for this Instance. and
-     * Updates the GlassPane if it needs to Draw a Ghost. DrawsGhost returns
-     * true. we draw the Ghost Image of the tab. on the Glass Pane. and finally.
-     * regardless
-     *
+     * Prepares the glass pane of this instance, if it is not ready yet. If the
+     * ghost must be drawn, it also updates the glass pane with the ghost image
+     * of the tab.
      */
     private void UpdateGhostPainter(Component c, Point tabPt) {
         if (DrawsGhost()) {
@@ -431,34 +415,32 @@ public class JAeonTabPane extends JImageTabPane {
     }
 
     /**
-     * gets a Rectangle that defines the Area where the tabs are drawn and they
-     * can be moved and such. ("tabs space")
+     * Returns the rectangle of the area where the tabs are drawn and can be
+     * moved (the "tabs space").
      * <pre>
      * {@code
-     *
      * +---------+---------+----------+--+
-     * | tab 1   |  tab2   |  tab3    |  |  <-- this is the rectangle we calcualate (assuming the tabs are placed on top.)
-     * +---------+---------+----------+--+
+     * | tab 1   |  tab2   |  tab3    |  |  <-- this is the rectangle that we
+     * calculate
+     * +---------+---------+----------+--+      (if the tabs are at the top)
      * | panel                           | <- the rest of the pane.
      * | ...                             |
      * +---------------------------------+
      * }
      * </pre>
-     * <strong>NOTE:</strong> the Rectangle Can be in muliple positions. not
-     * only at the top. this method take note of this. <br>
+     * <strong>NOTE:</strong> the rectangle can be in several positions, not
+     * only at the top. This method takes that into account.
+     * <br>
      * {@link javax.swing.SwingConstants#TOP}<br>
      * {@link javax.swing.SwingConstants#BOTTOM}<br>
      * {@link javax.swing.SwingConstants#RIGHT}<br>
      * {@link javax.swing.SwingConstants#LEFT}<br>
-     * and just get a rectangle from the space where the tab component is
-     * show... or so i recall :P
-     * <strong>Limitations:</strong> this method depends that the Tabs are
-     * uniform (thus if the UI changes the height or width per tab) this method
-     * would not be accurate. also if the Layout is not SCROLL_TAB_LAYOUT the
-     * calculation might not work correctly and thus thus needs to... calcuale
-     * some other way?
+     * <strong>Limitations:</strong> this method needs tabs of a uniform size.
+     * If the UI changes the height or the width of each tab, the result is not
+     * accurate. Also, if the layout is not SCROLL_TAB_LAYOUT, the calculation
+     * might not be correct.
      *
-     * @return
+     * @return the rectangle of the tabs
      */
     protected final Rectangle getTabAreaRectangle() {
         Rectangle tabbedRect = getBounds();
@@ -472,18 +454,18 @@ public class JAeonTabPane extends JImageTabPane {
         switch (tabPlacement) {
             case JTabbedPane.BOTTOM:
                 tabbedRect.y = tabbedRect.y + compRect.y + compRect.height;
-            //fallthought to top code as we also need this same calculation for bottom.
+            //Falls through to TOP, because BOTTOM needs the same calculation.
             case JTabbedPane.TOP:
                 tabbedRect.height = tabbedRect.height - compRect.height;
                 break;
             case JTabbedPane.RIGHT:
                 tabbedRect.x = tabbedRect.x + compRect.x + compRect.width;
-            //fallthought to Left code as we also need this same calculation for Left.
+            //Falls through to LEFT, because RIGHT needs the same calculation.
             case JTabbedPane.LEFT:
                 tabbedRect.width = tabbedRect.width - compRect.width;
                 break;
             default:
-                //well to my understanding Tabbed panes are rectanbles this this should not hit. are rectangle 
+                //Tabbed panes are rectangles, so this should not be reached.
                 break;
         }
         tabbedRect.grow(2, 2);
@@ -491,8 +473,8 @@ public class JAeonTabPane extends JImageTabPane {
     }
 
     /**
-     * calculates the "Drop tab" highlight rectangle. in the position in between
-     * tabs where the drop will put the tab that is being drag
+     * Calculates the highlight rectangle, between two tabs, that shows where
+     * the dragged tab will be placed.
      *
      * @param DropIndex the index where the tab would be dropped
      */
@@ -523,39 +505,36 @@ public class JAeonTabPane extends JImageTabPane {
     }
 
     /**
-     * gets the TARGET index for the Position selected. this method is intended
-     * to highlight the area where the TAB WOULD land (the in between tabs) thus
-     * for example. if we want a tab to land as first tab the "in between" when
-     * drag in a tab is anywhere in the first part of the First tab. now if we
-     * want to land in the second tab. from a 4th. we drag the tab in the in
-     * between of the first and second tab. and this would land it to the second
-     * position (index = 1 )
+     * Returns the TARGET index for a position. It is used to highlight the
+     * place, between two tabs, where the tab WOULD land.
+     * <p>
+     * For example, to make a tab the first one, drag it to the first part of
+     * the first tab. To move the 4th tab to the second position (index = 1),
+     * drag it between the first and the second tab.
      *
-     *
-     * @param RelativePoint a Point that represent a position of a dragging or
-     * mouse
-     * @return the TARGET index where the drag would land.
+     * @param RelativePoint the position of the mouse or of the drag
+     * @return the TARGET index where the tab would land.
      */
     private int getTargetTabIndex(Point RelativePoint, boolean MostIntersect) {
         Point tabPt = RelativePoint; //SwingUtilities.convertPoint(this, RelativePoint, JAeonTabPane.this);
-        //after checking the couse code for what the next line does. it basically the same we do. 
-        //but we need to do a calculation to the rectangle so we can drop "in the inbetween" 
-        // and thus if we use tabForCoordinate we would loose performance. 
+        //The source code of the next line does basically the same as we do. But we need to change
+        //the rectangle, so a tab can be dropped between two tabs. So with tabForCoordinate we would
+        //lose performance.
         //var index = this.getUI().tabForCoordinate(this,tabPt.x,tabPt.y);        
         boolean isTopOrBottom = tabPlacement == JTabbedPane.TOP || tabPlacement == JTabbedPane.BOTTOM;
-        Rectangle last = new Rectangle();//initialize here so if no tab is accesible. does not cause a null error later on.
+        Rectangle last = new Rectangle();//Initialize it here, so there is no null error later if no tab is accessible.
         for (int i = 0; i < getTabCount(); i++) {
-            Rectangle r = getBoundsAt(i);//r could be null if the tab is not visible
+            Rectangle r = getBoundsAt(i);//The rectangle can be null if the tab is not visible.
             if (r == null) {
-                break;//break from the loop as moving forward no tab is visible
+                break;//Leave the loop, because no tab is visible after this one.
             }
             last = r;
             if (isTopOrBottom) {
-                //move the rectangle to be inbetween tabs
+                //Move the rectangle between the tabs.
                 var moved = r.x - r.width / 2;
                 r.setRect(moved, r.y, r.width, r.height);
             } else {
-                //move the rectangle to be inbetween tabs
+                //Move the rectangle between the tabs.
                 var moved = r.y - r.height / 2;
                 r.setRect(r.x, moved, r.width, r.height);
             }
@@ -568,7 +547,7 @@ public class JAeonTabPane extends JImageTabPane {
                 return i;
             }
         }
-        //not found. check if we moved beyond the last tab.
+        //It was not found. Check if we moved beyond the last tab.
         Rectangle r = getTabCount()>0?getBoundsAt(getTabCount() - 1):null;
         if (r == null) {
             r = last;
@@ -582,8 +561,8 @@ public class JAeonTabPane extends JImageTabPane {
     }
 
     /**
-     * transport or "moves" the tab from one place to another within the pane or
-     * another pane of the same type.
+     * Moves a tab from one place to another, inside this pane or from another
+     * pane of the same type.
      *
      * @param prevIndex the previous index of the tab.
      * @param newIndex the new index of the tab.
@@ -602,7 +581,7 @@ public class JAeonTabPane extends JImageTabPane {
         removeTabAt(prevIndex);
         insertTab(str, icon, cmp, tip, tgtindex);
         setEnabledAt(tgtindex, flg);
-        //When you drag'n'drop a disabled tab, it finishes enabled and selected.
+        //When you drag and drop a disabled tab, it ends enabled and selected.
         if (flg) {
             setSelectedIndex(tgtindex);
         }
@@ -613,52 +592,50 @@ public class JAeonTabPane extends JImageTabPane {
     }
 
     /**
-     * this function does nothing for this instance. Child Classes might want to
-     * run post Move Activity to update tab information, or any other activity
-     * might be desired.
+     * This function does nothing in this class. The child classes can use it to
+     * update the tabs, or to do any other work, after a tab is moved.
      *
-     * @param IndexOfDroppedTab the index where the tab was moved into.
+     * @param IndexOfDroppedTab the index where the tab was moved to.
      */
     protected void PostDropActivity(int IndexOfDroppedTab) {
     }
 
     /**
-     * Initialize the Drag Source (to allow to Drag From **THIS** component, the
-     * tabs. into This same component or Other from this class. then Initialize
-     * the GlassPane as Drop Target so Drops can be done into this pane. (this
-     * last part requires work to support other things to be dropped into.)
+     * Prepares the drag source, so the tabs of **THIS** component can be
+     * dragged into this component or into another one of this class. Then it
+     * prepares the glass pane as the drop target, so this pane accepts drops.
+     * (This last part needs more work to accept other things.)
      */
     private void initdnd() {
-        //listen to "drag acitivty start" from this component (when we start dragging a tab) 
+        //Listen to the start of a drag in this component (when we start to drag a tab).
         final DragGestureListener dgl = (var DragGestureEvt) -> {
-            //if there are only 1 tab or none. dont allow drag
+            //If there is only 1 tab or none, do not allow the drag.
             if (getTabCount() <= 1) {
                 return;
             }
             Point tabPt = DragGestureEvt.getDragOrigin();
             dragIndex = indexAtLocation(tabPt.x, tabPt.y);
-            //dont allow drag if the index is invalid or the tab is disabled
+            //Do not allow the drag if the index is invalid or the tab is disabled.
             if (dragIndex < 0 || !isEnabledAt(dragIndex)) {
                 return;
             }
-            //update the glass pane and show the ghost if needed
+            //Update the glass pane, and show the ghost if needed.
             UpdateGhostPainter(DragGestureEvt.getComponent(), DragGestureEvt.getDragOrigin());
             try {
-                //start the D&D action.
+                //Start the drag and drop action.
                 DragGestureEvt.startDrag(DragSource.DefaultMoveDrop, dndTransferable, dsl);
             } catch (InvalidDnDOperationException idoe) {
             }
         };
         new DragSource().createDefaultDragGestureRecognizer(this, DnDConstants.ACTION_COPY_OR_MOVE, dgl);
-        //setup the D&D Source and Target. given we D&D tabs within the Same Pane we set both here. 
+        //Set up the source and the target. We set both here, because the tabs move inside the same
+        //pane.
         var dptarget = new DropTarget(this,/*glassPane,*/ DnDConstants.ACTION_COPY_OR_MOVE, new CDropTargetListener(), true);
     }
 
-    //Documentation Pending after this point
+    //The documentation is pending after this point.
     /**
-     * this inner class listens for drop actions and some drag events. listens
-     * the changes and events trigger when a drop is done or a drop target is
-     * pointed.
+     * This inner class listens to the drops and to some events of the drag.
      */
     protected class CDropTargetListener implements DropTargetListener {
 
@@ -733,25 +710,25 @@ public class JAeonTabPane extends JImageTabPane {
 
     @Override
     public void paintComponent(Graphics g) {
-        super.paintComponent(g); //paint the parent. ONCE that this done we will drawn on top of that.
+        super.paintComponent(g); //Paint the parent first. Then we draw on top of it.
         Ghostdavici.paintComponent(g);
     }
 
     /**
-     * this inner class is designed as a JPanel that will be show as a
-     * transparent panel (as the "GlassPane") that will paint the "ghost" images
-     * for the drag and drop and show a representation of the tab we are
-     * dragging also can e used to paint some other transparent effects.
+     * This inner class is a transparent panel (the "glass pane") that paints
+     * the "ghost" image of the tab that is dragged. It can also be used to
+     * paint other transparent effects.
      */
     protected class Ghostpainter {
 
         /**
-         * the default factor of transparency to draw graphics on this Pane
+         * The default transparency to draw on this pane.
          */
         private final static float ALPHA_FACTOR = 0.7f;
         private final AlphaComposite composite;
         /**
-         * Location where to Paint the TabGhost if not null.
+         * The location where the ghost of the tab is painted, if it is not
+         * null.
          */
         private Point location;
         private BufferedImage TabGhost;
@@ -765,30 +742,29 @@ public class JAeonTabPane extends JImageTabPane {
         }
 
         /**
-         * set the image to draw as a ghost
+         * Sets the image to draw as the ghost.
          *
-         * @param draggingGhost the image to draw. set to null if nothing is to
-         * be drawn.
+         * @param draggingGhost the image to draw, or null to draw nothing.
          */
         public void setImage(BufferedImage draggingGhost) {
             TabGhost = draggingGhost;
         }
 
         /**
-         * sets the new position of the Ghost.
+         * Sets the new position of the ghost.
          *
-         * @param location the new position to use to draw the ghost.
+         * @param location the new position of the ghost.
          */
         public void setPoint(Point location) {
             this.location = location;
         }
 
         /**
-         * paint *This* component. this Panel Is unique. and we don't paint the
-         * background or content this is a transparent Pane. and thus we don't
-         * call Parent method.
+         * Paints *this* component. It is a transparent pane, so we do not paint
+         * the background or the content, and we do not call the method of the
+         * parent.
          *
-         * @param g a instance of Graphics to paint into
+         * @param g the graphics to paint on
          */
         public void paintComponent(Graphics g) {
             if (!isvisible) {
@@ -853,14 +829,16 @@ public class JAeonTabPane extends JImageTabPane {
         }
 
         /**
-         * returns a point where the Inner Rectangle is Center on the Outer.
+         * Returns the point where the inner rectangle is centered in the outer
+         * one.
          *
-         * @param Outer the Outer Rectangle
-         * @param Width the Width of the image to draw within (hopefully) Outer
-         * Rect
-         * @param Height the Height of the image to draw within (hopefully)
-         * Outer Rect
-         * @return a point where the Inner Rectangle is Center on the Outer.
+         * @param Outer the outer rectangle
+         * @param Width the width of the image to draw inside the outer
+         * rectangle
+         * @param Height the height of the image to draw inside the outer
+         * rectangle
+         * @return the point where the inner rectangle is centered in the outer
+         * one.
          */
         private Point getCenterPosition(Rectangle Outer, int Width, int Height) {
             var CenteredY = Outer.y;

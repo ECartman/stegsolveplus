@@ -34,7 +34,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * a damaged image must show the part that can be read, and a warning.
+ * A damaged image must show the part that can be read, and a warning.
  */
 class DamagedImageTest {
 
@@ -57,7 +57,7 @@ class DamagedImageTest {
     }
 
     /**
-     * a BMP starts at the bottom, and a GIF can mix its rows. so the good rows
+     * A BMP starts at the bottom, and a GIF can mix its rows. So the good rows
      * can be in any place.
      */
     private static long equalRows(BufferedImage first, BufferedImage second) {

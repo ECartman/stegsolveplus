@@ -33,8 +33,8 @@ import org.junit.jupiter.params.provider.ValueSource;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * checks that the source image is loaded as it is on the file, that its copies
- * are exact and that nothing can change it.
+ * Checks that the source image is loaded as it is in the file, that its copies
+ * are exact, and that nothing can change it.
  */
 class SourceImageTest {
 
@@ -64,7 +64,7 @@ class SourceImageTest {
             }
         }
         if (image.getAlphaRaster() != null) {
-            //fully transparent pixels can have a hidden color.
+            //Fully transparent pixels can have a hidden color.
             for (int x = 0; x < WIDTH; x++) {
                 image.getAlphaRaster().setSample(x, 0, 0, 0);
             }
@@ -117,7 +117,7 @@ class SourceImageTest {
         wrapped.LoadImage(null);
         var copy = wrapped.getImageCopy();
         assertExact(expected, copy);
-        //damage the copy in all the ways that a BufferedImage allows.
+        //Damage the copy in all the ways that a BufferedImage allows.
         copy.getRaster().setPixels(0, 0, WIDTH, HEIGHT, new int[data(copy).length]);
         var graphics = copy.createGraphics();
         graphics.setColor(Color.RED);
@@ -192,7 +192,7 @@ class SourceImageTest {
         field.setAccessible(true);
         var source = (BufferedImage) field.get(holder);
         assertExact(ImageIO.read(file.toFile()), source);
-        //the window gets one copy for both places. never the source.
+        //The window gets one copy for both places, and never the source.
         assertSame(shown[0], results.get("Original"));
         for (var result : results.entrySet()) {
             assertNotSame(source, result.getValue(), result.getKey());

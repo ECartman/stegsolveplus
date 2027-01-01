@@ -16,17 +16,18 @@ import java.util.logging.Level;
 import javax.swing.SwingUtilities;
 
 /**
+ * This class has no instances. It has the main function, which is the entry
+ * point.
  *
- * this is a class that will not have instances that 
- * defines the Main Function as entry point
- * @author Eduardo Vindas 
+ * @author Eduardo Vindas
  */
 public class Entry {
         
     /**
-     * Launches the Application.
-     * @param args The Console parameters for this application. TODO use the
-     * arguments someway.
+     * Starts the application.
+     *
+     * @param args the console parameters of this application. TODO: use the
+     * arguments in some way.
      */
     public static void main(String[] args) {
         SwingUtilities.invokeLater(() -> {
@@ -35,8 +36,8 @@ public class Entry {
                 MainFrame frame = new MainFrame();
                 frame.setVisible(true);
             } catch (Exception e) {
-                //log the error
-                UIlogger.log(Level.SEVERE, "Exception at Main, Something crashed", e);
+                //Log the error.
+                UIlogger.log(Level.SEVERE, "Exception in main, something crashed", e);
                 throw e;
             }
         });

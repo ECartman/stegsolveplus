@@ -22,7 +22,7 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * checks that the texts found are the texts that the data contains.
+ * Checks that the texts found are the texts that the data contains.
  */
 class StringExtractorTest {
 
@@ -33,7 +33,7 @@ class StringExtractorTest {
     }
 
     /**
-     * each character of the text is written as one byte.
+     * Each character of the text is written as one byte.
      */
     private static List<String> extract(String bytes) throws IOException {
         return extract(StandardCharsets.UTF_8, bytes.getBytes(StandardCharsets.ISO_8859_1));
@@ -81,7 +81,7 @@ class StringExtractorTest {
     }
 
     /**
-     * the file is read in blocks of 4096 bytes.
+     * The file is read in blocks of 4096 bytes.
      */
     @Test
     void textsAreNotCutWhereABlockEnds() throws IOException {
@@ -120,7 +120,7 @@ class StringExtractorTest {
     }
 
     /**
-     * a connection can return less data than requested.
+     * A connection can return less data than requested.
      */
     @Test
     void smallReadsDoNotCutTheText() throws IOException {
@@ -137,7 +137,7 @@ class StringExtractorTest {
     }
 
     /**
-     * wide text can use two byte orders and can start at any position.
+     * Wide text can use two byte orders and can start at any position.
      */
     @Test
     void wideTextsAreFoundInBothByteOrders() throws IOException {

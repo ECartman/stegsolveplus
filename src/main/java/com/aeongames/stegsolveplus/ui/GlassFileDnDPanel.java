@@ -25,8 +25,9 @@ public class GlassFileDnDPanel extends javax.swing.JPanel {
     private final Predicate<Component> dndHelper;
 
     /**
-     * Creates new form GlassFileDnDpanel
-     * @param helper
+     * Creates new form GlassFileDnDPanel.
+     *
+     * @param helper receives this panel when it must not accept drops anymore
      */
     public GlassFileDnDPanel(Predicate<Component> helper) {
         initComponents();
@@ -35,9 +36,9 @@ public class GlassFileDnDPanel extends javax.swing.JPanel {
     
 
     /**
-     * this sets the panel to be visible HOWEVER fully transparent.
+     * Makes the panel visible, BUT completely transparent.
      *
-     * @param Invisible
+     * @param Invisible true for completely transparent
      */
     public void setInvisible(boolean Invisible) {
         var alpha = translucentImagedPanel1.getpanelAlpha();

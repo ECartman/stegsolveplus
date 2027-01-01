@@ -31,7 +31,7 @@ public class ErrorGlassPane extends javax.swing.JPanel {
      * Creates new form ErrorGlassPane
      */
     public ErrorGlassPane(ErrorData err,Consumer<Void> callback) {
-        errdata = Objects.requireNonNull(err, "the Error Data cannot be Null");
+        errdata = Objects.requireNonNull(err, "The error data cannot be null");
         initComponents();
         this.callback=callback;
         addMouseListener(new MouseAdapter() {
@@ -44,13 +44,13 @@ public class ErrorGlassPane extends javax.swing.JPanel {
     }
 
     public void ChangeError(ErrorData err,Consumer<Void> callback) {
-        errdata = Objects.requireNonNull(err, "the Error Data cannot be Null");
+        errdata = Objects.requireNonNull(err, "The error data cannot be null");
         this.callback=callback;
         update();
     }
 
     private void update() {
-        //errdata cannot... should not be null at this point. 
+        //The error data should not be null at this point.
         LbErrorTitle.setText(errdata.getErrorTitle());
         LbErrorTitle.setToolTipText(errdata.getErrorTitle());
         txtmessage.setText(StringEscapeUtils.escapeHtml4(errdata.getErrorMessage()));

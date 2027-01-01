@@ -23,7 +23,7 @@ import org.pushingpixels.radiance.theming.api.skin.RadianceNightShadeLookAndFeel
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * the About window has a white panel. the look and feel must not mix its color
+ * The About window has a white panel. The look and feel must not mix its color
  * with the ones of the theme.
  */
 class OwnColorsTest {

@@ -27,7 +27,7 @@ import org.junit.jupiter.api.Timeout;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * opens images that have no file and no link.
+ * Opens images that have no file and no link.
  */
 @Timeout(30)
 class MemoryImageTest {

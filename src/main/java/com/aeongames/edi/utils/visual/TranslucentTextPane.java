@@ -58,7 +58,7 @@ public class TranslucentTextPane extends JTextPane{
     }
 
     /**
-     * @param arcWidth the arcWidth to set
+     * @param arcWidth the new arcWidth
      */
     public void setArcWidth(int arcWidth) {
         if (arcWidth > 0) {
@@ -67,7 +67,7 @@ public class TranslucentTextPane extends JTextPane{
     }
 
     /**
-     * @param arcHeight the arcHeight to set
+     * @param arcHeight the new arcHeight
      */
     public void setArcHeight(int arcHeight) {
         if (arcHeight > 0) {
@@ -76,12 +76,12 @@ public class TranslucentTextPane extends JTextPane{
     }
 
     /**
-     * unlike the original implementation on this case if you set opaque or not
-     * will result in either begin completely opaque or complete transparent on
-     * the internal alpha level. so it will not call the parent implementation.
-     * however the result will appear to be the same
+     * In the original implementation, this only changes a flag. Here, it makes
+     * the panel completely opaque or completely transparent with the internal
+     * alpha level. So it does not call the parent implementation, but the
+     * result looks the same.
      *
-     * @param isOpaque
+     * @param isOpaque true for opaque, false for transparent
      */
     @Override
     public void setOpaque(boolean isOpaque) {

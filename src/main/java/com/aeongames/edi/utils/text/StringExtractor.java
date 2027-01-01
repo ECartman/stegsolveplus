@@ -21,82 +21,83 @@ import java.util.Objects;
 import java.util.function.Consumer;
 
 /**
- * this class defines a Helper class that can be used to process Bytes or raw
- * data and process it into string. the fact that the data might or might not be
- * string is not important as it is intended to look for Strings on raw bytes.
+ * This class looks for texts inside bytes or raw data. It does not matter if
+ * the data is a text or not, because the class is made to look for texts in raw
+ * bytes.
  *
  * @author Eduardo Vindas Cordoba
  */
 public class StringExtractor {
 
     /**
-     * Reference to UTF Character set. {@link StandardCharsets#UTF_8}
+     * Reference to the UTF-8 character set. {@link StandardCharsets#UTF_8}
      */
     public static final Charset UTF_8 = StandardCharsets.UTF_8;
     /**
-     * Reference to UTF Character set. {@link StandardCharsets#UTF_16}
+     * Reference to the UTF-16 character set. {@link StandardCharsets#UTF_16}
      */
     public static final Charset UTF_16 = StandardCharsets.UTF_16;
     /**
-     * Reference to UTF Character set. {@link StandardCharsets#UTF_16BE}
+     * Reference to the UTF-16BE character set. {@link
+     * StandardCharsets#UTF_16BE}
      */
     public static final Charset UTF_16BE = StandardCharsets.UTF_16BE;
     /**
-     * Reference to UTF Character set. {@link StandardCharsets#UTF_16LE}
+     * Reference to the UTF-16LE character set. {@link
+     * StandardCharsets#UTF_16LE}
      */
     public static final Charset UTF_16LE = StandardCharsets.UTF_16LE;
     /**
-     * ASCII_PLUS is a character set that is compatible with ASCII and can be
-     * used to encode ASCII And a selected set of characters more Reference to
-     * UTF Character set. {@link StandardCharsets#ISO_8859_1}
+     * ASCII_PLUS is a character set that is compatible with ASCII. It can
+     * encode ASCII and some more characters. {@link
+     * StandardCharsets#ISO_8859_1}
      */
     public static final Charset ASCII_PLUS = StandardCharsets.ISO_8859_1;
     /**
-     * Reference to UTF Character set. {@link StandardCharsets#US_ASCII}
+     * Reference to the ASCII character set. {@link StandardCharsets#US_ASCII}
      */
     public static final Charset ASCII = StandardCharsets.US_ASCII;
     /**
-     * the default min length for strings.
+     * The default minimum length of a text.
      */
     public static final int DEF_MINLEN = 3;
     /**
-     * this instance minimal length for a string
+     * The minimum length of a text for this instance.
      */
     private final int MinLen;
     /**
-     * this instance character set to use to look and convert raw data into
-     * strings
+     * The character set that this instance uses to convert the raw data into
+     * texts.
      */
     private final Charset charset;
     /**
-     * consider only Latin characters?
+     * Whether to accept only Latin characters.
      */
     private boolean onlyLatinChars = false;
     /**
-     * first character valid printable ASCII character
+     * The first printable ASCII character.
      */
     public static final int FIRST_LATIN_CHAR = 32;//0x20
     /**
-     * last printable Character that is valid on the ASCII Table
+     * The last printable character of the ASCII table.
      */
     public static final int LAST_LATIN_CHAR = 0x7e;
 
     /**
-     * takes the place of the bytes that are not valid for the character set.
+     * It takes the place of the bytes that are not valid for the character set.
      */
     private static final String INVALID_DATA = "\uFFFD";
     /**
-     * the amount of bytes to read each time.
+     * The number of bytes to read each time.
      */
     private static final int BLOCK_SIZE = 4096;
 
     /**
-     * creates a new instance of StringExtractor that will use the defined
-     * character set and look for string that at least contains a certain amount
-     * of characters.
+     * Creates a new instance that uses the provided character set, and looks
+     * for texts with at least the provided number of characters.
      *
-     * @param charSet the characters set to decode raw bytes into characters
-     * @param minlen the minimal acceptable size for a string.
+     * @param charSet the character set to convert the raw bytes into characters
+     * @param minlen the minimum length of a text.
      */
     public StringExtractor(Charset charSet, int minlen, boolean onlyLatinChars) {
         charset = Objects.requireNonNullElse(charSet, StandardCharsets.UTF_8);
@@ -105,35 +106,32 @@ public class StringExtractor {
     }
 
     /**
-     * creates a new instance of StringExtractor that will use the defined
-     * character set and look for string that at least contains
-     * {@code DEF_MINLEN} of characters.
+     * Creates a new instance that uses the provided character set, and looks
+     * for texts with at least {@code DEF_MINLEN} characters.
      *
-     * @param charSet the characters set to decode raw bytes into characters
+     * @param charSet the character set to convert the raw bytes into characters
      */
     public StringExtractor(Charset charSet) {
         this(charSet, DEF_MINLEN, false);
     }
 
     /**
-     * creates a new instance of StringExtractor that will use {@code UTF-8} and
-     * look for string that at least contains {@code DEF_MINLEN} of characters.
-     *
-     * @param charSet the characters set to decode raw bytes into characters
+     * Creates a new instance that uses {@code UTF-8}, and looks for texts with
+     * at least {@code DEF_MINLEN} characters.
      */
     public StringExtractor() {
         this(StandardCharsets.UTF_8);
     }
 
     /**
-     * checks whenever or not the character provided is "printable" meaning that
-     * is not a ISO Control Character (excluding new line and tab)
+     * Checks if the provided character is "printable", which means that it is
+     * not an ISO control character (except the new line and the tab).
      *
      * @param ch the character to check
-     * @param onlyLatin consider any character that is not within
-     * {@code FIRST_LATIN_CHAR} and {@code LAST_LATIN_CHAR}
-     * @return true if the character can be printed or is on the range. false
-     * otherwise.
+     * @param onlyLatin true to accept only the characters between {@code
+     * FIRST_LATIN_CHAR} and {@code LAST_LATIN_CHAR}
+     * @return true if the character can be printed and it is in the range,
+     * false otherwise.
      */
     private static boolean isPrintable(char ch, boolean onlyLatin) {
         if (onlyLatin) {
@@ -143,10 +141,10 @@ public class StringExtractor {
     }
 
     /**
-     * looks for texts on the data and reports each one without its line end. a
+     * Looks for texts in the data, and reports each one without its line end. A
      * text ends at a line end or at any data that is not printable.<br>
-     * {@link StandardCharsets#UTF_16} does not tell the byte order. so for Latin
-     * characters we look for both orders, at any position.
+     * {@link StandardCharsets#UTF_16} does not tell the byte order. So for
+     * Latin characters we look for both orders, at any position.
      *
      * @param bis the data to read, up to its end.
      * @param ReporterFunction receives each text.
@@ -157,10 +155,10 @@ public class StringExtractor {
             readWideText(bis, ReporterFunction);
             return;
         }
-        //the decoder, the bytes and the text are kept between reads. as a text or
-        //a character can start on one block and end on the next one.
+        //The decoder, the bytes and the text are kept between reads, because a text or a character
+        //can start in one block and end in the next one.
         var decoder = charset.newDecoder()
-                //invalid bytes are replaced and not ignored. as they need to end the text.
+                //Invalid bytes are replaced and not ignored, because they must end the text.
                 .onMalformedInput(CodingErrorAction.REPLACE)
                 .onUnmappableCharacter(CodingErrorAction.REPLACE)
                 .replaceWith(INVALID_DATA);
@@ -197,8 +195,8 @@ public class StringExtractor {
     }
 
     /**
-     * on both byte orders a wide Latin text is a printable byte, a zero, a
-     * printable byte, a zero and so on. we look for that. reading the data once
+     * In both byte orders, a wide Latin text is a printable byte, a zero, a
+     * printable byte, a zero and so on. We look for that. Reading the data once
      * for each order would report the same text twice.
      */
     private void readWideText(BufferedInputStream bis, Consumer<String> ReporterFunction) throws IOException {
@@ -228,9 +226,9 @@ public class StringExtractor {
     }
 
     /**
-     * @param isComplete false if there is no zero before nor after the text.
-     * then one of the characters at the ends is not part of it and does not
-     * count for the minimal length.
+     * @param isComplete false if there is no zero before or after the text.
+     * Then one of the characters at the ends is not part of it, and does not
+     * count for the minimum length.
      */
     private void reportWideText(StringBuilder text, boolean isComplete, Consumer<String> ReporterFunction) {
         if (!isComplete && text.length() <= MinLen) {
@@ -240,7 +238,7 @@ public class StringExtractor {
     }
 
     /**
-     * reports the text if it is long enough and clears the builder.
+     * Reports the text if it is long enough, and clears the builder.
      */
     private void reportText(StringBuilder builder, Consumer<String> ReporterFunction) {
         var text = builder.toString();

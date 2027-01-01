@@ -17,19 +17,20 @@ import static com.aeongames.stegsolveplus.ui.MainFrame.UIlogger;
 import org.pushingpixels.radiance.theming.api.skin.RadianceNightShadeLookAndFeel;
 
 /**
- * Misc Functions for LAF 
+ * Functions for the look and feel (LAF).
+ *
  * @author Eduardo Vindas
  */
 public class LafFunctions {
 
     private LafFunctions() {
-        throw new IllegalCallerException("should not be instanciated");
+        throw new IllegalCallerException("This class should not be instantiated");
     }
 
     // <editor-fold defaultstate="collapsed" desc="Start Up Functions">
     /**
-     * Initialize the LAF for the application. this function needs to be called
-     * on the EDT
+     * Initializes the LAF of the application. This function must be called from
+     * the EDT.
      */
     public static void InitLAF() {
         String LaFName = RadianceNightShadeLookAndFeel.class.getName();
@@ -44,8 +45,8 @@ public class LafFunctions {
             UIManager.setLookAndFeel(Name);
             result = true;
         } catch (ClassNotFoundException | InstantiationException | IllegalAccessException | UnsupportedLookAndFeelException e) {
-            //unable to set the UI LAF we could try just allowing the defaults. 
-            UIlogger.log(Level.SEVERE, "Unable to setup the UI LaF", e);
+            //The LAF of the UI could not be set. We continue with the default one.
+            UIlogger.log(Level.SEVERE, "Unable to set up the LAF of the UI", e);
         }
 
         if (UIManager.getLookAndFeel().getSupportsWindowDecorations()) {

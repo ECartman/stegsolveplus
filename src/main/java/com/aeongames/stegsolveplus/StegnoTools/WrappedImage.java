@@ -48,65 +48,59 @@ import com.aeongames.edi.utils.text.StringExtractor;
 import java.nio.charset.StandardCharsets;
 
 /**
- * this is a ImageWrapper for Buffer Image. Due its nature {@link BufferedImage}
- * is mutable. and writable we don't want to allow this. thus this class
- * constructor load the image from several sources. and store a copy of the
- * image and its metadata and when requested it can share and load some aspects
- * of the image as value or copies. but it does not disclose the loaded image.
- * if constructed from another Buffered image it makes a copy used on the
- * instance.
- *
- * To Consider: we might want to decouple the Image loading part of the code. so
- * it can allow extensibility via dependency injection.
+ * This is a wrapper for a {@link BufferedImage}. A BufferedImage can be
+ * changed, and we do not want to allow that. So this class loads the image from
+ * one of several sources, keeps it with its metadata, and shares only values or
+ * copies. It never gives the loaded image to others. If it is created from
+ * another BufferedImage, it makes a copy.
+ * <p>
+ * To consider: we might want to separate the part that loads the image, so it
+ * can be extended with dependency injection.
  *
  * @author Eduardo Vindas
  */
 public final class WrappedImage {
 
     /**
-     * the name that the servers get when we download an image.
+     * The name that the servers receive when we download an image.
      */
     private static final String PROGRAM_NAME = "stegsolveplus";
     /**
-     * this is the image we will use as "original". all the calculations read it
-     * and none of them should write on it. this class will not provide it, only
-     * copies of it. this image will only be set once. but not necessarily at
-     * construction.
+     * This is the image that we use as the "original". All the calculations
+     * read it, and none of them should write to it. This class does not provide
+     * it, only copies of it. It is set only once, but not necessarily in the
+     * constructor.
      */
     private BufferedImage originalImage;
     /**
-     * Image File Metadata.
+     * The metadata of the image file.
      */
     private Metadata Imagemetadata;
     /**
-     * this object will hold a reference to an array that contains the buffer of
-     * the {@link originalImage} we do this on this manner because BufferImage
-     * has synchronization to change the state and this is redundant for our
-     * needs this is not needed. and thus to void slowness we will hold a
-     * reference to the underline array. now why a Object instead of they array.
-     * because the Array can be a Byte or Integer array. and we cannot assume
-     * either. we could use 2 references for each but there is no real need and
-     * to write into they would take more time. for our pro
+     * The array with the data of the {@link #originalImage}. BufferedImage uses
+     * synchronization to change its state. We do not need that and it is slow,
+     * so we keep a reference to the array. It is an Object because the array
+     * can have bytes or integers, and we cannot assume either of them.
      */
     private Object ImageDataReference = null;
 
     /**
-     * the complete file of a link or of an encoded text. so the text comes from
-     * the same data than the image, and the link is only downloaded once. null
-     * if the source is a file, or if there are only pixels.
+     * The complete file of a link or of an encoded text. So the text comes from
+     * the same data as the image, and the link is downloaded only once. It is
+     * null if the source is a file, or if there are only pixels.
      */
     private byte[] FileData = null;
     /**
-     * the first warning of Java about the data of the image, or null.
+     * The first warning of Java about the data of the image, or null.
      */
     private String ImageProblem;
 
     /**
-     * the File Path of the image to source
+     * The path of the image file.
      */
     private final Path PathSource;
     /**
-     * the URL of the image to source.
+     * The URL of the image.
      */
     private final URL UrlSource;
 
@@ -117,21 +111,21 @@ public final class WrappedImage {
         private PropertyPojo<String> ImageBinaryTextWide;
 
         /**
-         * @param StatusText the StatusText to set
+         * @param StatusText the new StatusText
          */
         public void setStatusText(PropertyPojo<String> StatusText) {
             this.StatusText = StatusText;
         }
 
         /**
-         * @param ImageBinaryTextSingleByte the ImageBinaryTextSingleByte to set
+         * @param ImageBinaryTextSingleByte the new ImageBinaryTextSingleByte
          */
         public void setImageBinaryTextSingleByte(PropertyPojo<String> ImageBinaryTextSingleByte) {
             this.ImageBinaryTextSingleByte = ImageBinaryTextSingleByte;
         }
 
         /**
-         * @param ImageBinaryTextWide the ImageBinaryTextWide to set
+         * @param ImageBinaryTextWide the new ImageBinaryTextWide
          */
         public void setImageBinaryTextWide(PropertyPojo<String> ImageBinaryTextWide) {
             this.ImageBinaryTextWide = ImageBinaryTextWide;
@@ -141,54 +135,52 @@ public final class WrappedImage {
 
     // <editor-fold defaultstate="collapsed" desc="Constructors">
     /**
-     * Package Private constructor. creates a new instance of Wrapped Image
-     * loading the Image from the Source.
+     * Package-private constructor. Creates a new WrappedImage that loads the
+     * image from the source.
      *
-     * @param Source the Path where the file is stored. cannot be null
-     * @throws IOException if the file fails to load.
+     * @param Source the path of the file. It cannot be null.
+     * @throws IOException if the file cannot be loaded.
      */
     WrappedImage(Path Source) {
-        PathSource = Objects.requireNonNull(Source, "the path is null");
+        PathSource = Objects.requireNonNull(Source, "The path is null");
         UrlSource = null;
         Imagemetadata = null;
     }
 
     /**
-     * Package Private constructor. creates a new instance of Wrapped Image
-     * loading the Image from the Source.
+     * Package-private constructor. Creates a new WrappedImage that loads the
+     * image from the source.
      *
-     * @param Source the URL where the file is stored. cannot be null
+     * @param Source the URL of the file. It cannot be null.
      */
     WrappedImage(URL Source) {
-        UrlSource = Objects.requireNonNull(Source, "the URL is null");
+        UrlSource = Objects.requireNonNull(Source, "The URL is null");
         PathSource = null;
         Imagemetadata = null;
     }
 
     /**
-     * @param Source the complete image file, for example a decoded text. it is
+     * @param Source the complete image file, for example a decoded text. It is
      * not copied.
      */
     WrappedImage(byte[] Source) {
-        FileData = Objects.requireNonNull(Source, "the data is null");
+        FileData = Objects.requireNonNull(Source, "The data is null");
         UrlSource = null;
         PathSource = null;
         Imagemetadata = null;
     }
 
     /**
-     * Package Private constructor. creates a new instance of Wrapped Image and
-     * takes a source image. given the way we want to control we will not use
-     * the provided image. rather we will make a clone if the image and use as
-     * our internal image. to caller: if the provided image is not longer needed
-     * please flush it
+     * Package-private constructor. Creates a new WrappedImage from another
+     * image. To keep control of the data, we do not use the provided image. We
+     * make a clone of it, and use the clone as our internal image. Note for the
+     * caller: if the provided image is no longer needed, please flush it.
      *
-     * @param SourceToClone a {@link BufferedImage} to be copied to the internal
-     * image to use for analysis. caller should dispose or handle that image as
-     * deem required.
+     * @param SourceToClone a {@link BufferedImage} that is copied for the
+     * analysis. The caller must dispose of the original, if required.
      */
     WrappedImage(final BufferedImage SourceToClone) {
-        originalImage = getCloneofImage(Objects.requireNonNull(SourceToClone, "the Source Image is null"));
+        originalImage = getCloneofImage(Objects.requireNonNull(SourceToClone, "The source image is null"));
         UrlSource = null;
         PathSource = null;
         Imagemetadata = null;
@@ -196,15 +188,15 @@ public final class WrappedImage {
 
     // </editor-fold>
     /**
-     * create a copy of the Provided BufferedImage the caller is responsible of
-     * handling the OG image as need be.
+     * Creates a copy of the provided BufferedImage. The caller is responsible
+     * for the original image.
      *
-     * @param original the source Buffer Image to copy.
-     * @return a Copy of the BufferedImage.
+     * @param original the image to copy.
+     * @return a copy of the BufferedImage.
      */
     private static BufferedImage getCloneofImage(BufferedImage original) {
-        //the image is not painted on a new one. as that changes the colors that are
-        //not on the default palette and the ones of the transparent pixels.
+        //The image is not painted on a new one, because that changes the colors that are not in the
+        //default palette, and the ones of the transparent pixels.
         var model = original.getColorModel();
         var raster = original.getRaster().createCompatibleWritableRaster(original.getWidth(), original.getHeight());
         original.copyData(raster);
@@ -213,26 +205,26 @@ public final class WrappedImage {
     }
 
     /**
-     * determines if the Image is loaded or not.
+     * Tells if the image is loaded.
      *
-     * @return
+     * @return true if it is loaded
      */
     public boolean isImageLoaded() {
         return Objects.nonNull(originalImage);
     }
 
     /**
-     * @return a new and exact copy. changes on it do not reach the original.
+     * @return a new and exact copy. Changes to it do not affect the original.
      */
     public BufferedImage getImageCopy() {
-        Objects.requireNonNull(originalImage, "the image is not yet loaded");
+        Objects.requireNonNull(originalImage, "The image is not loaded yet");
         return getCloneofImage(originalImage);
     }
 
     /**
-     * gets a Copy of the image converted into gray scale.
+     * Returns a copy of the image in gray scale.
      *
-     * @return a Gray scale image.
+     * @return a gray scale image.
      */
     public BufferedImage getGrayScaleCopy() {
         var dim = getDimensions();
@@ -249,11 +241,11 @@ public final class WrappedImage {
     }
 
     /**
-     * loads the image from its source.
+     * Loads the image from its source.
      *
-     * @param ReporterFunction gets the text of the current step.
-     * @param ProgressFunction gets the percent of the download, or -1 if the
-     * server does not send the size. a file does not report it.
+     * @param ReporterFunction receives the text of the current step.
+     * @param ProgressFunction receives the percentage of the download, or -1 if
+     * the server does not send the size. A file does not report it.
      * @throws IOException if the image cannot be read.
      */
     public void LoadImage(Consumer<String> ReporterFunction, IntConsumer ProgressFunction) throws IOException {
@@ -262,7 +254,7 @@ public final class WrappedImage {
             };
         }
         if (Objects.nonNull(originalImage)) {
-            //image was provided or is alredy set. 
+            //The image was provided or is already set.
         } else if (Objects.nonNull(PathSource)) {
             handleFileSource(ReporterFunction);
         } else if (Objects.nonNull(UrlSource)) {
@@ -287,23 +279,23 @@ public final class WrappedImage {
     }
 
     /**
-     * reads the Image Metadata as well as create the BufferImage with the color
-     * data. both need to read the data from the start. thus each one gets its
-     * own stream.
+     * Reads the metadata of the image, and creates the BufferedImage with the
+     * color data. Both need to read the data from the start, so each one gets
+     * its own stream.
      *
      * @param data the complete file.
-     * @throws IOException if there is a Error reading the image.
+     * @throws IOException if there is an error reading the image.
      */
     private void ReadImage(byte[] data, Consumer<String> ReporterFunction) throws IOException {
         try {
             ReporterFunction.accept("Reading the image metadata");
             Imagemetadata = ImageMetadataReader.readMetadata(new ByteArrayInputStream(data), data.length);
         } catch (ImageProcessingException MetaErr) {
-            LoggingHelper.getLogger("ReadOnlyBuffImage").log(Level.SEVERE, "Unable to read Image Metadata", MetaErr);
+            LoggingHelper.getLogger("ReadOnlyBuffImage").log(Level.SEVERE, "Unable to read the metadata of the image", MetaErr);
         } catch (IOException | RuntimeException MetaErr) {
-            //the file is damaged. but the pixels can still be fine.
+            //The file is damaged, but the pixels can still be fine.
             ImageProblem = describe(MetaErr);
-            LoggingHelper.getLogger("ReadOnlyBuffImage").log(Level.SEVERE, "Unable to read Image Metadata", MetaErr);
+            LoggingHelper.getLogger("ReadOnlyBuffImage").log(Level.SEVERE, "Unable to read the metadata of the image", MetaErr);
         }
         ReporterFunction.accept("Reading the pixels of the image");
         try {
@@ -329,7 +321,7 @@ public final class WrappedImage {
         try {
             type = FileTypeDetector.detectFileType(new ByteArrayInputStream(data));
         } catch (IOException ex) {
-            //it is too short to know what it is.
+            //It is too short to know what it is.
         }
         return String.format("%s. The supported formats are PNG, JPG, GIF, BMP and TIFF.", type == FileType.Unknown
                 ? "This is not an image, or its format is not known" : String.format("The format %s is not supported", type.getName()));
@@ -340,7 +332,7 @@ public final class WrappedImage {
     }
 
     /**
-     * reads the part of a damaged image that comes before the damage. the rest
+     * Reads the part of a damaged image that comes before the damage. The rest
      * of the image stays empty.
      *
      * @return the image, or null if no part of it can be read.
@@ -358,7 +350,7 @@ public final class WrappedImage {
                 parameters.setDestination(result);
                 reader.read(0, parameters);
             } catch (IOException expected) {
-                //the damage. what was read before it is already in the result.
+                //This is the damage. What was read before it is already in the result.
             } finally {
                 reader.dispose();
             }
@@ -369,7 +361,7 @@ public final class WrappedImage {
     }
 
     /**
-     * counts how many times the reader wrote pixels.
+     * Counts how many times the reader wrote pixels.
      */
     private static final class UpdateCounter implements IIOReadUpdateListener {
 
@@ -402,7 +394,7 @@ public final class WrappedImage {
     }
 
     /**
-     * the same as {@link ImageIO#read(java.io.InputStream)}, but it keeps the
+     * The same as {@link ImageIO#read(java.io.InputStream)}, but it keeps the
      * first warning. Java opens a JPG that is not complete, and only sends a
      * warning.
      */
@@ -429,31 +421,31 @@ public final class WrappedImage {
 
     private final int MIN_STRING = 3;
     /**
-     * the amount of characters to collect before the text box is updated.
+     * The number of characters to collect before the text box is updated.
      */
     private static final int TEXT_GROUP_SIZE = 8192;
 
     /**
-     * handles the BufferStream of the image and read the text data
+     * Reads the text inside the data of the image.
      *
-     * @param bis the Buffer stream of the image to be read
+     * @param bis the stream of the image
      * @param filesize the size of the data to read from the stream
-     * @throws IOException if there is a Error reading the image.
+     * @throws IOException if there is an error reading the image.
      */
     private void ReadImageText(BufferedInputStream bis, int filesize, ImageReporter ReporterObject) throws IOException {
-        //set the buffer mark to go back in the buffer. 
+        //Set the mark to go back in the buffer.
         bis.mark((int) filesize + 1);
         ReporterObject.StatusText.setValue("Reading the text from the bytes of the file.");
         ReadStringfrom(ReporterObject.ImageBinaryTextSingleByte, MIN_STRING, StandardCharsets.UTF_8, bis, true);
         ReporterObject.StatusText.setValue("Resetting the stream");
         bis.reset();
         ReadStringfrom(ReporterObject.ImageBinaryTextWide, MIN_STRING, StandardCharsets.UTF_16, bis, true);
-        bis.reset(); // Reset to the beginning for ImageIO
+        bis.reset(); // Reset to the beginning for ImageIO.
     }
 
     private void ReadStringfrom(PropertyPojo<String> reporter, int MinStringLength, Charset Encoding, BufferedInputStream bis, boolean onlyLatin) throws IOException {
         StringExtractor ext = new StringExtractor(Encoding, MinStringLength, onlyLatin);
-        //a file can contain thousands of small texts. so we send them in groups.
+        //A file can contain thousands of small texts, so we send them in groups.
         var pending = new StringBuilder();
         ext.readFromBuffer(bis, (t) -> {
             pending.append(t).append('\n');
@@ -468,8 +460,8 @@ public final class WrappedImage {
     }
 
     /**
-     * sets and get the Raster DataBuffer to be handled on the Get Color
-     * functions.
+     * Gets the DataBuffer of the image, and keeps its array for the functions
+     * that read the colors.
      */
     private void setupDataBuffer() {
         if (ImageDataReference != null || !FastReadSupported(originalImage.getType())) {
@@ -496,9 +488,10 @@ public final class WrappedImage {
     }
 
     /**
-     * returns the image Metadata. TODO: do a copy of the data instead.
+     * Returns the metadata of the image. TODO: return a copy of the data
+     * instead.
      *
-     * @return the metadata of the underline image.
+     * @return the metadata of the image.
      */
     public Metadata getMetadataCopy() {
         return Imagemetadata;
@@ -518,7 +511,7 @@ public final class WrappedImage {
             throw missingFile(ex);
         } catch (IOException ex) {
             ReporterFunction.accept("Failed to read the file.");
-            LoggingHelper.getLogger("ReadOnlyBuffImage").log(Level.SEVERE, "IO Exception loading the Image", ex);
+            LoggingHelper.getLogger("ReadOnlyBuffImage").log(Level.SEVERE, "Error reading the image file", ex);
             throw ex;
         }
     }
@@ -528,8 +521,8 @@ public final class WrappedImage {
     }
 
     /**
-     * sends the progress to the window, but only when it looks different. at the
-     * end, it sends how the download ended.
+     * Sends the progress to the window, but only when it looks different. At
+     * the end, it sends how the download ended.
      */
     private static final class DownloadReporter implements ProgressListener {
 
@@ -579,7 +572,7 @@ public final class WrappedImage {
             FileData = new LinkReader(PROGRAM_NAME).read(UrlSource, downloadReporter);
             ReadImage(FileData, ReporterFunction);
         } catch (ClosedByInterruptException ex) {
-            //the tab was closed. it is not an error of the link.
+            //The tab was closed. It is not an error of the link.
             LoggingHelper.getLogger("ReadOnlyBuffImage").log(Level.INFO, downloadReporter.endText, ex);
             throw ex;
         } catch (IOException ex) {
@@ -589,23 +582,24 @@ public final class WrappedImage {
     }
 
     private void handleFiletextSource(ImageReporter ReporterObject) throws IOException {
-        //we asume the file exist and is valid. 
+        //We assume that the file exists and is valid.
         int filesize = 8192;
         try {
             filesize = (int) Files.size(PathSource);
             ReporterObject.StatusText.setValue(String.format("The size of the file is %d bytes", filesize));
         } catch (IOException ex) {
             ReporterObject.StatusText.setValue("Failed to read the size of the file.");
-            LoggingHelper.getLogger("ReadOnlyBuffImage").log(Level.SEVERE, "Unable to determine File Size", ex);
+            LoggingHelper.getLogger("ReadOnlyBuffImage").log(Level.SEVERE, "Unable to read the size of the file", ex);
         }
         /*
-            we cant process both the metadata and the image in a single phase (i.e., a single 
-            sequential pass through the stream) using standard Java APIs or the `metadata-extractor`
-            library. Both `ImageIO.read()` and `ImageMetadataReader.readMetadata()` need to parse the image
-            file independently, and both expect to start reading from the beginning of the stream.
-            
-            to work arround this limitation. what we opted to do is to buffer then whole file. this way we only read the file
-            from the Storage once but we process its data several times. 
+         * We cannot process both the metadata and the image in a single pass
+         * through the stream with the standard Java APIs or the
+         * `metadata-extractor` library. Both `ImageIO.read()` and
+         * `ImageMetadataReader.readMetadata()` need to parse the image file
+         * independently, and both expect to start at the beginning of the
+         * stream. To work around this limitation, we buffer the whole file. So
+         * we read the file from the disk only once, but we process its data
+         * several times.
          */
         try (var bis = new BufferedInputStream(Files.newInputStream(PathSource, StandardOpenOption.READ), filesize)) {
             ReadImageText(bis, filesize, ReporterObject);
@@ -614,13 +608,13 @@ public final class WrappedImage {
             throw missingFile(ex);
         } catch (IOException ex) {
             ReporterObject.StatusText.setValue("Failed to read the file.");
-            LoggingHelper.getLogger("ReadOnlyBuffImage").log(Level.SEVERE, "IO Exception loading the Image", ex);
+            LoggingHelper.getLogger("ReadOnlyBuffImage").log(Level.SEVERE, "Error reading the image file", ex);
             throw ex;
         }
     }
 
     private void handleMemorytextSource(ImageReporter ReporterObject) throws IOException {
-        Objects.requireNonNull(FileData, "the image is not yet loaded");
+        Objects.requireNonNull(FileData, "The image is not loaded yet");
         try (var bis = new BufferedInputStream(new ByteArrayInputStream(FileData))) {
             ReadImageText(bis, FileData.length, ReporterObject);
         }
@@ -629,11 +623,10 @@ public final class WrappedImage {
     // </editor-fold>
     // <editor-fold defaultstate="collapsed" desc="image properties"> 
     /**
-     * returns the Dimension of the Original Image. or Dimension as 0 if the
-     * image is not set.
+     * Returns the dimensions of the original image.
      *
-     * @return the Dimension of the Original Image. or Dimension as 0 if the
-     * image is not set.
+     * @return the dimensions of the original image, or 0 if the image is not
+     * set.
      */
     public Dimension getDimensions() {
         if (Objects.isNull(originalImage)) {
@@ -643,9 +636,9 @@ public final class WrappedImage {
     }
 
     /**
-     * returns if the image supports alpha channel.
+     * Tells if the image has an alpha channel.
      *
-     * @return true if this image support alpha. false otherwise.
+     * @return true if this image has alpha, false otherwise.
      */
     public boolean hasAlpha() {
         if (Objects.isNull(originalImage)) {
@@ -655,20 +648,19 @@ public final class WrappedImage {
     }
 
     /**
-     * returns the type of the Underline BufferImage type.
+     * Returns the type of the BufferedImage.
      *
-     * @return the type of the Underline BufferImage type.
-     * @throws NullPointerException if the image is not setup.
+     * @return the type of the BufferedImage.
+     * @throws NullPointerException if the image is not set.
      */
     public int getType() {
         return originalImage.getType();
     }
 
     /**
-     * get the total number of Pixels (combination of colors (A)RBG) on this
-     * image.
+     * Returns the total number of pixels of this image.
      *
-     * @return the total of pixels on the Original image.
+     * @return the total number of pixels of the original image.
      */
     public int getTotalPixels() {
         return originalImage.getWidth() * originalImage.getHeight();
@@ -677,27 +669,26 @@ public final class WrappedImage {
     // </editor-fold>
     // <editor-fold defaultstate="collapsed" desc="Color Functions">
     /**
-     * gathers the Color information for the specified position the color
-     * information as a integer value that is between 0 and 0xFF(255) as a
-     * integer. it should be safe to cast to short. or to use as Unsigned Byte
-     * (but remember that Java has no Unsigned. thus you need to account for the
-     * Compliment of 2 being a number).
+     * Reads the color at the specified position, as an integer between 0 and
+     * 0xFF (255). It is safe to cast it to a short, or to use it as an unsigned
+     * byte. (But remember that Java has no unsigned types, so a byte uses two's
+     * complement.)
      *
-     * @param Channel the color channel that most be one of the following:      <pre>
+     * @param Channel the color channel. It must be one of the following:
+     * <pre>
      * {@link ImageColorUtilities#ALPHA}
      * {@link ImageColorUtilities#RED}
      * {@link ImageColorUtilities#GREEN}
      * {@link ImageColorUtilities#BLUE}
      * </pre>
      *
-     * @param LinearPosition the index position from the first pixel to the last
-     * pixel of the image.
-     * @return the color information as a integer value that is between 0 and
-     * 0xFF(255) as a integer.
+     * @param LinearPosition the position of the pixel, from the first pixel to
+     * the last one of the image.
+     * @return the color, as an integer between 0 and 0xFF (255).
      */
     public int getColor(int Channel, int LinearPosition) {
         if (Channel == ImageColorUtilities.ALPHA && !hasAlpha()) {
-            return ImageColorUtilities.MAXUBYTE;//the image is fully opaque. 
+            return ImageColorUtilities.MAXUBYTE;//The image is fully opaque.
         }
         int readvalue;
         switch (ImageDataReference) {
@@ -718,14 +709,14 @@ public final class WrappedImage {
     }
 
     /**
-     * reads the color of a pixel. {@link ColorModel#getRed(Object)} applies the
-     * sRGB curve to gray images and that changes the bits. thus for gray images
-     * we read the value stored on the raster.
+     * Reads the color of a pixel. {@link ColorModel#getRed(Object)} applies the
+     * sRGB curve to gray images, and that changes the bits. So for gray images
+     * we read the value that is stored in the raster.
      */
     private static int readColor(BufferedImage image, int Channel, int x, int y) {
         var model = image.getColorModel();
         if (is16Bit(model) && model instanceof ComponentColorModel) {
-            //the color model rounds the value. and that changes the bits too.
+            //The color model rounds the value, and that changes the bits too.
             int band = Channel == ImageColorUtilities.ALPHA ? model.getNumColorComponents()
                     : isGray(model) ? 0 : Channel - ImageColorUtilities.RED;
             return image.getRaster().getSample(x, y, band) >>> 8;
@@ -744,7 +735,7 @@ public final class WrappedImage {
             case ImageColorUtilities.BLUE ->
                 model.getBlue(data);
             default ->
-                throw new IndexOutOfBoundsException(String.format("Invalid Channel %d", Channel));
+                throw new IndexOutOfBoundsException(String.format("Invalid channel %d", Channel));
         };
     }
 
@@ -757,7 +748,7 @@ public final class WrappedImage {
     }
 
     /**
-     * the color functions return only the upper 8 bits of each color.
+     * The color functions return only the upper 8 bits of each color.
      *
      * @return true if this is a gray image that also has 8 lower bits.
      */
@@ -766,8 +757,9 @@ public final class WrappedImage {
     }
 
     /**
-     * @param LinearPosition the linear position on the Image.
-     * @return the lower 8 bits of the pixel of a 16 bit gray image.
+     * @param LinearPosition the position of the pixel, from the first pixel to
+     * the last one of the image.
+     * @return the lower 8 bits of the pixel of a 16-bit gray image.
      */
     int getLowGrayBits(int LinearPosition) {
         var pos = ImageColorUtilities.getPointForIndex(originalImage.getWidth(), LinearPosition);
@@ -775,12 +767,12 @@ public final class WrappedImage {
     }
 
     /**
-     * returns the ARGB data for the desired position.
+     * Returns the ARGB data of the desired position.
      *
-     * @param LinearPosition the linear position on the Image where to gather
-     * the color info.
-     * @return an array that contains the data for ARGB data (in the order
-     * define by this class (aRGB))
+     * @param LinearPosition the position of the pixel, from the first pixel to
+     * the last one of the image.
+     * @return an array that contains the ARGB data, in the order that this
+     * class defines (ARGB).
      * @see ImageColorUtilities#ALPHA
      * @see ImageColorUtilities#RED
      * @see ImageColorUtilities#GREEN
@@ -788,7 +780,7 @@ public final class WrappedImage {
      */
     public Short[] getRGB(int LinearPosition) {
         if (LinearPosition < 0 && LinearPosition > getTotalPixels()) {
-            throw new ArrayIndexOutOfBoundsException("the index Specified is not present on the image");
+            throw new ArrayIndexOutOfBoundsException("The specified index is not present in the image");
         }
         var result = new Short[4];
         result[ImageColorUtilities.BLUE] = (short) getBlue(LinearPosition);
@@ -799,17 +791,17 @@ public final class WrappedImage {
     }
 
     /**
-     * return the alpha pixel "intensity" if any. if there is none it returns a
-     * full opaque
+     * Returns the "intensity" of the alpha of a pixel. If the image has no
+     * alpha, the pixel is fully opaque.
      *
-     * @param LinearPosition the linear position on the Image where to gather
-     * the color info.
-     * @return the intensity of the alpha channel. or 0xFF if none (assuming
-     * full opacity.)
+     * @param LinearPosition the position of the pixel, from the first pixel to
+     * the last one of the image.
+     * @return the intensity of the alpha channel, or 0xFF if there is none
+     * (fully opaque).
      */
     public int getAlpha(int LinearPosition) {
         if (!hasAlpha()) {
-            return ImageColorUtilities.MAXUBYTE;//the image is fully opaque. 
+            return ImageColorUtilities.MAXUBYTE;//The image is fully opaque.
         }
         return getColor(ImageColorUtilities.ALPHA, LinearPosition);
     }
@@ -828,27 +820,27 @@ public final class WrappedImage {
 
     // </editor-fold>
     /**
-     * return null if no Path was used to create this image. otherwise returns
-     * the reference of the File Path used (or to be used) to load the image
+     * Returns the path of the file that was used (or will be used) to load the
+     * image.
      *
-     * @return Null or a Reference to the Path to load the Image data.
+     * @return the path, or null if this image does not come from a file.
      */
     public Path getFileSource() {
         return PathSource;
     }
 
     /**
-     * return null if no URL was used to create this image. otherwise returns
-     * the reference of the {@code URL} used (or to be used) to load the image
+     * Returns the {@code URL} that was used (or will be used) to load the
+     * image.
      *
-     * @return Null or a Reference to the {@code URL} to load the Image data.
+     * @return the {@code URL}, or null if this image does not come from a link.
      */
     public URL getURLSource() {
         return UrlSource;
     }
 
     /**
-     * @return false if there are only pixels. then there is no metadata, and no
+     * @return false if there are only pixels. Then there is no metadata, and no
      * text to search.
      */
     boolean hasFile() {
@@ -856,7 +848,8 @@ public final class WrappedImage {
     }
 
     void feedBufferWithImageChannel(int type, DataBufferByte Destinationdatabuffer, int Channel) {
-        //NOTE: Alpha channel will become visible on the "blue" or Red channel (if the image is not grey)
+        //NOTE: the alpha channel becomes visible in the blue or red channel (if the image is not
+        //gray).
         switch (ImageDataReference) {
             case byte[] bytesData ->
                 cloneChannelBytes(originalImage.getType(), type, hasAlpha(), false, bytesData, Destinationdatabuffer, Channel);
@@ -878,7 +871,7 @@ public final class WrappedImage {
             case null, default -> {
                 var rgbfill = ImageColorUtilities.getRGBArray(Fill);
                 var Destdata = Destinationdatabuffer.getData();
-                for (int i = 0; i < getTotalPixels(); i++) {//Should we do the loop once we know the type of buffer and avoid 1 computation?
+                for (int i = 0; i < getTotalPixels(); i++) {//Should we do the loop once we know the type of the buffer, and avoid 1 calculation?
                     var pos = ImageColorUtilities.getPointForIndex(originalImage.getWidth(), i);
                     var data = originalImage.getRaster().getDataElements(pos.x, pos.y, null);
                     var green = originalImage.getColorModel().getGreen(data);
@@ -898,15 +891,15 @@ public final class WrappedImage {
     }
 
     /**
-     * copies one bit of a channel to an image that has 1 bit for each pixel.
+     * Copies one bit of a channel to an image that has 1 bit for each pixel.
      *
-     * @param destination the data of the new image. all its bits must be 0.
+     * @param destination the data of the new image. All its bits must be 0.
      * @param Channel the channel to read.
      * @param Index the bit to copy, 0 is the lowest one.
      */
     void feedBufferWithBitForIndex(DataBufferByte destination, int Channel, int Index) {
         final int width = originalImage.getWidth();
-        //each byte has 8 pixels, and each row starts in a new byte.
+        //Each byte has 8 pixels, and each row starts in a new byte.
         final int rowBytes = (width + 7) / 8;
         final var bits = destination.getData();
         for (int i = 0; i < getTotalPixels(); i++) {
@@ -928,27 +921,25 @@ public final class WrappedImage {
 
     // <editor-fold defaultstate="collapsed" desc="Clone Channels"> 
     /**
-     * <strong>This Function Should not be called from a loop, if there are
-     * multiple threads accessing the {@link DataBufferByte} as this object is
-     * Sync and thus might run slow. performance will be impacted.
-     * </strong>
-     * this is due
+     * <strong>This function should not be called from a loop if several threads
+     * use the same {@link DataBufferByte}. That object is synchronized, so it
+     * would be slow.</strong>
      *
-     * @param SourceType
-     * @param DestinationType
-     * @param hasAlpha
-     * @param destHasAlpha
-     * @param SrcBuffer
-     * @param Destinationdatabuffer
-     * @param Channel
+     * @param SourceType the type of the source image
+     * @param DestinationType the type of the destination image
+     * @param hasAlpha true if the source has alpha
+     * @param destHasAlpha true if the destination has alpha
+     * @param SrcBuffer the source
+     * @param Destinationdatabuffer the destination
+     * @param Channel the channel to copy
      */
     private static void cloneChannelBytes(int SourceType, int DestinationType, boolean hasAlpha, boolean destHasAlpha, byte[] SrcBuffer, DataBufferByte Destinationdatabuffer, int Channel) {
-        //source navigation.
+        //Navigation of the source.
         int srcBytesPerPixel = hasAlpha ? 4 : 3;
         int jumpPerPixel = srcBytesPerPixel - 1;
         var destData = Destinationdatabuffer.getData();
         var srcTranslatedChannel = ImageColorUtilities.getColorTranslation(SourceType, Channel);
-        //destination Navigation+
+        //Navigation of the destination.
         int destBytesPerPixel;
         if (DestinationType == BufferedImage.TYPE_BYTE_GRAY) {
             destBytesPerPixel = 1;
@@ -957,7 +948,7 @@ public final class WrappedImage {
         }
         var destTranslatedChannel = ImageColorUtilities.getColorTranslation(DestinationType, Channel);
         if (hasAlpha && destHasAlpha && Channel == ImageColorUtilities.ALPHA) {
-            destTranslatedChannel++; //make alpha visible if there is alpha channel if there is none. this calc is not required.
+            destTranslatedChannel++; //Make the alpha visible if there is an alpha channel. If there is none, this calculation is not required.
         }
         for (int Sourceindex = 0, destindex = 0; Sourceindex + jumpPerPixel < SrcBuffer.length; Sourceindex += srcBytesPerPixel, destindex += destBytesPerPixel) {
             destData[destindex + destTranslatedChannel] = SrcBuffer[Sourceindex + srcTranslatedChannel];
@@ -965,18 +956,17 @@ public final class WrappedImage {
     }
 
     /**
-     * <strong>This Function Should not be called from a loop, if there are
-     * multiple threads accessing the {@link DataBufferByte} as this object is
-     * Sync and thus might run slow. performance will be impacted.
-     * </strong>
+     * <strong>This function should not be called from a loop if several threads
+     * use the same {@link DataBufferByte}. That object is synchronized, so it
+     * would be slow.</strong>
      *
-     * @param SourceType
-     * @param DestinationType
-     * @param hasAlpha
-     * @param destHasAlpha
-     * @param IntegersData
-     * @param Destinationdatabuffer
-     * @param Channel
+     * @param SourceType the type of the source image
+     * @param DestinationType the type of the destination image
+     * @param hasAlpha true if the source has alpha
+     * @param destHasAlpha true if the destination has alpha
+     * @param IntegersData the source
+     * @param Destinationdatabuffer the destination
+     * @param Channel the channel to copy
      */
     private static void cloneChannelInt(int SourceType, int DestinationType, boolean hasAlpha, boolean destHasAlpha, int[] SrcData, DataBufferByte Destinationdatabuffer, int Channel) {
         int destBytesPerPixel;
@@ -992,7 +982,7 @@ public final class WrappedImage {
 
         var shift = 0;
         if (hasAlpha && !destHasAlpha && Channel == ImageColorUtilities.ALPHA) {
-            // leave the shift as 0 make the alpha visible on the Blue or Red channel. 
+            // Leave the shift as 0, to make the alpha visible in the blue or red channel.
         } else {
             shift = 8 * (3 - srcTranslatedChannel);
         }
@@ -1006,7 +996,7 @@ public final class WrappedImage {
             var pos = ImageColorUtilities.getPointForIndex(srcimg.getWidth(), i);
             var baseindex = DestType != BufferedImage.TYPE_BYTE_GRAY ? ImageColorUtilities.getRawIndexForImageIndex(3, i) : i;
             switch (Channel) {
-                case ImageColorUtilities.ALPHA -> {//check if hasAlphaChannel maybe? 
+                case ImageColorUtilities.ALPHA -> {//Maybe check hasAlphaChannel?
                     Destdata[baseindex] = (byte) readColor(srcimg, Channel, pos.x, pos.y);
                 }
                 case ImageColorUtilities.RED -> {

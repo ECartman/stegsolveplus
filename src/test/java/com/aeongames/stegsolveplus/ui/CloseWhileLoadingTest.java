@@ -26,7 +26,7 @@ import org.junit.jupiter.api.Timeout;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * a closed tab does not continue its download, and it does not stay in memory.
+ * A closed tab does not continue its download, and it does not stay in memory.
  */
 @Timeout(30)
 class CloseWhileLoadingTest {
@@ -46,13 +46,13 @@ class CloseWhileLoadingTest {
     }
 
     /**
-     * sends the start of an image, and then it is silent.
+     * Sends the start of an image, and then it is silent.
      */
     private static void answer(ServerSocket server, CountDownLatch waiting, CountDownLatch clientLeft) {
         try (var client = server.accept()) {
             var in = new BufferedReader(new InputStreamReader(client.getInputStream(), StandardCharsets.ISO_8859_1));
             while (!in.readLine().isEmpty()) {
-                //only the end of the request is important
+                //Only the end of the request is important.
             }
             client.getOutputStream().write("HTTP/1.1 200 OK\r\nContent-Length: 100000\r\n\r\n12345".getBytes(StandardCharsets.ISO_8859_1));
             waiting.countDown();
@@ -62,7 +62,7 @@ class CloseWhileLoadingTest {
                 clientLeft.countDown();
             }
         } catch (IOException closed) {
-            //expected when the client leaves
+            //Expected when the client leaves.
         }
     }
 

@@ -43,7 +43,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * checks that the images of a link are opened, and only if they are complete.
+ * Checks that the images of a link are opened, and only if they are complete.
  */
 class LinkTest {
 
@@ -66,7 +66,7 @@ class LinkTest {
                     var in = new BufferedReader(new InputStreamReader(client.getInputStream(), StandardCharsets.ISO_8859_1));
                     String path = in.readLine().split(" ")[1];
                     while (!in.readLine().isEmpty()) {
-                        //the headers are not needed
+                        //The headers are not needed.
                     }
                     downloads.incrementAndGet();
                     String head = path.startsWith("/missing") ? "404 Not Found\r\nContent-Length: 0\r\n"

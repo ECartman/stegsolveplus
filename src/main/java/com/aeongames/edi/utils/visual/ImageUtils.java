@@ -5,9 +5,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/.
  */
- /*
-*Created on Oct 9, 2010
- */
+ /* Created on Oct 9, 2010 */
 package com.aeongames.edi.utils.visual;
 
 import java.awt.*;
@@ -26,35 +24,35 @@ public class ImageUtils {
 
     // <editor-fold defaultstate="collapsed" desc="create empty image"> 
     /**
-     * creates a new BufferedImage that support ARGB wit the same dimensions as
-     * the original image. but <strong>NO CONTENT</strong>
+     * Creates a new BufferedImage that supports ARGB, with the same dimensions
+     * as the original image, but with <strong>NO CONTENT</strong>.
      *
-     * @return a new instance of BufferedImage that support ARGB (rgb+alpha)
+     * @return a new BufferedImage that supports ARGB (RGB + alpha)
      */
     public static BufferedImage createBIemptyCopy(Dimension dim) {
         return createBIemptyCopy(dim,BufferedImage.TYPE_INT_ARGB);
     }
 
     /**
-     * creates a new BufferedImage that support RGB (rgb NOT ALPHA) wit the same
+     * Creates a new BufferedImage that supports RGB (NO ALPHA), with the same
      * dimensions as the original image.
      *
-     * @return a new instance of BufferedImage that support RGB but no Alpha
-     * Channel
+     * @return a new BufferedImage that supports RGB, but without an alpha
+     * channel
      */
     public static BufferedImage createBINoAlphaemptyCopy(Dimension dim) {
         return createBIemptyCopy(dim,BufferedImage.TYPE_INT_RGB);
     }
 
     /**
-     * creates a new BufferedImage for the provided type (i.e: RGB,
-     * TYPE_BYTE_GRAY (gray scale)) with the same dimensions than the original
+     * Creates a new BufferedImage of the provided type (for example RGB, or
+     * TYPE_BYTE_GRAY for gray scale) with the same dimensions as the original,
      * but with no content.
      *
      * @param type the type to use.
-     * @return a new instance of BufferedImage with the same dimensions as the
-     * original
-     * @throws NullPointerException if the original image is null (fail to load)
+     * @return a new BufferedImage with the same dimensions as the original
+     * @throws NullPointerException if the original image is null (it failed to
+     * load)
      * @see ColorSpace
      * @see #TYPE_INT_RGB
      * @see #TYPE_INT_ARGB
@@ -76,20 +74,16 @@ public class ImageUtils {
     // </editor-fold>
 
     /**
-     * we want to show a image but we want to keep the ratio, so lets made a
-     * image using this approach what it is done is we take the smallest
-     * parameter as we want a image that is able to be display within the
-     * parameter size we assume the image will be contained within a "box" also
-     * we will calculate the position there we will place the image
+     * Calculates the size and the position to show an image inside a "box"
+     * without changing its aspect ratio. We use the smallest scale, so the
+     * complete image fits in the box.
      *
-     * @param width the width of the image container or the context where will
-     * be paced
-     * @param height the height of the image container or the context where will
-     * be paced
-     * @param to_resize image that we require to calculate the the ratio for
-     * @return a array of integers with the following values 0= width to set
-     * 1=height to set 2=the width where the image required to be place 3=the
-     * height within the image will be set.
+     * @param width the width of the container where the image will be placed
+     * @param height the height of the container where the image will be placed
+     * @param to_resize the image for which we calculate the ratio
+     * @return an array of integers with these values: 0 = the width to use, 1 =
+     * the height to use, 2 = the horizontal position of the image, 3 = the
+     * vertical position of the image.
      */
     public static int[] keep_ratio_for_size(int width, int height, Image to_resize) {
         double scale = determineImageScale(to_resize.getWidth(null), to_resize.getHeight(null), width, height);
@@ -103,7 +97,8 @@ public class ImageUtils {
     }
 
     /**
-     * determine scale of the image returns the smallest of the scale values
+     * Calculates the scale of the image. It returns the smallest of the two
+     * scales.
      */
     private static double determineImageScale(int sourceWidth, int sourceHeight, int targetWidth, int targetHeight) {
         double scalex = (double) targetWidth / sourceWidth;
@@ -112,13 +107,12 @@ public class ImageUtils {
     }
 
     /**
-     * converts a Image into a Buffered image. if the image is already a buffer
-     * image returns the parameters (does not create a copy!)
+     * Converts an image into a BufferedImage. If the image is already a
+     * BufferedImage, it returns the same one (it does not create a copy!).
      *
-     * @param image the image to transform to buffered image
-     * @return the same image if is instance of BufferedImage or a new
-     * BufferedImage with the same content as the parameter or null if the image
-     * is null.
+     * @param image the image to convert
+     * @return the same image if it is a BufferedImage, a new BufferedImage with
+     * the same content if it is not, or null if the image is null.
      */
     public static BufferedImage toBufferedImage(Image image) {
         if (Objects.isNull(image)) {
@@ -126,7 +120,7 @@ public class ImageUtils {
         } else if (image instanceof BufferedImage buff) {
             return buff;
         }
-        // This code ensures that all the pixels in the image are loaded
+        // This code ensures that all the pixels of the image are loaded.
         if (image.getWidth(null) < 0) {
             MediaTracker tracker = new MediaTracker(new Canvas());
             tracker.addImage(image, 0);
@@ -135,7 +129,7 @@ public class ImageUtils {
             } catch (InterruptedException e) {
             }
         }
-        // Determine if has Alpha on image or has Alpha on pixels
+        // Determine if the image or its pixels have alpha.
         boolean hasAlpha = hasAlpha(image);
         BufferedImage bimage = null;
         int transparency = (hasAlpha)
@@ -143,7 +137,7 @@ public class ImageUtils {
                 : Transparency.OPAQUE;
         try {
             GraphicsEnvironment ge = GraphicsEnvironment.getLocalGraphicsEnvironment();
-            // Create the buffered image
+            // Create the BufferedImage.
             GraphicsDevice gs = ge.getDefaultScreenDevice();
             GraphicsConfiguration gc = gs.getDefaultConfiguration();
             bimage = gc.createCompatibleImage(
@@ -151,16 +145,16 @@ public class ImageUtils {
                     image.getHeight(null),
                     transparency);
         } catch (HeadlessException e) {
-            // The system does not have a screen
+            // The system does not have a screen.
         }
 
         if (bimage == null) {
-            // Create a buffered image using the default color model
+            // Create a BufferedImage with the default color model.
             var type = (hasAlpha) ? BufferedImage.TYPE_INT_ARGB
                     : BufferedImage.TYPE_INT_RGB;
             bimage = new BufferedImage(image.getWidth(null), image.getHeight(null), type);
         }
-        // Copy image to buffered image
+        // Copy the image to the BufferedImage.
         Graphics g = bimage.getGraphics();
         g.drawImage(image, 0, 0, null);
         g.dispose();
@@ -168,15 +162,14 @@ public class ImageUtils {
     }
 
     /**
-     * converts a Image into a Buffered image. if the image is already a buffer
-     * image returns the parameters (does not create a copy!)
+     * Converts an image into a BufferedImage. If the image is already a
+     * BufferedImage, it returns the same one (it does not create a copy!).
      *
-     * @param image the image to transform to buffered image
-     * @param releaseOg if true the original image is to be released (if not
-     * null nor a buffered image)
-     * @return the same image if is instance of BufferedImage or a new
-     * BufferedImage with the same content as the parameter null if the image is
-     * null.
+     * @param image the image to convert
+     * @param releaseOg true to release the original image (if it is not null
+     * and not a BufferedImage)
+     * @return the same image if it is a BufferedImage, a new BufferedImage with
+     * the same content if it is not, or null if the image is null.
      */
     public static BufferedImage toBufferedImage(Image image, boolean releaseOg) {
         if (Objects.isNull(image)) {
@@ -192,14 +185,14 @@ public class ImageUtils {
     }
 
     /**
-     * creates and returns a <strong>copy</strong> of the imaged resized to the
-     * desired dimensions and using the provided Hint.(for resizing)
+     * Creates a <strong>copy</strong> of the image with the desired dimensions,
+     * using the provided hint to resize it.
      *
-     * @param source the source image to create a resized version.
+     * @param source the image to copy.
      * @param width the desired width
      * @param height the desired height
-     * @param OptionalHint A Optional value that refers to the hint for resize.
-     * @return a resized Instance of the image.
+     * @param OptionalHint an optional hint for the resize.
+     * @return a resized copy of the image.
      */
     public static ImageIcon ScaleImageIcon(ImageIcon source, int width, int height, Integer OptionalHint) {
         Image image = source.getImage();
@@ -210,46 +203,43 @@ public class ImageUtils {
         } else {
             hint = java.awt.Image.SCALE_SMOOTH;
         }
-        Image newimg = image.getScaledInstance(width, height, hint); // scale it the smooth way
+        Image newimg = image.getScaledInstance(width, height, hint); // Scale it the smooth way.
         return new ImageIcon(newimg);
     }
 
     /**
-     * creates and returns a copy of the imaged resized to the desired
-     * dimensions and using the provided Hint.(for resizing)
+     * Creates a copy of the image with the desired dimensions.
      *
-     * @param source the source image to create a resized version.
+     * @param source the image to copy.
      * @param width the desired width
      * @param height the desired height
-     * @return a resized Instance of the image.
+     * @return a resized copy of the image.
      */
     public static ImageIcon ScaleImageIcon(ImageIcon source, int width, int height) {
         return ScaleImageIcon(source, width, height, null);
     }
 
     /**
-     * creates and returns a copy of the imaged resized to the desired
-     * dimensions and using the provided Hint.(for resizing)
+     * Creates a copy of the image with the desired dimensions, using the
+     * provided hint to resize it.
      *
-     * @param source the source image to create a resized version.
+     * @param source the image to copy.
      * @param width the desired width
      * @param height the desired height
-     * @param Hint A value that refers to the hint for resize.
-     * @return a resized Instance of the image.
+     * @param Hint the hint for the resize.
+     * @return a resized copy of the image.
      */
     public static ImageIcon ScaleImageIcon(ImageIcon source, int width, int height, int Hint) {
         return ScaleImageIcon(source, width, height, Integer.valueOf(Hint));
     }
 
     /**
-     * check if the provided image has or support Alpha Channel if the Image is
-     * a Buffered Image it gathers the value from the Color Model
-     *
-     * otherwise we attempt to get the Color model from a Pixel via (pixel
-     * grabber).
+     * Checks if the provided image has or supports an alpha channel. If it is a
+     * BufferedImage, the answer comes from its color model. If not, we try to
+     * get the color model from a pixel (with a PixelGrabber).
      *
      * @param image the image to check
-     * @return
+     * @return true if the image supports alpha
      */
     public static boolean hasAlpha(Image image) {
         if (image instanceof BufferedImage buff) {

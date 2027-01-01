@@ -40,7 +40,7 @@ import javax.swing.text.html.parser.ParserDelegator;
 public final class TextResolver {
 
     /**
-     * the characters that a link can have without a code.
+     * The characters that a link can have without a code.
      */
     private static final String LINK_CHARACTERS = "-_.!~*'();/?:@&=+$,";
 
@@ -94,7 +94,7 @@ public final class TextResolver {
     }
 
     /**
-     * reads a link. the characters that a link cannot have are replaced with
+     * Reads a link. The characters that a link cannot have are replaced with
      * their code, for example a space with %20.
      *
      * @param text the text to read.
@@ -107,7 +107,7 @@ public final class TextResolver {
         if (!matcher.matches() || LINK_SEPARATOR.matcher(text).find()) {
             return null;
         }
-        //the name of the server does not use codes.
+        //The name of the server does not use codes.
         var server = matcher.group(1);
         boolean isFile = server.toLowerCase().startsWith("file:");
         try {
@@ -276,7 +276,7 @@ public final class TextResolver {
             }
         };
         try {
-            //without this, Java reads the &copy of "?a=1&copy=2" as a symbol.
+            //Without this, Java reads the &copy of "?a=1&copy=2" as a symbol.
             new ParserDelegator().parse(new StringReader(html.replaceAll("&(?=\\w+=)", "&amp;")), reader, true);
         } catch (IOException ex) {
             throw new UncheckedIOException(ex);
@@ -416,7 +416,7 @@ public final class TextResolver {
                     return file;
                 }
             } catch (InvalidPathException ex) {
-                //a shorter name can be valid
+                //A shorter name can be valid.
             }
         }
         return null;

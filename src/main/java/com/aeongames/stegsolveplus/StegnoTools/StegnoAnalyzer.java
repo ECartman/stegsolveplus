@@ -133,7 +133,7 @@ public class StegnoAnalyzer {
      * @param FileData the complete image file.
      */
     public StegnoAnalyzer(String Name, byte[] FileData) {
-        this(new WrappedImage(FileData), Objects.requireNonNull(Name, "the name is null"));
+        this(new WrappedImage(FileData), Objects.requireNonNull(Name, "The name is null"));
     }
 
     /**
@@ -144,7 +144,7 @@ public class StegnoAnalyzer {
      * @param Pixels the image.
      */
     public StegnoAnalyzer(String Name, BufferedImage Pixels) {
-        this(new WrappedImage(Pixels), Objects.requireNonNull(Name, "the name is null"));
+        this(new WrappedImage(Pixels), Objects.requireNonNull(Name, "The name is null"));
     }
 
     /**
@@ -193,7 +193,7 @@ public class StegnoAnalyzer {
     /**
      * Tells if the load ended.
      *
-     * @return true if the load ended, also if it ended with an error.
+     * @return true if the load ended, even if it ended with an error.
      */
     public boolean isLoadFinished() {
         return LoaderWorker.isDone();
@@ -919,9 +919,9 @@ public class StegnoAnalyzer {
         }
 
         /**
-         * Cancels the analysis. The tasks that did not start yet will not run. But
-         * a task that is already running continues until it ends, and its result is
-         * not used.
+         * Cancels the analysis. The tasks that have not started yet will not
+         * run. But a task that is already running continues until it ends, and
+         * its result is not used.
          */
         public synchronized void stopAnalysis() {
             stack.forEach((t) -> {
@@ -950,8 +950,8 @@ public class StegnoAnalyzer {
     /**
      * Tells if all the work ended.
      *
-     * @return true if the load and the analysis ended, also with an error. False
-     * if the analysis did not start yet.
+     * @return true if the load and the analysis ended, even with an error.
+     * False if the analysis has not started yet.
      */
     public boolean isDone() {
         boolean isdone = true;

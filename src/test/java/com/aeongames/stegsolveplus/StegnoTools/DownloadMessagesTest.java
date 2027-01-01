@@ -28,7 +28,7 @@ import org.junit.jupiter.api.Timeout;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * the last message of a download tells how it ended.
+ * The last message of a download tells how it ended.
  */
 @Timeout(20)
 class DownloadMessagesTest {
@@ -44,7 +44,7 @@ class DownloadMessagesTest {
                 var in = new BufferedReader(new InputStreamReader(client.getInputStream(), StandardCharsets.ISO_8859_1));
                 String path = in.readLine().split(" ")[1];
                 while (!in.readLine().isEmpty()) {
-                    //only the end of the request is important
+                    //Only the end of the request is important.
                 }
                 var out = client.getOutputStream();
                 out.write(switch (path) {
@@ -55,7 +55,7 @@ class DownloadMessagesTest {
                 });
                 in.read();
             } catch (IOException closed) {
-                //expected when the client leaves or the test ends
+                //Expected when the client leaves or the test ends.
             }
         });
     }

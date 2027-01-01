@@ -22,7 +22,7 @@ import org.junit.jupiter.api.io.TempDir;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * while the image loads, the tab shows the same status as the footer.
+ * While the image loads, the tab shows the same status as the footer.
  */
 class LoadStatusTest {
 

@@ -18,14 +18,13 @@ import java.awt.RenderingHints;
 import java.util.Objects;
 
 /**
- *
  * A component that lets the user switch between a group of components by
- * clicking on a tab with a given title and/or icon. this version extends on
- * <a href="https://docs.oracle.com/javase/tutorial/uiswing/components/tabbedpane.html">How
- * to Use Tabbed Panes</a>
+ * clicking on a tab with a given title and/or icon. See <a
+ * href="https://docs.oracle.com/javase/tutorial/uiswing/components/tabbedpane.html">How
+ * to Use Tabbed Panes</a>.
  * <br>
- * this version extends from a normal {@link JTabbedPane} as this version
- * supports Rendering a image when there are not tabs on the pane.
+ * This version extends a normal {@link JTabbedPane}, and it shows an image when
+ * the pane has no tabs.
  *
  * @author Eduardo V
  * @see JTabbedPane
@@ -34,21 +33,21 @@ public class JImageTabPane extends javax.swing.JTabbedPane {
 
     //<editor-fold defaultstate="collapsed" desc="Variables">
     /**
-     * the policy to use to resize and or print the image the default is Scale
-     * Small Only
+     * The policy to resize or paint the image. The default is to scale only to
+     * a smaller size.
      */
     private ImageScaleComponents ScalePolicy = ImageScaleComponents.SCALE_SMALL_ONLY;
     /**
-     * the image to be show or process.
+     * The image to show or process.
      */
     private Image img;
     //</editor-fold>
 
     //<editor-fold defaultstate="collapsed" desc="Constructors">
     /**
-     * creates a new instance of the JImageTabPane using the default logo. also
-     * set the TabLayout policy as
-     * {@link javax.swing.JTabbedPane#SCROLL_TAB_LAYOUT}
+     * Creates a new JImageTabPane with the default logo. It also sets the
+     * layout policy of the tabs to {@link
+     * javax.swing.JTabbedPane#SCROLL_TAB_LAYOUT}.
      */
     public JImageTabPane() {
         super();
@@ -58,12 +57,11 @@ public class JImageTabPane extends javax.swing.JTabbedPane {
     }
 
     /**
-     * creates a new instance of the JImageTabPane tab pane using the selected
-     * image passed by parameter. of the Image is null we will use the default.
-     * set the TabLayout policy as
-     * {@link javax.swing.JTabbedPane#SCROLL_TAB_LAYOUT}
+     * Creates a new JImageTabPane with the provided image. If the image is
+     * null, it uses the default one. It also sets the layout policy of the tabs
+     * to {@link javax.swing.JTabbedPane#SCROLL_TAB_LAYOUT}.
      *
-     * @param todisplay the {@link java.awt.Image} to display, on the pane
+     * @param todisplay the {@link java.awt.Image} to show on the pane
      */
     public JImageTabPane(Image todisplay) {
         super();
@@ -103,20 +101,21 @@ public class JImageTabPane extends javax.swing.JTabbedPane {
     }
 
     /**
-     * sets the policy for resize the background image
-     * it has to be one of the {@link ImageScaleComponents} values
+     * Sets the policy to resize the background image. It must be one of the
+     * {@link ImageScaleComponents} values.
      *
      * @param policy the policy to use.
      * @throws NullPointerException if the parameter is null.
      * @see ImageScaleComponents
      */
     public void setBackgroundPolicy(ImageScaleComponents policy) {
-        Objects.requireNonNull(policy, "Invalid Policy");
+        Objects.requireNonNull(policy, "Invalid policy");
         ScalePolicy = policy;
     }
 
     /**
-     * returns the current policy
+     * Returns the current policy.
+     *
      * @return the scale policy
      */
     public ImageScaleComponents getBackgroundScalePolicy() {
@@ -124,9 +123,9 @@ public class JImageTabPane extends javax.swing.JTabbedPane {
     }
 
     /**
-     * changes the image to be painted.
+     * Changes the image to paint.
      *
-     * @param todisplay
+     * @param todisplay the image to show
      */
     protected void changeImage(Image todisplay) {
         if (todisplay != null) {
@@ -135,9 +134,8 @@ public class JImageTabPane extends javax.swing.JTabbedPane {
     }
 
     /**
-     * paints the image from size 1x1 to the image actual size that of course we
-     * will respect the image ratio so the image will be show as it should with
-     * not forced size also will center the image
+     * Paints the image in any size from 1x1 to its real size. We keep the
+     * aspect ratio, so the image looks as it should. It is also centered.
      */
     private void paintToSize(Graphics g) {
         if (img.getWidth(null) > -1 && img.getWidth(null) < this.getWidth() && img.getHeight(null) < this.getHeight()) {
@@ -150,19 +148,19 @@ public class JImageTabPane extends javax.swing.JTabbedPane {
     }
 
     /**
-     * paints the image from size 1x1 to whatever is possible without error (yet
-     * unknown to me) use with caution also id the image is expanded to much
-     * might eventually look... no good... it respect the image ratio BTW
+     * Paints the image in any size from 1x1 to the largest that is possible.
+     * Use it with caution: if the image is made too large, it may look
+     * stretched. It keeps the aspect ratio.
      */
     private void paintRespectRatio(Graphics g) {
-        //ok now we want to keep the image ratio so lets try the new aproach
+        //Keep the aspect ratio of the image.
         int[] size = ImageUtils.keep_ratio_for_size(this.getWidth(), this.getHeight(), img);
         g.drawImage(img, size[2], size[3], size[0], size[1], null);
     }
 
     /**
-     * sets the image on the panel but stretch to the PANEL size so this will
-     * not respect the ratio will fill the hold panel.
+     * Paints the image with the complete size of the PANEL. It does not keep
+     * the aspect ratio, and it fills the whole panel.
      */
     private void paintDefault(Graphics g) {
         g.drawImage(img, 0, 0, this.getWidth(), this.getHeight(), null);

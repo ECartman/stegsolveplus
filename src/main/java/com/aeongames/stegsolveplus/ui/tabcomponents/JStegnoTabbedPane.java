@@ -13,8 +13,9 @@ import java.util.Objects;
 import javax.swing.Icon;
 
 /**
- * a TabPane that supports the TabClose component, besides image background 
- * and Drag and drop. 
+ * A tabbed pane that supports the TabClose component, a background image, and
+ * drag and drop.
+ *
  * @author Eduardo Vindas
  * @see JAeonTabPane
  */
@@ -26,15 +27,15 @@ public class JStegnoTabbedPane extends JAeonTabPane {
      */
     @Override
     public void insertTab(String title, Icon icon, Component component, String tip, int index) {
-        Objects.requireNonNull(component, "The Tab to be included is Null");
+        Objects.requireNonNull(component, "The tab to add is null");
         title = Objects.requireNonNullElse(title, component.getName());
         tip = Objects.requireNonNullElse(tip, title);
-        //add the tabbed panel.
+        //Add the panel of the tab.
         super.insertTab(title, icon, component, tip, index);
-        //create and add the Tab component of the panel.
+        //Create and add the tab component of the panel.
         var closeComponent = new TabClose(this);
         setTabComponentAt(index, closeComponent);
-        //update the information on the component.
+        //Update the information of the component.
         closeComponent.Update(index);
         updateTabTitles(index);
     }

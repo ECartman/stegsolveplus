@@ -31,7 +31,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * checks that the alpha is shown in blue. from 0 (transparent) to 255 (solid).
+ * Checks that the alpha is shown in blue, from 0 (transparent) to 255 (solid).
  */
 class AlphaPixelsTest {
 
@@ -53,7 +53,7 @@ class AlphaPixelsTest {
     }
 
     /**
-     * the alpha of each pixel is the same as its x position.
+     * The alpha of each pixel is the same as its x position.
      */
     private static BufferedImage withAlpha(String kind) {
         var image = switch (kind) {
@@ -131,7 +131,7 @@ class AlphaPixelsTest {
         });
         assertTrue(finished.await(20, TimeUnit.SECONDS));
         assertEquals(8, results.keySet().stream().filter(name -> name.startsWith("Alpha Bit")).count());
-        //the title says what the color means. so it is not taken as the color of the image.
+        //The title says what the color means, so nobody thinks that it is the color of the image.
         assertTrue(results.containsKey("Alpha Pixels (blue = solid)"));
     }
 }

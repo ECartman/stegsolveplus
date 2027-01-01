@@ -23,15 +23,15 @@ import javax.swing.JTabbedPane;
 import javax.swing.plaf.basic.BasicButtonUI;
 
 /**
- * this is a java UI component that is designed to assist on tabbedPanes. to add
- * the Close Facility on the Tab UI. this component replace the Default Tab
- * (here we refer to tabs as the slip not the Panel display on the tabbed pane)
+ * This is a Java UI component that adds a close button to the tabs of a tabbed
+ * pane. It replaces the default tab (here "tab" is the small label, not the
+ * panel that the tabbed pane shows).
  * <pre>
  * {@code
- * (using this)  (normal tabs)
+ *  (using this)  (normal tabs)
  * +---------+---------+----------+--+
- * | tab 1(X)|  tab2   |  tab3    |  |  <-- this is the rectangle we draw (assuming the tabs are placed on top.)
- * +---------+---------+----------+--+
+ * | tab 1(X)|  tab2   |  tab3    |  |  <-- this is the rectangle that we draw
+ * +---------+---------+----------+--+      (if the tabs are at the top)
  * | panel                           | <- the rest of the pane.
  * | ...                             |
  * +---------------------------------+
@@ -49,24 +49,24 @@ public class TabCloseComp extends javax.swing.JPanel {
     protected Color XColor = Color.lightGray;
 
     /**
-     * default constructor here to ensure it cannot be called by reflections
+     * The default constructor is here to ensure that it cannot be called by
+     * reflection.
      */
     private TabCloseComp() {
-        throw new IllegalAccessError("Ilegal Call To default constructor; Reflections?");
+        throw new IllegalAccessError("Illegal call to the default constructor. Was it called by reflection?");
     }
 
     /**
-     * Creates new form TabCloseComp this requires a JtabbedPane to be parsed by
-     * a parameter.
+     * Creates new form TabCloseComp. It requires a JTabbedPane as a parameter.
      */
     public TabCloseComp(JTabbedPane pane) {
-        mainpane = Objects.requireNonNull(pane, "TabbedPane is null");
+        mainpane = Objects.requireNonNull(pane, "The tabbed pane is null");
         initComponents();
         checkCondition();
     }
 
     public TabCloseComp(JTabbedPane pane, Color X_Color) {
-        mainpane = Objects.requireNonNull(pane, "TabbedPane is null");
+        mainpane = Objects.requireNonNull(pane, "The tabbed pane is null");
         if (X_Color != null) {
             XColor = X_Color;
         }
@@ -75,7 +75,7 @@ public class TabCloseComp extends javax.swing.JPanel {
     }
 
     public TabCloseComp(JTabbedPane pane, Icon icon) {
-        mainpane = Objects.requireNonNull(pane, "TabbedPane is null");
+        mainpane = Objects.requireNonNull(pane, "The tabbed pane is null");
         TabCIcon = icon;
         initComponents();
         checkCondition();
@@ -83,7 +83,7 @@ public class TabCloseComp extends javax.swing.JPanel {
 
     public TabCloseComp(JTabbedPane pane, Color X_Color, Icon icon) {
         if (pane == null) {
-            throw new NullPointerException("TabbedPane is null");
+            throw new NullPointerException("The tabbed pane is null");
         }
         mainpane = pane;
         if (X_Color != null) {
@@ -105,26 +105,28 @@ public class TabCloseComp extends javax.swing.JPanel {
     }
 
     /**
-     * gets the TabIcon if any. 
-     * @return the Icon if any otherwise returns null.
+     * Returns the icon of the tab, if there is one.
+     *
+     * @return the icon, or null if there is none.
      */
     public final Icon getIcon() {
         return TabCIcon;
     }
 
     /**
-     * changes the Color of the X for a Tab component. 
-     * if null is provided the call is ignored.
-     * @param newXColor the new Color to setup, Null is OK but will be ignored.
+     * Changes the color of the X of a tab. If it is null, the call is ignored.
+     *
+     * @param newXColor the new color. Null is accepted, but it is ignored.
      */
     public void setXColor(Color newXColor) {
         XColor = Objects.requireNonNullElse(newXColor,XColor);
     }
 
     /**
-     * gets the Color that the X to render (to close the tab) will be render. 
-     * by Default {@link Color#lightGray} when idle.
-     * @return the Color used to render the X when not mouse over
+     * Returns the color of the X that closes the tab. The default is {@link
+     * Color#lightGray} when it is idle.
+     *
+     * @return the color of the X when the mouse is not over it
      */
     public final Color getColorX() {
         return XColor;
@@ -157,12 +159,12 @@ public class TabCloseComp extends javax.swing.JPanel {
     }
 
     /**
-     * Closes the Tab if and only if the tab at the provided index is <Strong>
-     * the tab related to this component</Strong>
+     * Closes the tab at the provided index, but only if it is <strong>the tab
+     * of this component</strong>.
      *
      * @param TabIndex the index of the tab to close
-     * @return true if we removed the tab. false if the tab is not related to
-     * this close component.
+     * @return true if the tab was removed, false if the tab does not belong to
+     * this component.
      */
     protected boolean Close(int TabIndex) {
         if (mainpane.getTabComponentAt(TabIndex) != this) {
@@ -173,8 +175,9 @@ public class TabCloseComp extends javax.swing.JPanel {
     }
 
     /**
-     * Removes The tab Component if is registered otherwise returns false;
-     * @return True if the tab was located and removed. false otherwise
+     * Removes the tab of this component, if it is registered.
+     *
+     * @return true if the tab was found and removed, false otherwise
      */
     protected final boolean Close() {
         int myTabComponent = mainpane.indexOfTabComponent(this);
@@ -186,27 +189,27 @@ public class TabCloseComp extends javax.swing.JPanel {
         public TabButton() {
             setToolTipText("Close this tab");
             setUI(new BasicButtonUI());
-            //Make it transparent
+            //Make it transparent.
             setContentAreaFilled(false);
-            //No need to be focusable
+            //It does not need to be focusable.
             setFocusable(false);
 //            setBorder(BorderFactory.createEtchedBorder());
             setBorderPainted(false);
-            //Making nice rollover effect
-            //we use the same listener for all buttons
+            //Make a nice rollover effect.
+            //We use the same listener for all the buttons.
             addMouseListener(buttonMouseListener);
             setRolloverEnabled(true);
-            //Close the proper tab by clicking the button
+            //Close the correct tab with a click on the button.
             addActionListener(e -> Close());
         }
 
-        //paint the cross
+        //Paint the cross.
         @Override
         protected void paintComponent(Graphics g) {
             super.paintComponent(g);
             Graphics2D g2 = (Graphics2D) g.create();
             g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-//            shift the image for pressed buttons
+//            Shift the image for pressed buttons.
             if (getModel().isPressed()) {
                 g2.setStroke(new BasicStroke(2));
             } else {

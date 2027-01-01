@@ -20,55 +20,53 @@ import java.awt.image.DataBufferByte;
 public class ImageColorUtilities {
 
     /**
-     * the max value for a single color Channel 0xFF or (255) the max value of
-     * an unsigned Byte.
+     * The maximum value of a single color channel: 0xFF or 255, the maximum
+     * value of an unsigned byte.
      */
     static final int MAXUBYTE = 0xFF;
     /**
-     * a mask to gather the RGB composed value. (no ALPHA channel) from a
-     * Integer
+     * A mask to get the RGB value (without the ALPHA channel) from an integer.
      */
     static final int RGBMASK = 0x00FFFFFF;
 
     /**
-     * Channel And positions
+     * The channels and their positions.
      */
     public static final int ALPHA = 0, RED = 1, GREEN = 2, BLUE = 3;
 
     /**
-     * converts the provided byte from its signed value into a unsigned value
-     * unfortunately to do so it has to use a variable that requires way more
-     * memory.
+     * Converts a signed byte into its unsigned value. Unfortunately, it needs a
+     * variable that uses much more memory.
      *
-     * @param value the byte to convert into the unsigned representation of the
-     * byte
-     * @return a integer that represent the unsigned value of the provided byte
+     * @param value the byte to convert
+     * @return an integer with the unsigned value of the provided byte
      */
     public static int convertToUnsigned(byte value) {
         return Byte.toUnsignedInt(value);
     }
 
     /**
-     * this functions returns the ordered indexes for the ARGB channels from
-     * ARGB to The Destination order. depending on the type of image. example:
+     * Returns the indexes of the ARGB channels in the order of the provided
+     * type of image. For example, {@link BufferedImage#TYPE_INT_RGB} returns an
+     * array with this order:
      * <pre>
-     * {@link BufferedImage#TYPE_INT_RGB} just returns an array with the order
      * {@code
-     *
      * ALPHA ->0  (no change)
      * RED   ->1  (no change)
      * GREEN ->2  (no change)
      * BLUE  ->3  (no change)
      * }
-     * in contrast, {@link BufferedImage#TYPE_4BYTE_ABGR} returns an array
-     * with the order:
+     * </pre>
+     * In contrast, {@link BufferedImage#TYPE_4BYTE_ABGR} returns an array with
+     * this order:
+     * <pre>
      * {@code
-     *
      * ALPHA ->0  (no change)
-     * BLUE  ->1  (index for RED returns BLUE)
+     * BLUE  ->1  (the index of RED returns BLUE)
      * GREEN ->2  (no change)
-     * RED   ->3  (index for BLUE returns RED)
+     * RED   ->3  (the index of BLUE returns RED)
      * }
+     * </pre>
      * </pre> NOT supported:
      * <pre>
      * {@link BufferedImage#TYPE_BYTE_GRAY}
@@ -94,22 +92,23 @@ public class ImageColorUtilities {
      * @see BufferedImage#TYPE_4BYTE_ABGR_PRE
      */
     public static int[] getColorOrder(int type) {
-        int[] order = null;// indexes A, R, G, B
+        int[] order = null;// The indexes A, R, G, B.
         switch (type) {
             case BufferedImage.TYPE_INT_RGB, BufferedImage.TYPE_INT_ARGB, BufferedImage.TYPE_INT_ARGB_PRE ->
                 order = new int[]{ALPHA, RED, GREEN, BLUE};
             case BufferedImage.TYPE_INT_BGR, BufferedImage.TYPE_3BYTE_BGR, BufferedImage.TYPE_4BYTE_ABGR, BufferedImage.TYPE_4BYTE_ABGR_PRE ->
-                order = new int[]{ALPHA, BLUE, GREEN, RED};//basically is inverted or contrary Endianess
+                order = new int[]{ALPHA, BLUE, GREEN, RED};//It is basically inverted, or in the opposite endianness.
         }
-        //TODO: support other types. 
+        //TODO: support other types.
         return order;
     }
 
     /**
-     * converts a color object into an Byte array ordered in 0=R 1=Green 2=Blue
+     * Converts a color into a byte array with this order: 0 = red, 1 = green, 2
+     * = blue.
      *
      * @param col the color to convert
-     * @return a byte array with the colors represented from 0 to 0xFF
+     * @return a byte array with the colors, from 0 to 0xFF
      */
     public static byte[] getRGBArray(Color col) {
         byte[] RGBBYTES = new byte[3];
@@ -120,34 +119,36 @@ public class ImageColorUtilities {
     }
 
     /**
-     * gather the information from the image at the desired {@code Index} from
-     * the linear position on the image. this function translate the Index into
-     * the index that the {@code bytesData} locates the pixel data for the
-     * desired index and for the desired Color Channel {@code channel}
+     * Reads the information of the image at the desired {@code Index}, which is
+     * the linear position in the image. This function calculates where {@code
+     * bytesData} has the data of that pixel for the color channel {@code
+     * channel}.
      *
-     * @param type the type of image it was loaded. this is important to
-     * Understand the order of the bytes (if they are little or big edian and or
-     * know if it is RGB or BGR order.
-     * <br> also look at
-     * <a href="https://stackoverflow.com/questions/6524196/java-get-pixel-array-from-image">StackOverflow
-     * question on similar scene we used</a>
-     * @param hasAlpha whenever or not the image has alpha byte. (ARGB, ABGR)
-     * @param bytesData the DataBuffer that contains the Image data (bytes)
-     * @param channel the Color channel that is desired to be returned one of
-     * the following:      <pre>
+     * @param type the type of the loaded image. It is important to know the
+     * order of the bytes (little or big endian), and if it is RGB or BGR. <br>
+     * Also look at <a
+     * href="https://stackoverflow.com/questions/6524196/java-get-pixel-array-from-image">a
+     * similar case on StackOverflow</a>
+     * @param hasAlpha whether the image has an alpha byte (ARGB, ABGR)
+     * @param bytesData the DataBuffer that contains the data of the image
+     * (bytes)
+     * @param channel the color channel to read. It must be one of the
+     * following:
+     * <pre>
      * {@link CanvasContainer#ALPHA}
      * {@link CanvasContainer#RED}
      * {@link CanvasContainer#GREEN}
      * {@link CanvasContainer#BLUE}
      * </pre>
      *
-     * @param Index the index from which we should locate the pixel on a linear
-     * lookup
-     * @return a value between 0 and 0xFF(255) (unsigned) with the intensity for
-     * the particular channel on the provided index (you need to call
-     * {@link CanvasContainer#convertToUnsigned(byte)} or
-     * {@link Byte#toUnsignedInt(byte)}
-     * @throws IndexOutOfBoundsException if the channel is not      <pre>
+     * @param Index the linear position of the pixel
+     * @return a value between 0 and 0xFF (255) with the intensity of the
+     * channel at the provided index. It is a signed byte, so you need to call
+     * {@link CanvasContainer#convertToUnsigned(byte)} or {@link
+     * Byte#toUnsignedInt(byte)}
+     * @throws IndexOutOfBoundsException if the channel is not one of the
+     * following:
+     * <pre>
      * {@link CanvasContainer#ALPHA}
      * {@link CanvasContainer#RED}
      * {@link CanvasContainer#GREEN}
@@ -155,11 +156,11 @@ public class ImageColorUtilities {
      * </pre>
      */
     static byte getColorPixelByte(int type, final boolean hasAlpha, final byte[] byteData, int channel, int Index) {
-        var order = getColorOrder(type);//this will crash if not found. that is desireable as we want to fix that problem. see the To do's on getOrder
+        var order = getColorOrder(type);//This throws an exception if the channel is not found. That is intended, because we want to fix that problem. See the TODO of getOrder.
         final int BytesPerPixel = hasAlpha ? 4 : 3;
         var ConvertedIndex = getRawIndexForImageIndex(BytesPerPixel, Index);
         if (channel == order[ALPHA]) {
-            return hasAlpha ? byteData[ConvertedIndex] : (byte) MAXUBYTE;//full alpha (opaque) if has not alpha
+            return hasAlpha ? byteData[ConvertedIndex] : (byte) MAXUBYTE;//Full alpha (opaque) if it has no alpha.
         } else if (channel == order[RED]) {
             return byteData[ConvertedIndex + BytesPerPixel - 3];
         } else if (channel == order[GREEN]) {
@@ -167,77 +168,75 @@ public class ImageColorUtilities {
         } else if (channel == order[BLUE]) {
             return byteData[ConvertedIndex + BytesPerPixel - 1];
         } else {
-            throw new IndexOutOfBoundsException(String.format("Invalid Channel %d", channel));
+            throw new IndexOutOfBoundsException(String.format("Invalid channel %d", channel));
         }
     }
 
     /**
-     * Calculates the {@link Point} (the X and Y) position of the provided index
-     * given the provided Image Width. the calculation is done as follows:<br>
+     * Calculates the {@link Point} (the X and Y position) of the provided
+     * index, for an image of the provided width. The calculation is:<br>
      * <pre>
      * {@code
      *  Y_Axis = <the index> / Width
-     *   X_Axis = <the index> % Width
+     *  X_Axis = <the index> % Width
      * }
-     * </pre> the {@code Y_Axis} is how many times the Width has been looped
-     * thus how many times the value of {@code index} has leaped the
-     * {@code Width}
-     * <br>
-     * the {@code X_Axis} is the reminder pass a {@code Width} and thus
-     * providing the index or Column within the current Row
-     * <br>
+     * </pre>
+     * {@code Y_Axis} is how many complete rows are before the {@code
+     * index}.<br>
+     * {@code X_Axis} is the remainder, which is the column in the current
+     * row.<br>
      *
-     * @param Width the source Width to calculate the point on a Plane
-     * @param index the current index where the point is located at.
-     * @return
+     * @param Width the width of the image
+     * @param index the linear position of the point.
+     * @return the position of the point
      */
     static Point getPointForIndex(final int Width, final int index) {
         return new Point(index % Width, index / Width);
     }
 
     /**
-     * Inflate the index to its position on a linear Array. this is required for
-     * example when we have a byte array that contains all the image data but we
-     * need to see a index on a canvas. so for example if a color has 3 colors
-     * per index we need to multiply 3 by the index to get the index of the
-     * value we seeking
+     * Converts an index of the image into its position in a linear array. This
+     * is necessary, for example, when a byte array contains all the data of the
+     * image. If each pixel has 3 colors, we multiply the index by 3 to find the
+     * value.
      *
-     * @param bytesperPosition the amount of bytes there exists on a specific
-     * position
-     * @param Index the index to seek
-     * @return the position on a linear array
+     * @param bytesperPosition the number of bytes of each position
+     * @param Index the index to find
+     * @return the position in the linear array
      */
     static int getRawIndexForImageIndex(int bytesperPosition, int Index) {
         return bytesperPosition * Index;
     }
 
     /**
-     * gather the information from the image at the desired {@code Index} from
-     * the linear position on the image. this function translate the Index into
-     * the index that the {@code bytesData} locates the pixel data for the
-     * desired index and for the desired Color Channel {@code channel}
+     * Reads the information of the image at the desired {@code Index}, which is
+     * the linear position in the image. This function calculates where {@code
+     * bytesData} has the data of that pixel for the color channel {@code
+     * channel}.
      *
-     * @param type the type of image it was loaded. this is important to
-     * Understand the order of the bytes (if they are little or big edian and or
-     * know if it is RGB or BGR order.
-     * <br> also look at
-     * <a href="https://stackoverflow.com/questions/6524196/java-get-pixel-array-from-image">StackOverflow
-     * question on similar scene we used</a>
-     * @param hasAlpha whenever or not the image has alpha byte. (ARGB, ABGR)
-     * @param bytesData the DataBuffer that contains the Image data (bytes)
-     * @param channel the Color channel that is desired to be returned one of
-     * the following:      <pre>
+     * @param type the type of the loaded image. It is important to know the
+     * order of the bytes (little or big endian), and if it is RGB or BGR. <br>
+     * Also look at <a
+     * href="https://stackoverflow.com/questions/6524196/java-get-pixel-array-from-image">a
+     * similar case on StackOverflow</a>
+     * @param hasAlpha whether the image has an alpha byte (ARGB, ABGR)
+     * @param bytesData the DataBuffer that contains the data of the image
+     * (bytes)
+     * @param channel the color channel to read. It must be one of the
+     * following:
+     * <pre>
      * {@link CanvasContainer#ALPHA}
      * {@link CanvasContainer#RED}
      * {@link CanvasContainer#GREEN}
      * {@link CanvasContainer#BLUE}
      * </pre>
      *
-     * @param Index the index from which we should locate the pixel on a linear
-     * lookup
-     * @return a value between 0 and 0xFF(255) with the intensity for the
-     * particular channel on the provided index.
-     * @throws IndexOutOfBoundsException if the channel is not      <pre>
+     * @param Index the linear position of the pixel
+     * @return a value between 0 and 0xFF (255) with the intensity of the
+     * channel at the provided index.
+     * @throws IndexOutOfBoundsException if the channel is not one of the
+     * following:
+     * <pre>
      * {@link CanvasContainer#ALPHA}
      * {@link CanvasContainer#RED}
      * {@link CanvasContainer#GREEN}
@@ -245,9 +244,9 @@ public class ImageColorUtilities {
      * </pre>
      */
     static int getColorPixelInt(int type, final boolean hasAlpha, final int[] intData, int channel, int Index) {
-        var Translate = getColorOrder(type);//this will crash if not found. that is desireable as we want to fix that problem. see the To do's on getOrder
+        var Translate = getColorOrder(type);//This throws an exception if the channel is not found. That is intended, because we want to fix that problem. See the TODO of getOrder.
         if (channel == Translate[ALPHA]) {
-            return hasAlpha ? ((intData[Index] >>> 24) & MAXUBYTE) : MAXUBYTE;//full alpha (opaque) if has not alpha
+            return hasAlpha ? ((intData[Index] >>> 24) & MAXUBYTE) : MAXUBYTE;//Full alpha (opaque) if it has no alpha.
         } else if (channel == Translate[RED]) {
             return ((intData[Index] >>> 16) & MAXUBYTE);
         } else if (channel == Translate[GREEN]) {
@@ -255,16 +254,16 @@ public class ImageColorUtilities {
         } else if (channel == Translate[BLUE]) {
             return (intData[Index] & MAXUBYTE);
         } else {
-            throw new IndexOutOfBoundsException(String.format("Invalid Channel %d", channel));
+            throw new IndexOutOfBoundsException(String.format("Invalid channel %d", channel));
         }
     }
 
     /**
-     * draws a "grey map" from the provided source. to the Destination Buffer.
+     * Draws a "gray map" of the provided source into the destination.
      *
-     * @param SourceData an array that contains the image data to read
-     * @param destBuffer the destination buffer of the search of Grey pixels
-     * @param Fill the data to fill the resulting value.
+     * @param SourceData an array that contains the data of the image to read
+     * @param destBuffer the destination for the gray pixels that are found
+     * @param Fill the value to write in the result.
      */
     static void DrawSymmetricGrayInt(final int[] SourceData, DataBufferByte destBuffer, byte Fill) {
         var destData = destBuffer.getData();
@@ -280,18 +279,17 @@ public class ImageColorUtilities {
 
     // <editor-fold defaultstate="collapsed" desc="DrawnSymetric (grey-ish)pixels">
     /**
-     * <strong>This Function Should not be called from a loop, if there are
-     * multiple threads accessing the {@link DataBufferByte} as this object is
-     * Sync and thus might run slow. performance will be impacted.
-     * </strong>
+     * <strong>This function should not be called from a loop if several threads
+     * use the same {@link DataBufferByte}. That object is synchronized, so it
+     * would be slow.</strong>
      *
-     * @param Type
-     * @param DestType
-     * @param srcHasAlpha
-     * @param DestHasAlpha
-     * @param SrcBuffer
-     * @param destBuffer
-     * @param Fill
+     * @param Type the type of the source image
+     * @param DestType the type of the destination image
+     * @param srcHasAlpha true if the source has alpha
+     * @param DestHasAlpha true if the destination has alpha
+     * @param SrcBuffer the source
+     * @param destBuffer the destination
+     * @param Fill the color for the gray pixels
      */
     static void DrawSymmetricBytes(int Type, int DestType, boolean srcHasAlpha, boolean DestHasAlpha, byte[] SrcBuffer, DataBufferByte destBuffer, Color Fill) {
         DrawSymmetricBytes(Type, DestType, srcHasAlpha, DestHasAlpha, SrcBuffer, destBuffer, getRGBArray(Fill));
@@ -311,18 +309,17 @@ public class ImageColorUtilities {
     }
 
     /**
-     * <strong>This Function Should not be called from a loop, if there are
-     * multiple threads accessing the {@link DataBufferByte} as this object is
-     * Sync and thus might run slow. performance will be impacted.
-     * </strong>
+     * <strong>This function should not be called from a loop if several threads
+     * use the same {@link DataBufferByte}. That object is synchronized, so it
+     * would be slow.</strong>
      *
-     * @param Type
-     * @param DestType
-     * @param srcHasAlpha
-     * @param DestHasAlpha
-     * @param SourceData
-     * @param destBuffer
-     * @param RGBfill
+     * @param Type the type of the source image
+     * @param DestType the type of the destination image
+     * @param srcHasAlpha true if the source has alpha
+     * @param DestHasAlpha true if the destination has alpha
+     * @param SourceData the source
+     * @param destBuffer the destination
+     * @param RGBfill the color for the gray pixels
      */
     static void DrawSymmetricBytes(int Type, int DestType, boolean srcHasAlpha, boolean DestHasAlpha, byte[] SourceData, DataBufferByte destBuffer, byte[] RGBfill) {
         if (DestType == BufferedImage.TYPE_BYTE_GRAY) {
@@ -339,8 +336,8 @@ public class ImageColorUtilities {
             var same = SourceData[srcIndex + jumpPerPixel] == SourceData[srcIndex + jumpPerPixel - 1]
                     && SourceData[srcIndex + jumpPerPixel] == SourceData[srcIndex + jumpPerPixel - 2];
             if (same) {
-                //put this pixel as color 
-                destData[SecondIndex + SecondBytesPerPixel - 3] = RGBfill[SecondTranslationOrder[RED] - 1];//we -1 as this does not have alpha index thus 'red'is 0 instead of 1 
+                //Put this pixel as the color.
+                destData[SecondIndex + SecondBytesPerPixel - 3] = RGBfill[SecondTranslationOrder[RED] - 1];//We use -1 because this has no alpha index, so red is 0 instead of 1.
                 destData[SecondIndex + SecondBytesPerPixel - 2] = RGBfill[SecondTranslationOrder[GREEN] - 1];
                 destData[SecondIndex + SecondBytesPerPixel - 1] = RGBfill[SecondTranslationOrder[BLUE] - 1];
             }
@@ -348,34 +345,32 @@ public class ImageColorUtilities {
     }
 
     /**
-     * <strong>This Function Should not be called from a loop, if there are
-     * multiple threads accessing the {@link DataBufferByte} as this object is
-     * Sync and thus might run slow. performance will be impacted.
-     * </strong>
+     * <strong>This function should not be called from a loop if several threads
+     * use the same {@link DataBufferByte}. That object is synchronized, so it
+     * would be slow.</strong>
      *
-     * @param type
-     * @param DestType
-     * @param DestHasAlpha
-     * @param SrcBuffer
-     * @param destBuffer
-     * @param Fill
+     * @param type the type of the source image
+     * @param DestType the type of the destination image
+     * @param DestHasAlpha true if the destination has alpha
+     * @param SrcBuffer the source
+     * @param destBuffer the destination
+     * @param Fill the color for the gray pixels
      */
     static void DrawSymmetricInt(int type, int DestType, boolean DestHasAlpha, int[] SrcBuffer, DataBufferByte destBuffer, Color Fill) {
         DrawSymmetricInt(type, DestType, DestHasAlpha, SrcBuffer, destBuffer, getRGBArray(Fill));
     }
 
     /**
-     * <strong>This Function Should not be called from a loop, if there are
-     * multiple threads accessing the {@link DataBufferByte} as this object is
-     * Sync and thus might run slow. performance will be impacted.
-     * </strong>
+     * <strong>This function should not be called from a loop if several threads
+     * use the same {@link DataBufferByte}. That object is synchronized, so it
+     * would be slow.</strong>
      *
-     * @param type
-     * @param DestType
-     * @param DestHasAlpha
-     * @param SourceData
-     * @param destBuffer
-     * @param RGBfill
+     * @param type the type of the source image
+     * @param DestType the type of the destination image
+     * @param DestHasAlpha true if the destination has alpha
+     * @param SourceData the source
+     * @param destBuffer the destination
+     * @param RGBfill the color for the gray pixels
      */
     static void DrawSymmetricInt(int type, int DestType, boolean DestHasAlpha, int[] SourceData, DataBufferByte destBuffer, byte[] RGBfill) {
         if (DestType == BufferedImage.TYPE_BYTE_GRAY) {
@@ -391,8 +386,8 @@ public class ImageColorUtilities {
             var same = ((SourceData[srcIndex] >>> 16) & MAXUBYTE) == mid
                     && (SourceData[srcIndex] & MAXUBYTE) == mid;
             if (same) {
-                //put this pixel as color 
-                destData[SecondIndex + SecondBytesPerPixel - 3] = RGBfill[SecondTranslationOrder[1] - 1];//we -1 as this does not have alpha index thus 'red'is 0 instead of 1 
+                //Put this pixel as the color.
+                destData[SecondIndex + SecondBytesPerPixel - 3] = RGBfill[SecondTranslationOrder[1] - 1];//We use -1 because this has no alpha index, so red is 0 instead of 1.
                 destData[SecondIndex + SecondBytesPerPixel - 2] = RGBfill[SecondTranslationOrder[2] - 1];
                 destData[SecondIndex + SecondBytesPerPixel - 1] = RGBfill[SecondTranslationOrder[3] - 1];
             }
@@ -400,12 +395,13 @@ public class ImageColorUtilities {
     }
 
     /**
-     * Translates from one Ordering for example RGB into BGR to be used when
-     * moving the pixels around on the canvas of a resulting image.
+     * Translates one order into another, for example RGB into BGR. It is used
+     * to move the pixels to the resulting image.
      *
      * @param type the type of image to translate.
-     * @param channel the channel desire to get the translation
-     * @return the channel to use for the given channel at the specified type.
+     * @param channel the channel to translate
+     * @return the channel to use for the provided channel in the specified
+     * type.
      */
     static int getColorTranslation(int type, int channel) {
         switch (type) {
@@ -413,7 +409,7 @@ public class ImageColorUtilities {
                 return channel;
             }
             case BufferedImage.TYPE_INT_RGB, BufferedImage.TYPE_INT_ARGB, BufferedImage.TYPE_INT_ARGB_PRE -> {
-                return channel;//no translation is required
+                return channel;//No translation is required.
             }
             case BufferedImage.TYPE_INT_BGR, BufferedImage.TYPE_4BYTE_ABGR, BufferedImage.TYPE_4BYTE_ABGR_PRE -> {
                 switch (channel) {
