@@ -23,12 +23,12 @@ import java.awt.image.BufferedImage;
 import com.aeongames.edi.utils.data.Pair;
 import java.beans.PropertyChangeListener;
 import com.aeongames.edi.utils.error.ErrorData;
+import com.aeongames.edi.utils.visual.TabStatus;
 import com.aeongames.edi.utils.visual.panels.ImagePanel;
 import com.aeongames.stegsolveplus.ui.tabcomponents.Tab;
 import com.aeongames.edi.utils.visual.ImageScaleComponents;
 import com.aeongames.edi.utils.visual.panels.ErrorGlassPane;
 import com.aeongames.stegsolveplus.ui.tabcomponents.TabClose;
-import com.aeongames.stegsolveplus.ui.tabcomponents.TabStatus;
 import com.aeongames.stegsolveplus.StegnoTools.StegnoAnalyzer;
 
 /**

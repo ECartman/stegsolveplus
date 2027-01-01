@@ -7,6 +7,7 @@
  */
 package com.aeongames.stegsolveplus.ui.tabcomponents;
 
+import com.aeongames.edi.utils.visual.TabStatus;
 import com.aeongames.edi.utils.visual.panels.JAeonTabPane;
 import java.awt.Component;
 import java.beans.PropertyChangeListener;

@@ -7,10 +7,10 @@
  */
 package com.aeongames.stegsolveplus.ui;
 
+import com.aeongames.edi.utils.visual.TabStatus;
 import com.aeongames.stegsolveplus.ui.tabcomponents.JStegnoTabbedPane;
 import com.aeongames.stegsolveplus.ui.tabcomponents.Tab;
 import com.aeongames.stegsolveplus.ui.tabcomponents.TabClose;
-import com.aeongames.stegsolveplus.ui.tabcomponents.TabStatus;
 import java.awt.image.BufferedImage;
 import java.net.URI;
 import java.nio.file.Files;

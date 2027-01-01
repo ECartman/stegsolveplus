@@ -7,6 +7,7 @@
  */
 package com.aeongames.stegsolveplus.ui.tabcomponents;
 
+import com.aeongames.edi.utils.visual.TabStatus;
 import static org.pushingpixels.radiance.theming.api.RadianceThemingCortex.GlobalScope;
 
 /**
