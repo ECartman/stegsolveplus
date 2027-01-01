@@ -79,7 +79,7 @@ The idea was inspired by **Stegsolve**, the tool by Caesum. I studied what that 
 
 ## License
 
-Copyright © 2008-2026 Eduardo Vindas Cordoba.
+Copyright © 2008-2027 Eduardo Vindas Cordoba.
 
 This program is under the [Mozilla Public License 2.0](LICENSE). In short: you can use it in any program, also in closed and commercial ones. If you distribute changed versions of these files, you must share the source code of those files under the same license. The [libraries](#libraries) it uses, and some of its icons, have their own licenses.
 
