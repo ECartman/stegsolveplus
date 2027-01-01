@@ -60,7 +60,7 @@ class InvertedColorsTest {
         analyzer.runTransformations(list -> {
             if (list != null) {
                 for (var pair : list) {
-                    if (pair.getLeft().startsWith("Inverted ") && RESULTS.put(pair.getLeft(), pair.getRight()) == null) {
+                    if (pair.left().startsWith("Inverted ") && RESULTS.put(pair.left(), pair.right()) == null) {
                         finished.countDown();
                     }
                 }

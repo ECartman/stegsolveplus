@@ -135,7 +135,7 @@ public class ImageTransferProcessor implements FlavorProcessor {
     static {
         PropertiesHelper res = null;
         try {
-            res = new PropertiesHelper(RESOURCEPATH, false, ImageTransferProcessor.class);
+            res = new PropertiesHelper(() -> ImageTransferProcessor.class.getResourceAsStream(RESOURCEPATH), false);
         } catch (IOException ex) {
             LoggingHelper.getLogger(LOGGERNAME).log(Level.SEVERE, "Unable to load the regular expressions. The program cannot continue", ex);
         }

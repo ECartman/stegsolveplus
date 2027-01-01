@@ -9,7 +9,6 @@
  */
 package com.aeongames.edi.utils.visual;
 
-import com.aeongames.edi.utils.text.LabelText;
 import javax.swing.JLabel;
 
 /**

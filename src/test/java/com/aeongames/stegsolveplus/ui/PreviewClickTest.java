@@ -54,7 +54,7 @@ class PreviewClickTest {
 
     private static List<Object> openedAfterDoubleClick(ImagePreviewPanel preview) {
         var opened = new ArrayList<Object>();
-        preview.addDoubleClickListener(click -> opened.add(click.getRight()));
+        preview.addDoubleClickListener(click -> opened.add(click.right()));
         doubleClick(preview);
         return opened;
     }
