@@ -15,9 +15,10 @@ import java.awt.CardLayout;
 import javax.swing.JComponent;
 import javax.swing.SwingWorker;
 import java.awt.image.BufferedImage;
+import java.awt.event.ComponentEvent;
 import java.awt.image.IndexColorModel;
+import java.awt.event.ComponentAdapter;
 import java.awt.geom.AffineTransform;
-import javax.swing.event.AncestorEvent;
 import java.awt.image.AffineTransformOp;
 import java.util.concurrent.ExecutionException;
 import com.aeongames.edi.utils.pojo.PropertyPojo;
@@ -96,21 +97,12 @@ public class ImagePreviewPanel extends javax.swing.JPanel {
         if (totalpix >= 4000000) {
             //SetImage needs the size of this panel, and it is 0 until the grid places it.
             //so this waits for that moment, and it works only one time.
-            addAncestorListener(new javax.swing.event.AncestorListener() {
+            addComponentListener(new ComponentAdapter() {
                 @Override
-                public void ancestorAdded(AncestorEvent event) {
-                }
-
-                @Override
-                public void ancestorRemoved(AncestorEvent event) {
-                }
-
-                @Override
-                public void ancestorMoved(AncestorEvent event) {
-                    if (ImageToPreview != null) {
+                public void componentResized(ComponentEvent evt) {
+                    if (getWidth() > 0 && getHeight() > 0) {
+                        removeComponentListener(this);
                         SetImage(ImageToPreview);
-                        //we no longer need to listen to events. remove this listener
-                        removeAncestorListener(this);
                     }
                 }
             });
