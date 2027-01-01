@@ -46,9 +46,7 @@ public class LabelText {
              * We should be more careful and not allow this in this method. It
              * is allowed because many classes might expect help to call AWT.
              */
-            java.awt.EventQueue.invokeLater(() -> {
-                label.setText(finalText);
-            });
+            java.awt.EventQueue.invokeLater(() -> label.setText(finalText));
         }
     }
 
@@ -69,13 +67,9 @@ public class LabelText {
             label.setText(finalText);
         } else {
             try {
-                java.awt.EventQueue.invokeAndWait(() -> {
-                    label.setText(finalText);
-                });
+                java.awt.EventQueue.invokeAndWait(() -> label.setText(finalText));
             } catch (InterruptedException | InvocationTargetException ex) {
-                java.awt.EventQueue.invokeLater(() -> {
-                    label.setText(finalText);
-                });
+                java.awt.EventQueue.invokeLater(() -> label.setText(finalText));
             }
         }
     }
@@ -98,13 +92,9 @@ public class LabelText {
             label.setText(finalText);
         } else {
             try {
-                java.awt.EventQueue.invokeAndWait(() -> {
-                    label.setText(finalText);
-                });
+                java.awt.EventQueue.invokeAndWait(() -> label.setText(finalText));
             } catch (InterruptedException | InvocationTargetException ex) {
-                java.awt.EventQueue.invokeLater(() -> {
-                    label.setText(finalText);
-                });
+                java.awt.EventQueue.invokeLater(() -> label.setText(finalText));
             }
         }
     }

@@ -92,9 +92,7 @@ public class InvestigationModel {
 
     public void reportStatus(List<String> chunks) {
         if (Objects.nonNull(statusBarText)) {
-            chunks.forEach((t) -> {
-                statusBarText.setValue(t);
-            });
+            chunks.forEach(statusBarText::setValue);
         }
     }
 

@@ -26,11 +26,14 @@ import java.util.concurrent.CancellationException;
 import java.util.concurrent.ConcurrentLinkedDeque;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ForkJoinPool;
+import java.util.concurrent.ForkJoinTask;
 import java.util.concurrent.Future;
-import java.util.concurrent.RecursiveTask;
 import java.util.function.Consumer;
+import java.util.function.IntFunction;
+import java.util.function.Supplier;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+import java.util.stream.IntStream;
 import javax.imageio.ImageIO;
 import javax.swing.SwingUtilities;
 import javax.swing.SwingWorker;
@@ -211,21 +214,18 @@ public class StegnoAnalyzer {
             reportWrapper.setImageBinaryTextSingleByte(linkPojo.getSingleByteTextPojo());
             reportWrapper.setImageBinaryTextWide(linkPojo.getWideTextPojo());
             reportWrapper.setStatusText(linkPojo.getStatusPojo());
-            new Thread() {
-                @Override
-                public void run() {
-                    boolean completed = false;
-                    try {
-                        imageHolder.loadImageText(reportWrapper);
-                        completed = true;
-                    } catch (IOException | RuntimeException | OutOfMemoryError ex) {
-                        logger.log(Level.SEVERE, "Error reading the text of the file", ex);
-                    } finally {
-                        final boolean result = completed;
-                        SwingUtilities.invokeLater(() -> callback.accept(result));
-                    }
+            new Thread(() -> {
+                boolean completed = false;
+                try {
+                    imageHolder.loadImageText(reportWrapper);
+                    completed = true;
+                } catch (IOException | RuntimeException | OutOfMemoryError ex) {
+                    logger.log(Level.SEVERE, "Error reading the text of the file", ex);
+                } finally {
+                    final boolean result = completed;
+                    SwingUtilities.invokeLater(() -> callback.accept(result));
                 }
-            }.start();
+            }).start();
         } else {
             SwingUtilities.invokeLater(() -> callback.accept(false));
         }
@@ -365,13 +365,13 @@ public class StegnoAnalyzer {
     /**
      * Creates the images with the inverted hue, saturation and brightness.
      *
-     * @param storage the list where the four images are added.
+     * @return the four images.
      * @see <a href="https://www.niwa.nu/2013/05/math-behind-colorspace-conversions-rgb-hsl/">The
      * math of the color conversions</a>
      * @see <a href="https://geraldbakker.nl/psnumbers/hsb-explained.html">The HSB
      * colors</a>
      */
-    private void getHSVInversions(List<Pair<String, BufferedImage>> storage) {
+    private List<Pair<String, BufferedImage>> getHSVInversions() {
         //inverted hue
         var transform = ImageUtils.createEmptyCopy(imageHolder.getDimensions());
         //inverted hue and brightness
@@ -399,14 +399,10 @@ public class StegnoAnalyzer {
             invertedColor = Color.HSBtoRGB(hsv[0], hsv[1], invertedBrightness);
             transform4.getRaster().getDataBuffer().setElem(index, invertedColor);
         });
-        var e = new Pair<>(TransformAnalysis.InvertHue.name, transform);
-        storage.add(e);
-        e = new Pair<>(TransformAnalysis.InvertHueBright.name, transform2);
-        storage.add(e);
-        e = new Pair<>(TransformAnalysis.InvertSaturation.name, transform3);
-        storage.add(e);
-        e = new Pair<>(TransformAnalysis.InvertBright.name, transform4);
-        storage.add(e);
+        return List.of(new Pair<>(TransformAnalysis.InvertHue.name, transform),
+                new Pair<>(TransformAnalysis.InvertHueBright.name, transform2),
+                new Pair<>(TransformAnalysis.InvertSaturation.name, transform3),
+                new Pair<>(TransformAnalysis.InvertBright.name, transform4));
     }
 
     /**
@@ -427,77 +423,15 @@ public class StegnoAnalyzer {
     }
 
     /**
-     * Creates one image for each bit of the blue color.
+     * Creates one image for each of the 8 bits of a color.
      *
-     * @param storage the list for the images. If it is null, it creates one.
-     * @return the list with the images. The bit 0 is the lowest one.
+     * @param title the title of the images, with %d for the number of the bit.
+     * @param imageOfBit creates the image of one bit. The bit 0 is the lowest
+     * one.
+     * @return the 8 images.
      */
-    private List<Pair<String, BufferedImage>> getImagePerBitOnBlueChannel(List<Pair<String, BufferedImage>> storage) {
-        storage = storage == null ? new ArrayList<>(8) : storage;
-        for (int index = 0; index < 8; index++) {
-            storage.add(new Pair<>(String.format("Blue Bit %d", index), imageCache.getBlueForIndex(index, Color.BLUE)));
-        }
-        return storage;
-    }
-
-    /**
-     * Creates one image for each bit of the green color.
-     *
-     * @param storage the list for the images. If it is null, it creates one.
-     * @return the list with the images. The bit 0 is the lowest one.
-     */
-    private List<Pair<String, BufferedImage>> getImagePerBitOnGreenChannel(List<Pair<String, BufferedImage>> storage) {
-        storage = storage == null ? new ArrayList<>(8) : storage;
-        for (int index = 0; index < 8; index++) {
-            storage.add(new Pair<>(String.format("Green Bit %d", index), imageCache.getGreenForIndex(index, Color.GREEN)));
-        }
-        return storage;
-    }
-
-    /**
-     * Creates one image for each bit of the red color.
-     *
-     * @param storage the list for the images. If it is null, it creates one.
-     * @return the list with the images. The bit 0 is the lowest one.
-     */
-    private List<Pair<String, BufferedImage>> getImagePerBitOnRedChannel(List<Pair<String, BufferedImage>> storage) {
-        storage = storage == null ? new ArrayList<>(8) : storage;
-        for (int index = 0; index < 8; index++) {
-            storage.add(new Pair<>(String.format("Red Bit %d", index), imageCache.getRedForIndex(index, Color.RED)));
-        }
-        return storage;
-    }
-
-    /**
-     * Creates one image for each bit of the transparency.
-     *
-     * @param storage the list for the images. If it is null, it creates one.
-     * @return the list. Nothing is added if the image has no transparency.
-     */
-    private List<Pair<String, BufferedImage>> getImagePerBitOnAlphaChannel(List<Pair<String, BufferedImage>> storage) {
-        storage = storage == null ? new ArrayList<>(8) : storage;
-        if (imageHolder.hasAlpha()) {
-            for (int index = 0; index < 8; index++) {
-                storage.add(new Pair<>(String.format("Alpha Bit %d", index), imageCache.getAlphaForIndex(index, Color.BLACK)));
-            }
-        }
-        return storage;
-    }
-
-    /**
-     * Creates one image for each of the 8 lowest bits of a 16-bit gray image.
-     *
-     * @param storage the list for the images. If it is null, it creates one.
-     * @return the list. Nothing is added if the image is of another type.
-     */
-    private List<Pair<String, BufferedImage>> getImagePerLowGrayBit(List<Pair<String, BufferedImage>> storage) {
-        storage = storage == null ? new ArrayList<>(8) : storage;
-        if (imageHolder.hasLowGrayBits()) {
-            for (int index = 0; index < 8; index++) {
-                storage.add(new Pair<>(String.format("Low Gray Bit %d (of 16 bits)", index), imageCache.getLowGrayForIndex(index)));
-            }
-        }
-        return storage;
+    private static List<Pair<String, BufferedImage>> getImagePerBit(String title, IntFunction<BufferedImage> imageOfBit) {
+        return IntStream.range(0, 8).mapToObj(bit -> new Pair<>(String.format(title, bit), imageOfBit.apply(bit))).toList();
     }
 
     /**
@@ -523,7 +457,7 @@ public class StegnoAnalyzer {
                     stage = String.format("Loading the link %s", imageHolder.getURLSource().getPath());
                 }
                 publish(stage);
-                imageHolder.loadImage((t) -> publish(t), (percent) -> linkPojo.reportProgress(percent));
+                imageHolder.loadImage(this::publish, percent -> linkPojo.reportProgress(percent));
                 if (isCancelled()) {
                     return null;
                 }
@@ -598,22 +532,10 @@ public class StegnoAnalyzer {
     private class TransformationWorker extends SwingWorker<List<Pair<String, BufferedImage>>, Pair<String, BufferedImage>> {
 
         /**
-         * The tasks that create one view.
+         * The tasks that were started. Each one creates one or more views.
          */
-        private final ConcurrentLinkedDeque<RecursiveTask<Pair<String, BufferedImage>>> stack;
-        /**
-         * The tasks that create several views.
-         */
-        private final ConcurrentLinkedDeque<RecursiveTask<List<Pair<String, BufferedImage>>>> stackListResult;
+        private final ConcurrentLinkedDeque<ForkJoinTask<List<Pair<String, BufferedImage>>>> tasks = new ConcurrentLinkedDeque<>();
         private Consumer<List<Pair<String, BufferedImage>>> callBack;
-
-        /**
-         * Creates the worker, without any task.
-         */
-        private TransformationWorker() {
-            stack = new ConcurrentLinkedDeque<>();
-            stackListResult = new ConcurrentLinkedDeque<>();
-        }
 
         /**
          * Sets who receives the views.
@@ -640,32 +562,33 @@ public class StegnoAnalyzer {
         /**
          * Starts a task that creates one view, if the analysis is not cancelled.
          *
-         * @param stack the list where the task is added, to wait for it later.
-         * @param recursiveTask the task to start.
+         * @param view the view to create.
+         * @param creator creates the image of the view.
          */
-        private void bookandStartTask(ConcurrentLinkedDeque<RecursiveTask<Pair<String, BufferedImage>>> stack, RecursiveTask<Pair<String, BufferedImage>> recursiveTask) {
-            if (isCancelled()) {
-                return;
-            }
-            var pool = ForkJoinPool.commonPool();
-            stack.push(recursiveTask);
-            pool.submit(recursiveTask);
+        private void startTask(TransformAnalysis view, Supplier<BufferedImage> creator) {
+            startTask(view.name(), () -> List.of(new Pair<>(view.name, creator.get())));
         }
 
         /**
          * Starts a task that creates several views, if the analysis is not
-         * cancelled.
+         * cancelled. The views are sent to the window when all of them are ready.
          *
-         * @param stack the list where the task is added, to wait for it later.
-         * @param recursiveTask the task to start.
+         * @param taskName the name of the task in the log.
+         * @param creator creates the views.
          */
-        private void bookandStartListTask(ConcurrentLinkedDeque<RecursiveTask<List<Pair<String, BufferedImage>>>> stack, RecursiveTask<List<Pair<String, BufferedImage>>> recursiveTask) {
+        private void startTask(String taskName, Supplier<List<Pair<String, BufferedImage>>> creator) {
             if (isCancelled()) {
                 return;
             }
-            var pool = ForkJoinPool.commonPool();
-            stack.push(recursiveTask);
-            pool.submit(recursiveTask);
+            var task = ForkJoinTask.adapt(() -> {
+                logger.log(Level.INFO, "Start {0} Task", taskName);
+                var created = creator.get();
+                created.forEach(this::publish);
+                logger.log(Level.INFO, "Task: {0}, Done", taskName);
+                return created;
+            });
+            tasks.push(task);
+            ForkJoinPool.commonPool().submit(task);
         }
 
         /**
@@ -706,211 +629,35 @@ public class StegnoAnalyzer {
         protected List<Pair<String, BufferedImage>> runTransformationTasks(String stage) {
             var list = new ArrayList<Pair<String, BufferedImage>>(20);
             logger.log(Level.INFO, "Scheduling the tasks");
-            bookandStartListTask(stackListResult, new RecursiveTask<List<Pair<String, BufferedImage>>>() {
-                @Override
-                protected List<Pair<String, BufferedImage>> compute() {
-                    logger.log(Level.INFO, "Start getHSVInversions Task");
-                    var list = new ArrayList<Pair<String, BufferedImage>>(4);
-                    getHSVInversions(list);
-                    for (Pair<String, BufferedImage> pair : list) {
-                        publish(pair);
-                    }
-                    logger.log(Level.INFO, "Task: getHSVInversions, Done");
-                    return list;
-                }
-            });
-            bookandStartListTask(stackListResult, new RecursiveTask<List<Pair<String, BufferedImage>>>() {
-                @Override
-                protected List<Pair<String, BufferedImage>> compute() {
-                    logger.log(Level.INFO, "Start getImagePerBitOnBlueChannel Task");
-                    var list = getImagePerBitOnBlueChannel(null);
-                    for (var e : list) {
-                        publish(e);
-                    }
-                    logger.log(Level.INFO, "Task: getImagePerBitOnBlueChannel, Done");
-                    return list;
-                }
-            });
-            bookandStartListTask(stackListResult, new RecursiveTask<List<Pair<String, BufferedImage>>>() {
-                @Override
-                protected List<Pair<String, BufferedImage>> compute() {
-                    logger.log(Level.INFO, "Start getImagePerBitOnGreenChannel Task");
-                    var list = getImagePerBitOnGreenChannel(null);
-                    for (var e : list) {
-                        publish(e);
-                    }
-                    logger.log(Level.INFO, "Task: getImagePerBitOnGreenChannel, Done");
-                    return list;
-                }
-            });
-            bookandStartListTask(stackListResult, new RecursiveTask<List<Pair<String, BufferedImage>>>() {
-                @Override
-                protected List<Pair<String, BufferedImage>> compute() {
-                    logger.log(Level.INFO, "Start getImagePerBitOnRedChannel Task");
-                    var list = getImagePerBitOnRedChannel(null);
-                    for (var e : list) {
-                        publish(e);
-                    }
-                    logger.log(Level.INFO, "Task: getImagePerBitOnRedChannel, Done");
-                    return list;
-                }
-            });
-            bookandStartListTask(stackListResult, new RecursiveTask<List<Pair<String, BufferedImage>>>() {
-                @Override
-                protected List<Pair<String, BufferedImage>> compute() {
-                    logger.log(Level.INFO, "Start getImagePerBitOnAlphaChannel Task");
-                    var list = getImagePerBitOnAlphaChannel(null);
-                    for (var e : list) {
-                        publish(e);
-                    }
-                    logger.log(Level.INFO, "Task: getImagePerBitOnAlphaChannel, Done");
-                    return list;
-                }
-            });
-            bookandStartListTask(stackListResult, new RecursiveTask<List<Pair<String, BufferedImage>>>() {
-                @Override
-                protected List<Pair<String, BufferedImage>> compute() {
-                    logger.log(Level.INFO, "Start getImagePerLowGrayBit Task");
-                    var list = getImagePerLowGrayBit(null);
-                    for (var e : list) {
-                        publish(e);
-                    }
-                    logger.log(Level.INFO, "Task: getImagePerLowGrayBit, Done");
-                    return list;
-                }
-            });
-            bookandStartTask(stack, new RecursiveTask<Pair<String, BufferedImage>>() {
-                @Override
-                protected Pair<String, BufferedImage> compute() {
-                    var created = new Pair<>(TransformAnalysis.OriginalImage.name, getUnEditedCopy());
-                    publish(created);
-                    logger.log(Level.INFO, "Task: OriginalImage, Done");
-                    return created;
-                }
-            });
-            bookandStartTask(stack, new RecursiveTask<Pair<String, BufferedImage>>() {
-                @Override
-                protected Pair<String, BufferedImage> compute() {
-                    var created = new Pair<>(TransformAnalysis.GreyMap.name, transformSymmetricPixels(Color.BLACK));
-                    publish(created);
-                    logger.log(Level.INFO, "Task: GreyMap, Done");
-                    return created;
-                }
-            });
-            bookandStartTask(stack, new RecursiveTask<Pair<String, BufferedImage>>() {
-                @Override
-                protected Pair<String, BufferedImage> compute() {
-                    var created = new Pair<>(TransformAnalysis.GreyScale.name, getGrayScaleCopy());
-                    publish(created);
-                    logger.log(Level.INFO, "Task: GreyScale, Done");
-                    return created;
-                }
-            });
-            bookandStartTask(stack, new RecursiveTask<Pair<String, BufferedImage>>() {
-                @Override
-                protected Pair<String, BufferedImage> compute() {
-                    logger.log(Level.INFO, "Start FirstQuarterImage Task");
-                    var created = new Pair<>(TransformAnalysis.FirstQuarterImage.name, quarterOfByte(0));
-                    publish(created);
-                    logger.log(Level.INFO, "Task: FirstQuarterImage, Done");
-                    return created;
-                }
-            });
-            bookandStartTask(stack, new RecursiveTask<Pair<String, BufferedImage>>() {
-                @Override
-                protected Pair<String, BufferedImage> compute() {
-                    logger.log(Level.INFO, "Start SecondQuarterImage Task");
-                    var created = new Pair<>(TransformAnalysis.SecondQuarterImage.name, quarterOfByte(1));
-                    publish(created);
-                    logger.log(Level.INFO, "Task: SecondQuarterImage, Done");
-                    return created;
-                }
-            });
-            bookandStartTask(stack, new RecursiveTask<Pair<String, BufferedImage>>() {
-                @Override
-                protected Pair<String, BufferedImage> compute() {
-                    logger.log(Level.INFO, "Start ThirdQuarterImage Task");
-                    var created = new Pair<>(TransformAnalysis.ThirdQuarterImage.name, quarterOfByte(2));
-                    logger.log(Level.INFO, "Task: ThirdQuarterImage, Done");
-                    publish(created);
-                    return created;
-                }
-            });
-            bookandStartTask(stack, new RecursiveTask<Pair<String, BufferedImage>>() {
-                @Override
-                protected Pair<String, BufferedImage> compute() {
-                    logger.log(Level.INFO, "Start FourthQuarterImage Task");
-                    var created = new Pair<>(TransformAnalysis.FourthQuarterImage.name, quarterOfByte(3));
-                    publish(created);
-                    logger.log(Level.INFO, "Task: FourthQuarterImage, Done");
-                    return created;
-                }
-            });
-            bookandStartTask(stack, new RecursiveTask<Pair<String, BufferedImage>>() {
-                @Override
-                protected Pair<String, BufferedImage> compute() {
-                    logger.log(Level.INFO, "Start XorInversion Task");
-                    var created = new Pair<>(TransformAnalysis.XorInversion.name, inversionRGB());
-                    publish(created);
-                    logger.log(Level.INFO, "Task: XorInversion, Done");
-                    return created;
-                }
-            });
-            bookandStartTask(stack, new RecursiveTask<Pair<String, BufferedImage>>() {
-                @Override
-                protected Pair<String, BufferedImage> compute() {
-                    logger.log(Level.INFO, "Start BluePixels Task");
-                    var created = new Pair<>(TransformAnalysis.BluePixels.name, imageCache.getBlueImage());
-                    publish(created);
-                    logger.log(Level.INFO, "Task: BluePixels, Done");
-                    return created;
-                }
-            });
-            bookandStartTask(stack, new RecursiveTask<Pair<String, BufferedImage>>() {
-                @Override
-                protected Pair<String, BufferedImage> compute() {
-                    logger.log(Level.INFO, "Start GreenPixels Task");
-                    var created = new Pair<>(TransformAnalysis.GreenPixels.name, imageCache.getGreenImage());
-                    publish(created);
-                    logger.log(Level.INFO, "Task: GreenPixels, Done");
-                    return created;
-                }
-            });
-            bookandStartTask(stack, new RecursiveTask<Pair<String, BufferedImage>>() {
-                @Override
-                protected Pair<String, BufferedImage> compute() {
-                    logger.log(Level.INFO, "Start RedPixels Task");
-                    var created = new Pair<>(TransformAnalysis.RedPixels.name, imageCache.getRedImage());
-                    publish(created);
-                    logger.log(Level.INFO, "Task: RedPixels, Done");
-                    return created;
-                }
-            });
-            bookandStartTask(stack, new RecursiveTask<Pair<String, BufferedImage>>() {
-                @Override
-                protected Pair<String, BufferedImage> compute() {
-                    logger.log(Level.INFO, "Start AlphaPixels Task");
-                    var created = new Pair<>(TransformAnalysis.AlphaPixels.name, imageCache.getAlphaImage());
-                    publish(created);
-                    logger.log(Level.INFO, "Task: AlphaPixels, Done");
-                    return created;
-                }
-            });
-            logger.log(Level.INFO, "Waiting for the tasks");
-            while (!stack.isEmpty() && !isCancelled()) {
-                var popped = stack.pop();
-                list.add(popped.join());
+            startTask("HSVInversions", () -> getHSVInversions());
+            startTask("BlueBits", () -> getImagePerBit("Blue Bit %d", bit -> imageCache.getBlueForIndex(bit, Color.BLUE)));
+            startTask("GreenBits", () -> getImagePerBit("Green Bit %d", bit -> imageCache.getGreenForIndex(bit, Color.GREEN)));
+            startTask("RedBits", () -> getImagePerBit("Red Bit %d", bit -> imageCache.getRedForIndex(bit, Color.RED)));
+            if (imageHolder.hasAlpha()) {
+                startTask("AlphaBits", () -> getImagePerBit("Alpha Bit %d", bit -> imageCache.getAlphaForIndex(bit, Color.BLACK)));
             }
-            while (!stackListResult.isEmpty() && !isCancelled()) {
-                var popped = stackListResult.pop();
-                list.addAll(popped.join());
+            if (imageHolder.hasLowGrayBits()) {
+                startTask("LowGrayBits", () -> getImagePerBit("Low Gray Bit %d (of 16 bits)", bit -> imageCache.getLowGrayForIndex(bit)));
+            }
+            startTask(TransformAnalysis.OriginalImage, () -> getUnEditedCopy());
+            startTask(TransformAnalysis.GreyMap, () -> transformSymmetricPixels(Color.BLACK));
+            startTask(TransformAnalysis.GreyScale, () -> getGrayScaleCopy());
+            startTask(TransformAnalysis.FirstQuarterImage, () -> quarterOfByte(0));
+            startTask(TransformAnalysis.SecondQuarterImage, () -> quarterOfByte(1));
+            startTask(TransformAnalysis.ThirdQuarterImage, () -> quarterOfByte(2));
+            startTask(TransformAnalysis.FourthQuarterImage, () -> quarterOfByte(3));
+            startTask(TransformAnalysis.XorInversion, () -> inversionRGB());
+            startTask(TransformAnalysis.BluePixels, () -> imageCache.getBlueImage());
+            startTask(TransformAnalysis.GreenPixels, () -> imageCache.getGreenImage());
+            startTask(TransformAnalysis.RedPixels, () -> imageCache.getRedImage());
+            startTask(TransformAnalysis.AlphaPixels, () -> imageCache.getAlphaImage());
+            logger.log(Level.INFO, "Waiting for the tasks");
+            while (!tasks.isEmpty() && !isCancelled()) {
+                list.addAll(tasks.pop().join());
             }
             if (isCancelled()) {
-                while (!stack.isEmpty()) {
-                    stack.pop().cancel(true);
-                }
-                while (!stackListResult.isEmpty()) {
-                    stackListResult.pop().cancel(true);
+                while (!tasks.isEmpty()) {
+                    tasks.pop().cancel(true);
                 }
             }
             logger.log(Level.INFO, "All the tasks ended");
@@ -924,12 +671,7 @@ public class StegnoAnalyzer {
          * its result is not used.
          */
         public synchronized void stopAnalysis() {
-            stack.forEach((t) -> {
-                t.cancel(true);
-            });
-            stackListResult.forEach((t) -> {
-                t.cancel(true);
-            });
+            tasks.forEach(task -> task.cancel(true));
             cancel(true);
         }
 
