@@ -14,10 +14,12 @@ import com.aeongames.stegsolveplus.ui.tabcomponents.TabStatus;
 import java.awt.image.BufferedImage;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Arrays;
 import java.util.concurrent.Callable;
 import java.util.concurrent.FutureTask;
 import javax.imageio.ImageIO;
 import javax.swing.SwingUtilities;
+import javax.swing.Timer;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -75,12 +77,33 @@ class TabStatusTest {
         assertFalse(inWindow(tab::isBusy), "the tab is still busy");
     }
 
+    private boolean isMoving() {
+        return assertDoesNotThrow(() -> {
+            var timer = JStegnoTabbedPane.class.getDeclaredField("signTimer");
+            timer.setAccessible(true);
+            return ((Timer) timer.get(pane)).isRunning();
+        });
+    }
+
+    private static int[] paint(TabStatus status) {
+        var image = new BufferedImage(status.getIconWidth(), status.getIconHeight(), BufferedImage.TYPE_INT_ARGB);
+        var graphics = image.createGraphics();
+        status.paintIcon(null, graphics, 0, 0);
+        graphics.dispose();
+        return image.getRGB(0, 0, image.getWidth(), image.getHeight(), null, 0, image.getWidth());
+    }
+
     /**
      * Call it in the thread of the window.
      */
     private void assertSign(TabStatus expected, int index) {
         assertEquals(expected, ((Tab) pane.getComponentAt(index)).getStatus());
         assertEquals(expected, ((TabClose) pane.getTabComponentAt(index)).getIcon());
+        boolean someWork = false;
+        for (int i = 0; i < pane.getTabCount(); i++) {
+            someWork |= ((Tab) pane.getComponentAt(i)).getStatus() == TabStatus.WORKING;
+        }
+        assertEquals(someWork, isMoving(), "the signs move only while a tab is working");
         assertTrue(pane.getToolTipTextAt(index).endsWith("(" + expected.getDescription() + ")"), pane.getToolTipTextAt(index));
     }
 
@@ -146,6 +169,27 @@ class TabStatusTest {
             assertEquals("1.good.png", pane.getTitleAt(0));
             assertSign(TabStatus.READY, 0);
             assertSign(TabStatus.ERROR, 1);
+            return null;
+        });
+    }
+
+    @Test
+    void onlyTheSignOfTheWorkTurns() throws Exception {
+        for (var status : TabStatus.values()) {
+            var before = paint(status);
+            Thread.sleep(250);
+            assertEquals(status != TabStatus.WORKING, Arrays.equals(before, paint(status)), status.name());
+        }
+    }
+
+    @Test
+    void theMovementStopsIfTheTabIsClosedWhileItWorks() throws Exception {
+        var tab = addAndLoad(image("a.png"));
+        inWindow(() -> {
+            tab.setBusy();
+            assertTrue(isMoving());
+            pane.removeTabAt(0);
+            assertFalse(isMoving());
             return null;
         });
     }

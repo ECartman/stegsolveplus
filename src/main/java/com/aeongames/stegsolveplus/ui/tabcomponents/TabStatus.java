@@ -24,12 +24,15 @@ import javax.swing.Icon;
  */
 public enum TabStatus implements Icon {
     /**
-     * It loads or analyzes something. The sign is an open blue circle.
+     * It loads or analyzes something. The sign is an open blue circle
+     * that turns. The pane must paint it again to show the movement.
      */
     WORKING("Working", new Color(0x5AA9FF)) {
         @Override
         void paintSign(Graphics2D g2) {
-            g2.draw(new Arc2D.Float(2, 2, 10, 10, 90, 270, Arc2D.OPEN));
+            //The time gives the position, so all the signs turn together, also if a paint is late.
+            long millis = System.nanoTime() / 1_000_000 % TURN_MILLIS;
+            g2.draw(new Arc2D.Float(2, 2, 10, 10, 90 - 360f * millis / TURN_MILLIS, 270, Arc2D.OPEN));
         }
     },
     /**
@@ -59,6 +62,10 @@ public enum TabStatus implements Icon {
     };
 
     private static final int SIGN_SIZE = 14;
+    /**
+     * How long a complete turn of the sign takes.
+     */
+    private static final int TURN_MILLIS = 1000;
     /**
      * The space between the sign and the title.
      */

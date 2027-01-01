@@ -11,7 +11,9 @@ import com.aeongames.edi.utils.visual.panels.JAeonTabPane;
 import java.awt.Component;
 import java.beans.PropertyChangeListener;
 import java.util.Objects;
+import java.util.stream.IntStream;
 import javax.swing.Icon;
+import javax.swing.Timer;
 
 /**
  * A tabbed pane that supports the TabClose component, a background image, and
@@ -27,6 +29,11 @@ public class JStegnoTabbedPane extends JAeonTabPane {
      * Shows the new status of a tab in its title.
      */
     private final PropertyChangeListener statusListener = evt -> updateTabTitles(indexOfComponent((Component) evt.getSource()));
+
+    /**
+     * Paints the signs that move. It runs only while a tab is working.
+     */
+    private final Timer signTimer = new Timer(50, evt -> repaintWorkingSigns());
 
     /**
      * {@inheritDoc}
@@ -95,5 +102,18 @@ public class JStegnoTabbedPane extends JAeonTabPane {
                 tabClose.update();
             }
         }
+        if (IntStream.range(0, getTabCount()).anyMatch(this::isWorking)) {
+            signTimer.start();
+        } else {
+            signTimer.stop();
+        }
+    }
+
+    private boolean isWorking(int index) {
+        return getComponentAt(index) instanceof Tab tab && tab.getStatus() == TabStatus.WORKING;
+    }
+
+    private void repaintWorkingSigns() {
+        IntStream.range(0, getTabCount()).filter(this::isWorking).forEach(index -> getTabComponentAt(index).repaint());
     }
 }
