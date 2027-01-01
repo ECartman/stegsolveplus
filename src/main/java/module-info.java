@@ -7,8 +7,9 @@
  * 
  */
 /*
-Metadata Extractor has a module name, but it is not a real module (it does not have a module-info). 
-so we need to abstain from using the Module functionality. */
+ * Metadata Extractor has a module name, but it is not a real module (it does
+ * not have a module-info). So we cannot use the modules.
+ */
 module StegnoSolverPlus {
     requires java.base;
     requires transitive java.desktop;

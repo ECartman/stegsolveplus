@@ -101,7 +101,7 @@ class SearchThreadTest {
     @Test
     void theWindowDoesNotWaitForTheSearchOfADrop() throws Exception {
         assertTrue(drop(new StringSelection("https://a.com/x.png")));
-        //the drop ended, and the search still waits
+        //The drop ended, and the search still waits.
         assertTrue(results.isEmpty());
         canContinue.countDown();
         assertInstanceOf(SearchResult.Links.class, next());
@@ -138,7 +138,7 @@ class SearchThreadTest {
             Thread.sleep(5);
         }
         assertTrue(drop(new StringSelection("https://a.com/second.png")));
-        //time for a wrong second search to start
+        //Time for a wrong second search to start.
         Thread.sleep(200);
         assertEquals(1, searchThreads.size());
         canContinue.countDown();

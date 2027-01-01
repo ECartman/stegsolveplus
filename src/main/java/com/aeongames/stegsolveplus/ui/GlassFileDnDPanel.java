@@ -20,13 +20,14 @@ import java.util.function.Predicate;
  */
 public class GlassFileDnDPanel extends javax.swing.JPanel {
 
-    private short Alphalevel;
-    private float ImageAlpha;
+    private short alphaLevel;
+    private float imageAlpha;
     private final Predicate<Component> dndHelper;
 
     /**
-     * Creates new form GlassFileDnDpanel
-     * @param helper
+     * Creates new form GlassFileDnDPanel.
+     *
+     * @param helper receives this panel when it must not accept drops anymore
      */
     public GlassFileDnDPanel(Predicate<Component> helper) {
         initComponents();
@@ -35,21 +36,21 @@ public class GlassFileDnDPanel extends javax.swing.JPanel {
     
 
     /**
-     * this sets the panel to be visible HOWEVER fully transparent.
+     * Makes the panel visible, BUT completely transparent.
      *
-     * @param Invisible
+     * @param invisible true for completely transparent
      */
-    public void setInvisible(boolean Invisible) {
-        var alpha = translucentImagedPanel1.getpanelAlpha();
+    public void setInvisible(boolean invisible) {
+        var alpha = translucentImagedPanel1.getPanelAlpha();
         if (alpha != 0) {
-            Alphalevel = alpha;
+            alphaLevel = alpha;
         }
-        var alphaimg = translucentImagedPanel1.getImageAlphaLevel();
-        if (alphaimg != 0) {
-            ImageAlpha = alphaimg;
+        var alphaImage = translucentImagedPanel1.getImageAlphaLevel();
+        if (alphaImage != 0) {
+            imageAlpha = alphaImage;
         }
-        translucentImagedPanel1.setPanelTransparency(Invisible ? 0 : Alphalevel);
-        translucentImagedPanel1.setImageTransparency(Invisible ? 0 : ImageAlpha);
+        translucentImagedPanel1.setPanelTransparency(invisible ? 0 : alphaLevel);
+        translucentImagedPanel1.setImageTransparency(invisible ? 0 : imageAlpha);
     }
 
     @Override

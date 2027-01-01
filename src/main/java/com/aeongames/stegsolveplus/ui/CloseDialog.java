@@ -12,34 +12,34 @@ import java.awt.Image;
 import javax.swing.ImageIcon;
 
 /**
- *  a Simple Close dialog to confirm wherever or not to exit. 
- *  is up to the called on how to proceed. 
- *  Sample usage: 
+ * A simple dialog to confirm whether to exit. It is up to the caller how to
+ * proceed.
+ *
+ * Sample usage:
  * <pre>
- * {@code 
- * CloseDialog Dialog = new CloseDialog(this, true);
- * Dialog.setLocationRelativeTo(<FRAME_REF>);
- * Dialog.setVisible(true);
- * if (Dialog.getSelectedOption() == CloseDialog.RET_EXIT) {
- *     //DO Whatever you desire when Exit was selected. 
+ * {@code
+ * CloseDialog dialog = new CloseDialog(this, true);
+ * dialog.setLocationRelativeTo(<FRAME_REF>);
+ * dialog.setVisible(true);
+ * if (dialog.getSelectedOption() == CloseDialog.RET_EXIT) {
+ *     //Do what you want when Exit was selected.
+ * } else if (dialog.getSelectedOption() == CloseDialog.RET_CANCEL) {
+ *     //Do what you want for Cancel.
  * }
- * else if(Dialog.getSelectedOption() == CloseDialog.RET_CANCEL){
- *      //DO whatever is desired for Cancel 
- * }
- * //NOTE: currently this class only support 2 States. EXIT or CANCEL
+ * //NOTE: this class supports only 2 states: EXIT or CANCEL.
  * }
  * </pre>
- * 
+ *
  * @author cartman
  */
 public class CloseDialog extends javax.swing.JDialog {
     private java.util.ResourceBundle bundle = java.util.ResourceBundle.getBundle("com/aeongames/stegsolveplus/text/app"); // NOI18N
     /**
-     * A return status code - returned if Cancel button has been pressed
+     * The status code when the Cancel button was pressed.
      */
     public static final int RET_CANCEL = 0;
     /**
-     * A return status code - returned if EXIT button has been pressed
+     * The status code when the Exit button was pressed.
      */
     public static final int RET_EXIT = 1;
 
@@ -87,7 +87,7 @@ public class CloseDialog extends javax.swing.JDialog {
         setResizable(false);
         addWindowListener(new java.awt.event.WindowAdapter() {
             public void windowClosing(java.awt.event.WindowEvent evt) {
-                CloseDialog(evt);
+                closeDialog(evt);
             }
         });
 
@@ -147,9 +147,9 @@ public class CloseDialog extends javax.swing.JDialog {
     pack();
     }// </editor-fold>//GEN-END:initComponents
 
-    private void CloseDialog(java.awt.event.WindowEvent evt) {//GEN-FIRST:event_CloseDialog
+    private void closeDialog(java.awt.event.WindowEvent evt) {//GEN-FIRST:event_closeDialog
         doClose(RET_CANCEL);
-    }//GEN-LAST:event_CloseDialog
+    }//GEN-LAST:event_closeDialog
 
     private void btExitActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btExitActionPerformed
       doClose(RET_EXIT);

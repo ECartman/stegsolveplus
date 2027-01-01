@@ -49,68 +49,67 @@ import com.aeongames.stegsolveplus.ui.tabcomponents.JStegnoTabbedPane;
 import com.aeongames.edi.utils.datatransfer.dnd.DragDropEventListener;
 
 /**
- * the Main Windows(frame) for the application. this application is intended to
- * have as few windows as possible and most data to be review within tabs on the
- * Main Windows. with the exceptions of "opening files" and a few particular
- * exceptions.
+ * The main window (frame) of the application. This application should have as
+ * few windows as possible, and most data is reviewed in the tabs of the main
+ * window. There are a few exceptions, for example to open files.
  *
  * @author Eduardo Vindas
  */
 public class MainFrame extends javax.swing.JFrame {
     /**
-     * the application Icon.
+     * The icon of the application.
      */
-    public static ImageIcon APP_ICON = LoadAppIcon();
+    public static ImageIcon APP_ICON = loadAppIcon();
     /**
-     * UI logger for the whole app.
+     * The UI logger for the whole app.
      */
-    public static final Logger UIlogger = LoggingHelper.getLogger("StegnoUI");
+    public static final Logger uiLogger = LoggingHelper.getLogger("StegnoUI");
     /**
-     * loads the Icon for this application.
+     * Loads the icon of this application.
      *
-     * @return the image or null if invalid.
+     * @return the image, or null if it is not valid.
      */
-    private static ImageIcon LoadAppIcon() {
+    private static ImageIcon loadAppIcon() {
         var resource = MainFrame.class.getResource("/com/aeongames/stegsolveplus/ui/OIG3.jpg");
         return resource == null ? null : new javax.swing.ImageIcon(resource);
     }
     /**
-     * Drag and Drop Helper to handle Drag And Drop if images and Assets from
-     * the Environment.(OS)
+     * Handles the drag and drop of images and files from the environment (OS).
      */
-    private DragAndDropHelper DragAndDrophelper;
+    private DragAndDropHelper dragAndDropHelper;
     /**
-     * reads the images of drag and drop, and of the clipboard.
+     * Reads the images of drag and drop, and of the clipboard.
      */
-    private final ImageTransferProcessor ImageProcessor = new ImageTransferProcessor(getImageCallback());
+    private final ImageTransferProcessor imageProcessor = new ImageTransferProcessor(getImageCallback());
     /**
-     * how many images without a file or a link were opened. used for their name.
+     * How many images without a file or a link were opened. It is used for
+     * their names.
      */
-    private int MemoryImages = 0;
+    private int memoryImages = 0;
     /**
      * A longer link is cut in the question, so the dialog is not too wide.
      */
     private static final int MAX_SHOWN_LINK = 100;
-    private final FrameStateBind UIPojos;
+    private final FrameStateBind uiPojos;
     /**
-     * Is below the menu, and is visible only while a slow search works.
+     * It is below the menu, and it is visible only while a slow search works.
      */
     private final ImageLookupBar lookupBar = new ImageLookupBar();
-    private final PropertyChangeListener BusyStateCallback;
+    private final PropertyChangeListener busyStateCallback;
 
     /**
      * Creates new form MainFrame
      */
     public MainFrame() {
-        BusyStateCallback = getBusyStateCallback();
+        busyStateCallback = getBusyStateCallback();
         initComponents();
         addLookupBar();
         if (APP_ICON != null) {
             this.setIconImage(APP_ICON.getImage());
         }
-        UIPojos = new FrameStateBind(MainTabPane);
-        UIPojos.bindEnabledComp(MOpenFile, MOpenLink, MOpenClipboard);
-        EnableDragAndDrop();
+        uiPojos = new FrameStateBind(mainTabPane);
+        uiPojos.bindEnabledComp(openFileMenuItem, openLinkMenuItem, openClipboardMenuItem);
+        enableDragAndDrop();
     }
 
     /**
@@ -120,29 +119,29 @@ public class MainFrame extends javax.swing.JFrame {
     private void addLookupBar() {
         getContentPane().setLayout(new BorderLayout());
         getContentPane().add(lookupBar, BorderLayout.NORTH);
-        getContentPane().add(MainTabPane, BorderLayout.CENTER);
+        getContentPane().add(mainTabPane, BorderLayout.CENTER);
     }
 
     private PropertyChangeListener getBusyStateCallback() {
         return (evt) -> {
             if (evt.getPropertyName().equals(InvestigationTab.ChangeProperties.BUSY) && evt.getSource() instanceof InvestigationTab) {
-                UIPojos.updateFrameEnabled();
+                uiPojos.updateFrameEnabled();
             }
         };
     }
 
     /**
-     * shows a Panel asking for the link to be input
+     * Shows a dialog that asks for the link.
      *
-     * @return the String of the Input value
+     * @return the text that the user typed.
      */
     private String getLinkFromPrompt() {
-        var UIresponse = JOptionPane.showInputDialog(this,
+        var response = JOptionPane.showInputDialog(this,
                 "Please enter the URL of an image",
                 "URL Request", JOptionPane.QUESTION_MESSAGE,
                 new ImageIcon(this.getIconImage().getScaledInstance(50, 50, Image.SCALE_FAST),
                         "AppIcon"), null, null);
-        return UIresponse == null ? null : UIresponse.toString().strip();
+        return response == null ? null : response.toString().strip();
     }
 
     /**
@@ -153,23 +152,23 @@ public class MainFrame extends javax.swing.JFrame {
     // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
     private void initComponents() {
 
-        MainTabPane = new com.aeongames.stegsolveplus.ui.tabcomponents.JStegnoTabbedPane();
-        MainMenu = new javax.swing.JMenuBar();
-        FileMenu = new javax.swing.JMenu();
-        MOpenFile = new javax.swing.JMenuItem();
-        MOpenLink = new javax.swing.JMenuItem();
-        MOpenClipboard = new javax.swing.JMenuItem();
+        mainTabPane = new com.aeongames.stegsolveplus.ui.tabcomponents.JStegnoTabbedPane();
+        mainMenu = new javax.swing.JMenuBar();
+        fileMenu = new javax.swing.JMenu();
+        openFileMenuItem = new javax.swing.JMenuItem();
+        openLinkMenuItem = new javax.swing.JMenuItem();
+        openClipboardMenuItem = new javax.swing.JMenuItem();
         jSeparator1 = new javax.swing.JPopupMenu.Separator();
-        MbExit = new javax.swing.JMenuItem();
+        exitMenuItem = new javax.swing.JMenuItem();
         jMenu1 = new javax.swing.JMenu();
-        MOrunAnalysis = new javax.swing.JMenuItem();
+        runAnalysisMenuItem = new javax.swing.JMenuItem();
         jMenuItem1 = new javax.swing.JMenuItem();
         jMenu2 = new javax.swing.JMenu();
         jMenuItem2 = new javax.swing.JMenuItem();
         jMenuItem3 = new javax.swing.JMenuItem();
         executeGC = new javax.swing.JMenuItem();
-        MenuHelp = new javax.swing.JMenu();
-        MOabout = new javax.swing.JMenuItem();
+        helpMenu = new javax.swing.JMenu();
+        aboutMenuItem = new javax.swing.JMenuItem();
 
         setDefaultCloseOperation(javax.swing.WindowConstants.DO_NOTHING_ON_CLOSE);
         java.util.ResourceBundle bundle = java.util.ResourceBundle.getBundle("com/aeongames/stegsolveplus/text/app"); // NOI18N
@@ -182,70 +181,70 @@ public class MainFrame extends javax.swing.JFrame {
             }
         });
 
-        MainTabPane.setBackgroundPolicy(ImageScaleComponents.SCALE_ALWAYS);
-        MainTabPane.addPropertyChangeListener(new java.beans.PropertyChangeListener() {
+        mainTabPane.setBackgroundPolicy(ImageScaleComponents.SCALE_ALWAYS);
+        mainTabPane.addPropertyChangeListener(new java.beans.PropertyChangeListener() {
             public void propertyChange(java.beans.PropertyChangeEvent evt) {
-                MainTabPanePropertyChange(evt);
+                mainTabPanePropertyChange(evt);
             }
         });
 
-        FileMenu.setText("File");
-        FileMenu.setToolTipText("File menu");
+        fileMenu.setText("File");
+        fileMenu.setToolTipText("File menu");
 
-        MOpenFile.setAccelerator(javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_O, java.awt.event.InputEvent.CTRL_DOWN_MASK));
-        MOpenFile.setIcon(new javax.swing.ImageIcon(getClass().getResource("/com/aeongames/stegsolveplus/ui/file_open_20dp_opsz20.png"))); // NOI18N
-        MOpenFile.setText("Open File");
-        MOpenFile.addActionListener(new java.awt.event.ActionListener() {
+        openFileMenuItem.setAccelerator(javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_O, java.awt.event.InputEvent.CTRL_DOWN_MASK));
+        openFileMenuItem.setIcon(new javax.swing.ImageIcon(getClass().getResource("/com/aeongames/stegsolveplus/ui/file_open_20dp_opsz20.png"))); // NOI18N
+        openFileMenuItem.setText("Open File");
+        openFileMenuItem.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
-                MOpenFileActionPerformed(evt);
+                openFileMenuItemActionPerformed(evt);
             }
         });
-        FileMenu.add(MOpenFile);
+        fileMenu.add(openFileMenuItem);
 
-        MOpenLink.setAccelerator(javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_L, java.awt.event.InputEvent.CTRL_DOWN_MASK));
-        MOpenLink.setIcon(new javax.swing.ImageIcon(getClass().getResource("/com/aeongames/stegsolveplus/ui/link.png"))); // NOI18N
-        MOpenLink.setText("Open Link");
-        MOpenLink.addActionListener(new java.awt.event.ActionListener() {
+        openLinkMenuItem.setAccelerator(javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_L, java.awt.event.InputEvent.CTRL_DOWN_MASK));
+        openLinkMenuItem.setIcon(new javax.swing.ImageIcon(getClass().getResource("/com/aeongames/stegsolveplus/ui/link.png"))); // NOI18N
+        openLinkMenuItem.setText("Open Link");
+        openLinkMenuItem.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
-                MOpenLinkActionPerformed(evt);
+                openLinkMenuItemActionPerformed(evt);
             }
         });
-        FileMenu.add(MOpenLink);
+        fileMenu.add(openLinkMenuItem);
 
-        MOpenClipboard.setAccelerator(javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_V, java.awt.event.InputEvent.CTRL_DOWN_MASK));
-        MOpenClipboard.setIcon(new javax.swing.ImageIcon(getClass().getResource("/com/aeongames/stegsolveplus/ui/paste.png"))); // NOI18N
-        MOpenClipboard.setText("Open Clipboard");
-        MOpenClipboard.addActionListener(new java.awt.event.ActionListener() {
+        openClipboardMenuItem.setAccelerator(javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_V, java.awt.event.InputEvent.CTRL_DOWN_MASK));
+        openClipboardMenuItem.setIcon(new javax.swing.ImageIcon(getClass().getResource("/com/aeongames/stegsolveplus/ui/paste.png"))); // NOI18N
+        openClipboardMenuItem.setText("Open Clipboard");
+        openClipboardMenuItem.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
-                MOpenClipboardActionPerformed(evt);
+                openClipboardMenuItemActionPerformed(evt);
             }
         });
-        FileMenu.add(MOpenClipboard);
-        FileMenu.add(jSeparator1);
+        fileMenu.add(openClipboardMenuItem);
+        fileMenu.add(jSeparator1);
 
-        MbExit.setAccelerator(javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_F4, java.awt.event.InputEvent.ALT_DOWN_MASK));
-        MbExit.setIcon(new javax.swing.ImageIcon(getClass().getResource("/com/aeongames/stegsolveplus/ui/exitsmall.png"))); // NOI18N
-        MbExit.setText(String.format("Exit %s",bundle.getString("app.name.short"))
+        exitMenuItem.setAccelerator(javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_F4, java.awt.event.InputEvent.ALT_DOWN_MASK));
+        exitMenuItem.setIcon(new javax.swing.ImageIcon(getClass().getResource("/com/aeongames/stegsolveplus/ui/exitsmall.png"))); // NOI18N
+        exitMenuItem.setText(String.format("Exit %s",bundle.getString("app.name.short"))
         );
-        MbExit.addActionListener(new java.awt.event.ActionListener() {
+        exitMenuItem.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
-                MbExitActionPerformed(evt);
+                exitMenuItemActionPerformed(evt);
             }
         });
-        FileMenu.add(MbExit);
+        fileMenu.add(exitMenuItem);
 
-        MainMenu.add(FileMenu);
+        mainMenu.add(fileMenu);
 
         jMenu1.setText("Analysis Actions");
 
-        MOrunAnalysis.setAccelerator(javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_F7, 0));
-        MOrunAnalysis.setText("Run Analysis");
-        MOrunAnalysis.addActionListener(new java.awt.event.ActionListener() {
+        runAnalysisMenuItem.setAccelerator(javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_F7, 0));
+        runAnalysisMenuItem.setText("Run Analysis");
+        runAnalysisMenuItem.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
-                MOrunAnalysisActionPerformed(evt);
+                runAnalysisMenuItemActionPerformed(evt);
             }
         });
-        jMenu1.add(MOrunAnalysis);
+        jMenu1.add(runAnalysisMenuItem);
 
         jMenuItem1.setAccelerator(javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_F8, 0));
         jMenuItem1.setText("Read Image Text");
@@ -256,7 +255,7 @@ public class MainFrame extends javax.swing.JFrame {
         });
         jMenu1.add(jMenuItem1);
 
-        MainMenu.add(jMenu1);
+        mainMenu.add(jMenu1);
 
         jMenu2.setText("External Actions");
 
@@ -287,35 +286,35 @@ public class MainFrame extends javax.swing.JFrame {
         });
         jMenu2.add(executeGC);
 
-        MainMenu.add(jMenu2);
+        mainMenu.add(jMenu2);
 
-        MenuHelp.setText("Help");
-        MenuHelp.setToolTipText("");
+        helpMenu.setText("Help");
+        helpMenu.setToolTipText("");
 
-        MOabout.setAccelerator(javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_F12, 0));
-        MOabout.setIcon(new ImageIcon(APP_ICON.getImage().getScaledInstance(25,25, Image.SCALE_FAST),"app icon"));
-        MOabout.setText(String.format("About %s",bundle.getString("app.name.short"))
+        aboutMenuItem.setAccelerator(javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_F12, 0));
+        aboutMenuItem.setIcon(new ImageIcon(APP_ICON.getImage().getScaledInstance(25,25, Image.SCALE_FAST),"app icon"));
+        aboutMenuItem.setText(String.format("About %s",bundle.getString("app.name.short"))
         );
-        MOabout.addActionListener(new java.awt.event.ActionListener() {
+        aboutMenuItem.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
-                CallAboutWin(evt);
+                showAboutWindow(evt);
             }
         });
-        MenuHelp.add(MOabout);
+        helpMenu.add(aboutMenuItem);
 
-        MainMenu.add(MenuHelp);
+        mainMenu.add(helpMenu);
 
-        setJMenuBar(MainMenu);
+        setJMenuBar(mainMenu);
 
         javax.swing.GroupLayout layout = new javax.swing.GroupLayout(getContentPane());
         getContentPane().setLayout(layout);
         layout.setHorizontalGroup(
             layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addComponent(MainTabPane, javax.swing.GroupLayout.DEFAULT_SIZE, 1006, Short.MAX_VALUE)
+            .addComponent(mainTabPane, javax.swing.GroupLayout.DEFAULT_SIZE, 1006, Short.MAX_VALUE)
         );
         layout.setVerticalGroup(
             layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addComponent(MainTabPane, javax.swing.GroupLayout.DEFAULT_SIZE, 589, Short.MAX_VALUE)
+            .addComponent(mainTabPane, javax.swing.GroupLayout.DEFAULT_SIZE, 589, Short.MAX_VALUE)
         );
 
         setSize(new java.awt.Dimension(1022, 620));
@@ -324,13 +323,13 @@ public class MainFrame extends javax.swing.JFrame {
 
     // <editor-fold defaultstate="collapsed" desc="Menu Triggers">
     /**
-     * trigger by click on Open Action on the Menu bar.
+     * Called by a click on "Open File" in the menu bar.
      *
      * @param evt not used
      */
-    private void MOpenFileActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_MOpenFileActionPerformed
-        UIPojos.runWithFrameDisabled(this::openFiles);
-    }//GEN-LAST:event_MOpenFileActionPerformed
+    private void openFileMenuItemActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_openFileMenuItemActionPerformed
+        uiPojos.runWithFrameDisabled(this::openFiles);
+    }//GEN-LAST:event_openFileMenuItemActionPerformed
 
     /**
      * @return true if the files are still being opened in another thread.
@@ -338,7 +337,7 @@ public class MainFrame extends javax.swing.JFrame {
     private boolean openFiles() {
         JFileChooser fileChooser = new JFileChooser(System.getProperty("user.dir"));
         var list2 = StegnoAnalyzer.ValidImagesFiles;
-        fileChooser.setFileFilter(new FileNameExtensionFilter(ValidFileTypes(list2), list2));
+        fileChooser.setFileFilter(new FileNameExtensionFilter(validFileTypes(list2), list2));
         fileChooser.setMultiSelectionEnabled(true);
         int rVal = fileChooser.showOpenDialog(this);
         System.setProperty("user.dir", fileChooser.getCurrentDirectory().getAbsolutePath());
@@ -348,9 +347,9 @@ public class MainFrame extends javax.swing.JFrame {
         return false;
     }
 
-    private void MOpenLinkActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_MOpenLinkActionPerformed
-        UIPojos.runWithFrameDisabled(() -> openLink(getLinkFromPrompt()));
-    }//GEN-LAST:event_MOpenLinkActionPerformed
+    private void openLinkMenuItemActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_openLinkMenuItemActionPerformed
+        uiPojos.runWithFrameDisabled(() -> openLink(getLinkFromPrompt()));
+    }//GEN-LAST:event_openLinkMenuItemActionPerformed
 
     /**
      * @return true if the link is a file that is still being opened in another
@@ -362,7 +361,7 @@ public class MainFrame extends javax.swing.JFrame {
         }
         var links = TextResolver.toLinks(response);
         if (links.isEmpty()) {
-            showNothingToOpen("This text is not a valid link, or a file that exists.");
+            showNothingToOpen("This text is not a valid link or an existing file.");
             return false;
         }
         var files = links.stream().map(TextResolver::toFile).filter(Objects::nonNull).toList();
@@ -431,23 +430,23 @@ public class MainFrame extends javax.swing.JFrame {
                 "Open links", JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE) == JOptionPane.YES_OPTION;
     }
 
-    private void MainTabPanePropertyChange(java.beans.PropertyChangeEvent evt) {//GEN-FIRST:event_MainTabPanePropertyChange
+    private void mainTabPanePropertyChange(java.beans.PropertyChangeEvent evt) {//GEN-FIRST:event_mainTabPanePropertyChange
         if (JStegnoTabbedPane.TAB_REMOVED_EVT.equals(evt.getPropertyName())) {
-            if ((int) evt.getNewValue() == 0) {//this should never be null. 
-                EnableDragAndDrop();
+            if ((int) evt.getNewValue() == 0) {//This should never be null.
+                enableDragAndDrop();
             }
         }
-    }//GEN-LAST:event_MainTabPanePropertyChange
+    }//GEN-LAST:event_mainTabPanePropertyChange
 
-    private void MOpenClipboardActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_MOpenClipboardActionPerformed
-        UIPojos.runWithFrameDisabled(() -> openClipboard(getToolkit().getSystemClipboard()));
-    }//GEN-LAST:event_MOpenClipboardActionPerformed
+    private void openClipboardMenuItemActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_openClipboardMenuItemActionPerformed
+        uiPojos.runWithFrameDisabled(() -> openClipboard(getToolkit().getSystemClipboard()));
+    }//GEN-LAST:event_openClipboardMenuItemActionPerformed
 
     /**
      * @return true, because the clipboard is read in another thread.
      */
     boolean openClipboard(Clipboard clipboard) {
-        var reader = new ClipboardReader(clipboard, ImageProcessor);
+        var reader = new ClipboardReader(clipboard, imageProcessor);
         new SwingWorker<Void, Void>() {
             @Override
             protected Void doInBackground() {
@@ -459,15 +458,15 @@ public class MainFrame extends javax.swing.JFrame {
     }
 
     private void formWindowClosing(java.awt.event.WindowEvent evt) {//GEN-FIRST:event_formWindowClosing
-        CloseRequested();
+        closeRequested();
     }//GEN-LAST:event_formWindowClosing
 
-    private void MbExitActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_MbExitActionPerformed
-        CloseRequested();
-    }//GEN-LAST:event_MbExitActionPerformed
+    private void exitMenuItemActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_exitMenuItemActionPerformed
+        closeRequested();
+    }//GEN-LAST:event_exitMenuItemActionPerformed
 
     private void jMenuItem2ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jMenuItem2ActionPerformed
-        if (MainTabPane.getSelectedComponent() instanceof InvestigationTab tab) {
+        if (mainTabPane.getSelectedComponent() instanceof InvestigationTab tab) {
             var resource = tab.getImageResource();
             if (resource instanceof Path file) {
                 try {
@@ -478,61 +477,61 @@ public class MainFrame extends javax.swing.JFrame {
                         Desktop.getDesktop().open(file.toFile());
                     }
                 } catch (IOException ex) {
-                    UIlogger.log(Level.INFO, "unable to open the file", ex);
+                    uiLogger.log(Level.INFO, "Unable to open the file", ex);
                 }
             } else if (resource != null) {
                 try {
                     Desktop.getDesktop().browse(URI.create(resource.toString()));
                 } catch (IOException ex) {
-                    UIlogger.log(Level.INFO, "unable to open the URL", ex);
+                    uiLogger.log(Level.INFO, "Unable to open the URL", ex);
                 }
             }
         }
     }//GEN-LAST:event_jMenuItem2ActionPerformed
 
     private void jMenuItem3ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jMenuItem3ActionPerformed
-        if (MainTabPane.getSelectedComponent() instanceof InvestigationTab tab) {
+        if (mainTabPane.getSelectedComponent() instanceof InvestigationTab tab) {
             var resource = tab.getImageResource();
             if (resource instanceof Path file) {
                 try {
                     Desktop.getDesktop().open(file.toFile());
                 } catch (IOException ex) {
-                    UIlogger.log(Level.INFO, "unable to open the file", ex);
+                    uiLogger.log(Level.INFO, "Unable to open the file", ex);
                 }
             } else if (resource != null) {
                 try {
                     Desktop.getDesktop().browse(URI.create(resource.toString()));
                 } catch (IOException ex) {
-                    UIlogger.log(Level.INFO, "unable to open the URL", ex);
+                    uiLogger.log(Level.INFO, "Unable to open the URL", ex);
                 }
             }
         }
     }//GEN-LAST:event_jMenuItem3ActionPerformed
 
-    private void CallAboutWin(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_CallAboutWin
+    private void showAboutWindow(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_showAboutWindow
         AboutWindow about = new AboutWindow(this, true);
         about.setLocationRelativeTo(this);
         about.setVisible(true);
-    }//GEN-LAST:event_CallAboutWin
+    }//GEN-LAST:event_showAboutWindow
 
-    private void MOrunAnalysisActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_MOrunAnalysisActionPerformed
-        if (MainTabPane.getSelectedComponent() instanceof InvestigationTab tab) {
+    private void runAnalysisMenuItemActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_runAnalysisMenuItemActionPerformed
+        if (mainTabPane.getSelectedComponent() instanceof InvestigationTab tab) {
             tab.startAnalysis();
         }
-    }//GEN-LAST:event_MOrunAnalysisActionPerformed
+    }//GEN-LAST:event_runAnalysisMenuItemActionPerformed
 
     private void executeGCActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_executeGCActionPerformed
      System.gc();
     }//GEN-LAST:event_executeGCActionPerformed
 
     private void jMenuItem1ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jMenuItem1ActionPerformed
-       if (MainTabPane.getSelectedComponent() instanceof InvestigationTab tab) {
-            tab.AnalyzeText();
+       if (mainTabPane.getSelectedComponent() instanceof InvestigationTab tab) {
+            tab.analyzeText();
         }
     }//GEN-LAST:event_jMenuItem1ActionPerformed
 // </editor-fold>
 
-    private String ValidFileTypes(String list2[]) {
+    private String validFileTypes(String list2[]) {
         var descriptor = new StringBuilder("Images (");
         for (int index = 0; index < list2.length; index++) {
             descriptor.append(list2[index]);
@@ -545,13 +544,12 @@ public class MainFrame extends javax.swing.JFrame {
     }
 
     /**
-     * Checks whenever or not the File can be used. if the file is ready. check
-     * if we already have a tab for it. and if we do changes the tab to that
-     * particular file
+     * Checks if the files can be used, and opens a tab for each one. If a file
+     * already has a tab, it shows that tab.
      */
-    private boolean loadImages(File[] selecteddata) {
-        var pathList = new ArrayList<Path>(selecteddata.length);        
-        for (var file : selecteddata) {
+    private boolean loadImages(File[] selectedFiles) {
+        var pathList = new ArrayList<Path>(selectedFiles.length);        
+        for (var file : selectedFiles) {
             pathList.add(file.toPath());
         }
         return loadImages(pathList);
@@ -561,12 +559,12 @@ public class MainFrame extends javax.swing.JFrame {
         if (requestedFiles.isEmpty()) {
             return false;
         }
-        //a copy, because the provided list might not allow changes.
-        final var FileList = new ArrayList<Path>(requestedFiles);
-        //do the fast check if already has a tab avail
-        for (var iterator = FileList.iterator(); iterator.hasNext();) {
+        //A copy, because the provided list might not allow changes.
+        final var fileList = new ArrayList<Path>(requestedFiles);
+        //Do the fast check first: is there already a tab for it?
+        for (var iterator = fileList.iterator(); iterator.hasNext();) {
             Path next = iterator.next();
-            if (CheckIfTabForPathExist(next)) {
+            if (hasTabForPath(next)) {
                 iterator.remove();
             }
         }
@@ -574,7 +572,7 @@ public class MainFrame extends javax.swing.JFrame {
             @Override
             protected Void doInBackground() throws Exception {
                 final var taskStack = new ConcurrentLinkedDeque<RecursiveTask<Pair<Path, Boolean>>>();
-                for (final var file : FileList) {
+                for (final var file : fileList) {
                     taskStack.push(new RecursiveTask<Pair<Path, Boolean>>() {
                         @Override
                         protected Pair<Path, Boolean> compute() {
@@ -605,54 +603,49 @@ public class MainFrame extends javax.swing.JFrame {
 
             @Override
             protected void done() {
-                UIPojos.updateFrameEnabled();
+                uiPojos.updateFrameEnabled();
             }
         }.execute();
         return true;
     }
 
     /**
-     * checks if there is already a Tab for the provided Path. if there is
-     * changes the focus to that Tab.
+     * Checks if there is already a tab for the provided path. If there is, it
+     * shows that tab.
      *
      * @param file the path to check
-     * @return true if found false otherwise.
+     * @return true if it was found, false otherwise.
      */
-    private boolean CheckIfTabForPathExist(final Path file) {
-        int tabindx;
-        if ((tabindx = hasTabforFile(file)) >= 0) {
-            MainTabPane.setSelectedIndex(tabindx);
+    private boolean hasTabForPath(final Path file) {
+        int tabIndex;
+        if ((tabIndex = hasTabForFile(file)) >= 0) {
+            mainTabPane.setSelectedIndex(tabIndex);
             return true;
         }
         return false;
     }
 
     /**
-     * Creates a new Tab for the specified Path. we assume the path:
-     * <pre>
-     * is not null.
-     * is valid path
-     * the underline file exist
-     * the underline file can be read
-     * </pre>
+     * Creates a new tab for the specified path. We assume that the path is
+     * valid and not null, and that its file exists and can be read.
      *
-     * @param file the path to use on analysis.
-     * @return true if the tab was successfully created false otherwise.
+     * @param file the file to analyze.
+     * @return true if the tab was created, false otherwise.
      */
     private boolean newFileTab(final Path file) {
         InvestigationTab tab = new InvestigationTab(file);
-        tab.addBusyListener(BusyStateCallback);
+        tab.addBusyListener(busyStateCallback);
         return addTab(tab);
     }
 
-    private boolean newURLTab(URL Link) {
-        int tabindx;
-        if ((tabindx = hasTabforLink(Link)) >= 0) {
-            MainTabPane.setSelectedIndex(tabindx);
+    private boolean newURLTab(URL link) {
+        int tabIndex;
+        if ((tabIndex = hasTabForLink(link)) >= 0) {
+            mainTabPane.setSelectedIndex(tabIndex);
             return false;
         }
-        var tab = new InvestigationTab(Link);
-        tab.addBusyListener(BusyStateCallback);
+        var tab = new InvestigationTab(link);
+        tab.addBusyListener(busyStateCallback);
         return addTab(tab);
     }
 
@@ -671,9 +664,9 @@ public class MainFrame extends javax.swing.JFrame {
      * @param result what was found.
      */
     private void showResult(SearchResult result) {
-        UIPojos.searchEnded();
-        lookupBar.update(UIPojos.getSearches());
-        UIPojos.runWithFrameDisabled(() -> switch (result) {
+        uiPojos.searchEnded();
+        lookupBar.update(uiPojos.getSearches());
+        uiPojos.runWithFrameDisabled(() -> switch (result) {
             case SearchResult.Files found -> {
                 showLimits(found.reachedLimits());
                 yield loadImages(found.files());
@@ -707,7 +700,7 @@ public class MainFrame extends javax.swing.JFrame {
     private void showLimits(Set<SearchResult.Limit> limits) {
         if (!limits.isEmpty()) {
             SwingUtilities.invokeLater(() -> JOptionPane.showMessageDialog(this,
-                    getLimitsText(limits) + "There can be more images.",
+                    getLimitsText(limits) + "There may be more images.",
                     "Not everything was opened", JOptionPane.INFORMATION_MESSAGE));
         }
     }
@@ -718,30 +711,30 @@ public class MainFrame extends javax.swing.JFrame {
      * @param create creates the tab with the provided name.
      */
     private void openMemoryImage(final Function<String, InvestigationTab> create) {
-        var tab = create.apply(String.format("Image %d", ++MemoryImages));
-        tab.addBusyListener(BusyStateCallback);
+        var tab = create.apply(String.format("Image %d", ++memoryImages));
+        tab.addBusyListener(busyStateCallback);
         addTab(tab);
     }
 
     private boolean addTab(InvestigationTab tab) {
-        boolean Tabcreated = false;
+        boolean tabCreated = false;
         if (tab != null) {
-            MainTabPane.add(tab);
-            MainTabPane.setSelectedComponent(tab);
+            mainTabPane.add(tab);
+            mainTabPane.setSelectedComponent(tab);
             if (getRootPane().getGlassPane() instanceof GlassFileDnDPanel panel) {
-                DragAndDrophelper.unRegisterTarget(panel);
+                dragAndDropHelper.unRegisterTarget(panel);
                 panel.setVisible(false);
             }
             tab.startLoad();
-            Tabcreated = true;
+            tabCreated = true;
         }
-        return Tabcreated;
+        return tabCreated;
     }
 
-    private int hasTabforFile(Path pathFile) {
-        for (var index = 0; index < MainTabPane.getTabCount(); index++) {
-            if (MainTabPane.getComponentAt(index) instanceof InvestigationTab tab) {
-                if (tab.IsAnalyzing(pathFile)) {
+    private int hasTabForFile(Path pathFile) {
+        for (var index = 0; index < mainTabPane.getTabCount(); index++) {
+            if (mainTabPane.getComponentAt(index) instanceof InvestigationTab tab) {
+                if (tab.isAnalyzing(pathFile)) {
                     return index;
                 }
             }
@@ -749,10 +742,10 @@ public class MainFrame extends javax.swing.JFrame {
         return -1;
     }
 
-    private int hasTabforLink(URL Link) {
-        for (var index = 0; index < MainTabPane.getTabCount(); index++) {
-            if (MainTabPane.getComponentAt(index) instanceof InvestigationTab tab) {
-                if (tab.IsAnalyzing(Link)) {
+    private int hasTabForLink(URL link) {
+        for (var index = 0; index < mainTabPane.getTabCount(); index++) {
+            if (mainTabPane.getComponentAt(index) instanceof InvestigationTab tab) {
+                if (tab.isAnalyzing(link)) {
                     return index;
                 }
             }
@@ -761,61 +754,58 @@ public class MainFrame extends javax.swing.JFrame {
     }
 
     /**
-     * Handles The UI Close Request to close the application. if the application
-     * is idle (and has no tabs) it proceed to close the window. otherwise if
-     * there are tabs. we show a Close Dialog to ask for confirmation to close
-     * the application. if confirmed we will close all tabs and try to release
-     * all their related resources
-     *
+     * Handles the request to close the application. If the application is idle
+     * and has no tabs, it closes the window. Otherwise, it shows a dialog to
+     * ask for confirmation. If the user confirms, it closes all the tabs and
+     * tries to release all their resources.
      */
-    private void CloseRequested() {
-        if (MainTabPane.getTabCount() == 0) {
+    private void closeRequested() {
+        if (mainTabPane.getTabCount() == 0) {
             this.setVisible(false);
             this.dispose();
             System.exit(0);
             return;
         }
-        CloseDialog Dialog = new CloseDialog(this, true);
-        Dialog.setLocationRelativeTo(this);
-        Dialog.setVisible(true);
-        if (Dialog.getSelectedOption() == CloseDialog.RET_EXIT) {
+        CloseDialog dialog = new CloseDialog(this, true);
+        dialog.setLocationRelativeTo(this);
+        dialog.setVisible(true);
+        if (dialog.getSelectedOption() == CloseDialog.RET_EXIT) {
             try {
-                for (var index = 0; index < MainTabPane.getTabCount(); index++) {
-                    if (MainTabPane.getComponentAt(index) instanceof InvestigationTab tab) {
-                        tab.Close(true);
+                for (var index = 0; index < mainTabPane.getTabCount(); index++) {
+                    if (mainTabPane.getComponentAt(index) instanceof InvestigationTab tab) {
+                        tab.close(true);
                     }
                 }
                 this.setVisible(false);
                 this.dispose();
-                //Do whatever other cleanup might still pending
-                //bye
+                //Do any other pending cleanup here.
                 System.exit(0);
             } catch (Throwable err) {
-                UIlogger.log(Level.SEVERE, "error while closing", err);
+                uiLogger.log(Level.SEVERE, "Error while closing", err);
                 System.exit(-2);
             }
         }
     }
 
     // <editor-fold defaultstate="collapsed" desc="Drag And Drop">
-    private void EnableDragAndDrop() {
-        if (DragAndDrophelper == null) {
-            DragAndDrophelper = new DragAndDropHelper(JAeonTabPane.J_AEON_TAB_FLAVOR);
-            DragAndDrophelper.registerEventListener(getCallbackObject());
-            DragAndDrophelper.addFlavorHandler(ImageProcessor, ImageTransferProcessor.SUPPORTED_FLAVORS);
+    private void enableDragAndDrop() {
+        if (dragAndDropHelper == null) {
+            dragAndDropHelper = new DragAndDropHelper(JAeonTabPane.J_AEON_TAB_FLAVOR);
+            dragAndDropHelper.registerEventListener(getCallbackObject());
+            dragAndDropHelper.addFlavorHandler(imageProcessor, ImageTransferProcessor.SUPPORTED_FLAVORS);
         }
-        GlassFileDnDPanel glasspane;
+        GlassFileDnDPanel glassPane;
         if (getRootPane().getGlassPane() instanceof GlassFileDnDPanel glass) {
-            glasspane = glass;
+            glassPane = glass;
         } else {
-            glasspane = new GlassFileDnDPanel(((t) -> DragAndDrophelper.unRegisterTarget(t)));
-            getRootPane().setGlassPane(glasspane);
+            glassPane = new GlassFileDnDPanel(((t) -> dragAndDropHelper.unRegisterTarget(t)));
+            getRootPane().setGlassPane(glassPane);
         }
-        DragAndDrophelper.RegisterTarget(glasspane);
-        glasspane.setVisible(true);
-        glasspane.setInvisible(true);
-        //also register *the Window so we can trigger DnD events from toolbar
-        DragAndDrophelper.RegisterTarget(this);
+        dragAndDropHelper.RegisterTarget(glassPane);
+        glassPane.setVisible(true);
+        glassPane.setInvisible(true);
+        //Also register *the window*, so the toolbar can receive drag and drop events.
+        dragAndDropHelper.RegisterTarget(this);
     }
 
     /**
@@ -826,14 +816,14 @@ public class MainFrame extends javax.swing.JFrame {
             @Override
             public void onSearchStarted() {
                 SwingUtilities.invokeLater(() -> {
-                    UIPojos.searchStarted();
-                    lookupBar.update(UIPojos.getSearches());
+                    uiPojos.searchStarted();
+                    lookupBar.update(uiPojos.getSearches());
                 });
             }
 
             @Override
             public void onResult(SearchResult result) {
-                //always later, because the program that dropped the data waits for us.
+                //Always later, because the program that dropped the data waits for us.
                 SwingUtilities.invokeLater(() -> showResult(result));
             }
         };
@@ -842,28 +832,28 @@ public class MainFrame extends javax.swing.JFrame {
     private DragDropEventListener getCallbackObject() {
         return new DragDropEventListener() {
             @Override
-            public void dragEvent(Component AffectedDnDComponent) {
-                if (AffectedDnDComponent == null) {
+            public void dragEvent(Component affectedDnDComponent) {
+                if (affectedDnDComponent == null) {
                     return;
                 }
-                if (AffectedDnDComponent instanceof GlassFileDnDPanel panel) {
+                if (affectedDnDComponent instanceof GlassFileDnDPanel panel) {
                     panel.setInvisible(false);
                 }
             }
 
             @Override
-            public void dragExitEvent(Component AffectedDnDComponent) {
-                if (AffectedDnDComponent == null) {
+            public void dragExitEvent(Component affectedDnDComponent) {
+                if (affectedDnDComponent == null) {
                     return;
                 }
-                if (AffectedDnDComponent instanceof GlassFileDnDPanel panel) {
+                if (affectedDnDComponent instanceof GlassFileDnDPanel panel) {
                     panel.setInvisible(true);
                 }
             }
 
             @Override
-            public void dropCompleteEvent(Component AffectedDnDComponent) {
-                if (AffectedDnDComponent instanceof GlassFileDnDPanel panel) {
+            public void dropCompleteEvent(Component affectedDnDComponent) {
+                if (affectedDnDComponent instanceof GlassFileDnDPanel panel) {
                     panel.setInvisible(true);
                 }
             }
@@ -873,16 +863,16 @@ public class MainFrame extends javax.swing.JFrame {
 
     // <editor-fold defaultstate="collapsed" desc="UI components">    
     // Variables declaration - do not modify//GEN-BEGIN:variables
-    private javax.swing.JMenu FileMenu;
-    private javax.swing.JMenuItem MOabout;
-    private javax.swing.JMenuItem MOpenClipboard;
-    private javax.swing.JMenuItem MOpenFile;
-    private javax.swing.JMenuItem MOpenLink;
-    private javax.swing.JMenuItem MOrunAnalysis;
-    private javax.swing.JMenuBar MainMenu;
-    private com.aeongames.stegsolveplus.ui.tabcomponents.JStegnoTabbedPane MainTabPane;
-    private javax.swing.JMenuItem MbExit;
-    private javax.swing.JMenu MenuHelp;
+    private javax.swing.JMenu fileMenu;
+    private javax.swing.JMenuItem aboutMenuItem;
+    private javax.swing.JMenuItem openClipboardMenuItem;
+    private javax.swing.JMenuItem openFileMenuItem;
+    private javax.swing.JMenuItem openLinkMenuItem;
+    private javax.swing.JMenuItem runAnalysisMenuItem;
+    private javax.swing.JMenuBar mainMenu;
+    private com.aeongames.stegsolveplus.ui.tabcomponents.JStegnoTabbedPane mainTabPane;
+    private javax.swing.JMenuItem exitMenuItem;
+    private javax.swing.JMenu helpMenu;
     private javax.swing.JMenuItem executeGC;
     private javax.swing.JMenu jMenu1;
     private javax.swing.JMenu jMenu2;

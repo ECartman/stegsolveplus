@@ -13,8 +13,8 @@ import com.aeongames.edi.utils.text.LabelText;
 import javax.swing.JLabel;
 
 /**
- * a label that shows only the part of the text that fits, but it remembers all
- * of it. so a bind never writes the short text back.
+ * A label that shows only the part of the text that fits, but it remembers all
+ * of it. So a bind never writes the short text back.
  */
 public class RestrictedLabel extends JLabel {
 
@@ -37,7 +37,7 @@ public class RestrictedLabel extends JLabel {
     @Override
     public final void setText(String text) {
         longText = text;
-        super.setText(LabelText.getTrimmedtoComponentsize(text, this, defaultWidth));
+        super.setText(LabelText.getTrimmedToComponentSize(text, this, defaultWidth));
     }
 
     @Override

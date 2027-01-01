@@ -10,8 +10,8 @@ package com.aeongames.edi.utils.data;
 import java.util.Objects;
 
 /**
- * a class that hold a Pair of values. with no intention of being used as
- * indexer just Pair of values.
+ * A class that holds a pair of values. It is not intended to be used as an
+ * index, just as a pair of values.
  *
  * @author Eduardo V
  */

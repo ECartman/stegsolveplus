@@ -18,9 +18,10 @@ import javax.swing.ImageIcon;
 public class AboutWindow extends javax.swing.JDialog {
      private java.util.ResourceBundle bundle = java.util.ResourceBundle.getBundle("com/aeongames/stegsolveplus/text/app"); // NOI18N
     /**
-     * Creates new form AboutWindow
-     * @param parent
-     * @param modal
+     * Creates new form AboutWindow.
+     *
+     * @param parent the window that opens this dialog
+     * @param modal true if it must block the other windows
      */
     public AboutWindow(java.awt.Frame parent, boolean modal) {
         super(parent, modal);

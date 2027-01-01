@@ -41,269 +41,269 @@ public class InvestigationTab extends Tab {
         public static final String BUSY = "BUSY";
     }
     private boolean isBusy = false;
-    private final StegnoAnalyzer Analyst;
-    private HashMap<String, ImagePreviewPanel> ThumbsReferences;
-    private final Consumer<Pair<String, BufferedImage>> ThumbClickListener;
-    private final InvestigationModel LinkingPojo;
+    private final StegnoAnalyzer analyst;
+    private HashMap<String, ImagePreviewPanel> thumbsReferences;
+    private final Consumer<Pair<String, BufferedImage>> thumbClickListener;
+    private final InvestigationModel linkingPojo;
 
     /**
-     * Creates new form InvestigationTab
-     * <strong> we Assume that the {@code FilePath} is NOT null and can be read
-     * </strong>
-     * thus the Caller need to make the check prior calling this constructor.
-     * otherwise the Analysis might Fail
+     * Creates new form InvestigationTab.
+     * <strong>We assume that {@code filePath} is NOT null and that the file can
+     * be read.</strong> The caller must check it before calling this
+     * constructor. Otherwise, the analysis might fail.
      *
-     * @param FilePath the filePath to investigate we assume it is not null
+     * @param filePath the path of the file to analyze. We assume that it is not
+     * null.
      */
-    public InvestigationTab(Path FilePath) {
-        FilePath = Objects.requireNonNull(FilePath, "provided path is null");
+    public InvestigationTab(Path filePath) {
+        filePath = Objects.requireNonNull(filePath, "The provided path is null");
         initComponents();
-        LinkingPojo = createModel();
-        SetTitleInternal(FilePath);
-        ThumbClickListener = generateThumbReader();
-        Analyst = new StegnoAnalyzer(FilePath);
-        Analyst.setLinkingPojo(LinkingPojo);
+        linkingPojo = createModel();
+        setTitleInternal(filePath);
+        thumbClickListener = generateThumbReader();
+        analyst = new StegnoAnalyzer(filePath);
+        analyst.setLinkingPojo(linkingPojo);
         prepareAnalysis();
 
     }
 
-    public InvestigationTab(URL Link) {
-        Link = Objects.requireNonNull(Link, "provided Link is null");
+    public InvestigationTab(URL link) {
+        link = Objects.requireNonNull(link, "The provided link is null");
         initComponents();
-        LinkingPojo = createModel();
-        SetTitleInternal(Link);
-        ThumbClickListener = generateThumbReader();
-        Analyst = new StegnoAnalyzer(Link);
-        Analyst.setLinkingPojo(LinkingPojo);
+        linkingPojo = createModel();
+        setTitleInternal(link);
+        thumbClickListener = generateThumbReader();
+        analyst = new StegnoAnalyzer(link);
+        analyst.setLinkingPojo(linkingPojo);
         prepareAnalysis();
     }
 
     /**
-     * @param Name the title of this tab.
-     * @param FileData the complete image file, for example a decoded text.
+     * @param name the title of this tab.
+     * @param fileData the complete image file, for example a decoded text.
      */
-    public InvestigationTab(String Name, byte[] FileData) {
-        this(Name, new StegnoAnalyzer(Name, FileData));
+    public InvestigationTab(String name, byte[] fileData) {
+        this(name, new StegnoAnalyzer(name, fileData));
     }
 
     /**
-     * @param Name the title of this tab.
-     * @param Pixels the image, if there is no file and no link.
+     * @param name the title of this tab.
+     * @param pixels the image, if there is no file and no link.
      */
-    public InvestigationTab(String Name, BufferedImage Pixels) {
-        this(Name, new StegnoAnalyzer(Name, Pixels));
+    public InvestigationTab(String name, BufferedImage pixels) {
+        this(name, new StegnoAnalyzer(name, pixels));
     }
 
-    private InvestigationTab(String Name, StegnoAnalyzer Source) {
+    private InvestigationTab(String name, StegnoAnalyzer source) {
         initComponents();
-        LinkingPojo = createModel();
-        pFooter.setFooterText(String.format("Loading: %s", Name));
-        _InternalSetTitle(Name);
-        ThumbClickListener = generateThumbReader();
-        Analyst = Source;
-        Analyst.setLinkingPojo(LinkingPojo);
+        linkingPojo = createModel();
+        pFooter.setFooterText(String.format("Loading: %s", name));
+        setInternalTitle(name);
+        thumbClickListener = generateThumbReader();
+        analyst = source;
+        analyst.setLinkingPojo(linkingPojo);
         prepareAnalysis();
     }
 
     /**
-     * connects the components of this tab with the data of the analysis. it is
+     * Connects the components of this tab with the data of the analysis. It is
      * the same for a file and for a link.
      */
     private InvestigationModel createModel() {
         var model = new InvestigationModel();
-        model.linkMetadataComponent(Metadatatxt);
-        model.linkFiletxtFirst(txtFileText01);
-        model.linkFiletxtSecond(txtFileText2);
-        //TODO:model.linkCharsetLabelfirst(txtcharset01);
-        //TODO:model.linkCharsetLabelSecond(txtcharset02);
+        model.linkMetadataComponent(txtMetadata);
+        model.linkFirstFileText(txtFileText01);
+        model.linkSecondFileText(txtFileText02);
+        //TODO: model.linkCharsetLabelfirst(txtcharset01);
+        //TODO: model.linkCharsetLabelSecond(txtcharset02);
         model.setStatusBarTextPojo(pFooter.getStatusBarPojo());
         model.setProgressPojos(pFooter.getProgressPojo(), pFooter.getIndeterminatePojo());
-        Originalimg.followStatus(pFooter.getStatusBarPojo(), pFooter.getProgressPojo(), pFooter.getIndeterminatePojo());
+        originalImage.followStatus(pFooter.getStatusBarPojo(), pFooter.getProgressPojo(), pFooter.getIndeterminatePojo());
         return model;
     }
 
     private Consumer<Pair<String, BufferedImage>> generateThumbReader() {
-        return (doubleclick) -> {
-            var closeComponent = new TabClose(AnalysisTabs);
-            var imagePanel = new ImagePanel(doubleclick.getRight());
-            imagePanel.SetBackgroundPolicy(ImageScaleComponents.SCALE_ALWAYS);
-            imagePanel.SmoothWhenScale(false);
-            AnalysisTabs.addTab(doubleclick.getLeft(), imagePanel);
-            AnalysisTabs.setTabComponentAt(AnalysisTabs.getTabCount() - 1, closeComponent);
-            AnalysisTabs.setSelectedIndex(AnalysisTabs.getTabCount() - 1);
-            //update the information on the component.
-            closeComponent.Update(AnalysisTabs.getTabCount() - 1);
+        return (doubleClick) -> {
+            var closeComponent = new TabClose(analysisTabs);
+            var imagePanel = new ImagePanel(doubleClick.getRight());
+            imagePanel.setBackgroundPolicy(ImageScaleComponents.SCALE_ALWAYS);
+            imagePanel.smoothWhenScale(false);
+            analysisTabs.addTab(doubleClick.getLeft(), imagePanel);
+            analysisTabs.setTabComponentAt(analysisTabs.getTabCount() - 1, closeComponent);
+            analysisTabs.setSelectedIndex(analysisTabs.getTabCount() - 1);
+            //Update the information of the component.
+            closeComponent.update(analysisTabs.getTabCount() - 1);
         };
     }
 
     private Consumer<List<Pair<String, BufferedImage>>> getCallback() {
-        return (List) -> {
-            if (Analyst.isCancelled()) {
-                //if the task was cancelled that means *This* UI. is no longer valid. bail
+        return (views) -> {
+            if (analyst.isCancelled()) {
+                //If the task was cancelled, *this* UI is no longer valid, so stop here.
                 return;
             }
-            if (List == null && Analyst.isDone()) {
+            if (views == null && analyst.isDone()) {
                 showError("Error in the analysis.");
                 return;
-            } else if (List == null || (List.isEmpty() && !Analyst.isDone())) {
-                return;//null or empty is notified. nothing to do. 
+            } else if (views == null || (views.isEmpty() && !analyst.isDone())) {
+                return;//Null or empty was received, so there is nothing to do.
             }
-            for (var pair : List) {
-                var mapvalue = ThumbsReferences.get(pair.getLeft());
-                if (mapvalue == null) {
-                    //this is a thumb that does not require a specific order so
-                    //can be added at the end of the UI list
-                    mapvalue = new ImagePreviewPanel(pair.getLeft(), pair.getRight());
-                    mapvalue.addDoubleClickListener(ThumbClickListener);
-                    ThumbsReferences.put(pair.getLeft(), mapvalue);
-                    ThumbGridPanel.add(mapvalue);
+            for (var pair : views) {
+                var preview = thumbsReferences.get(pair.getLeft());
+                if (preview == null) {
+                    //This is a thumbnail that does not need a specific order, so it can be added at the end of
+                    //the list.
+                    preview = new ImagePreviewPanel(pair.getLeft(), pair.getRight());
+                    preview.addDoubleClickListener(thumbClickListener);
+                    thumbsReferences.put(pair.getLeft(), preview);
+                    thumbGridPanel.add(preview);
                 }
-                //note after this point avoid using ThumbsReferences use the mapvalue
-                if (mapvalue.getImage() == null) {
-                    mapvalue.SetImage(pair.getRight());
+                //Note: after this point, use preview and not thumbsReferences.
+                if (preview.getImage() == null) {
+                    preview.setImage(pair.getRight());
                 }
-                //redundant
+                //Redundant:
                 //mapvalue.repaint();
             }
-            List.clear();
-            ThumbGridPanel.invalidate();
-            ThumbGridPanel.repaint();
+            views.clear();
+            thumbGridPanel.invalidate();
+            thumbGridPanel.repaint();
             InvestigationTab.this.repaint();
-            if (Analyst.isDone()) {
-                pFooter.setFooterText(String.format("The analysis finished: %s", Analyst.getSourceName()));
-                //Notify the Parent our work is done. 
+            if (analyst.isDone()) {
+                pFooter.setFooterText(String.format("The analysis finished: %s", analyst.getSourceName()));
+                //Tell the parent that our work is done.
                 setAvailable();
             }
         };
     }
 
     /**
-     * shows the error instead of the images, and the tab is ready again.
+     * Shows the error instead of the images, and the tab is ready again.
      */
     private void showError(String title) {
-        var error = Analyst.exceptionNow();
-        //the message alone can be only the name of a server, or nothing.
+        var error = analyst.exceptionNow();
+        //The message alone can be only the name of a server, or nothing.
         var description = error.getMessage() == null ? error.getClass().getSimpleName()
                 : String.format("%s: %s", error.getClass().getSimpleName(), error.getMessage());
-        ThumbGridPanel.setLayout(null);
-        ThumbGridPanel.removeAll();
+        thumbGridPanel.setLayout(null);
+        thumbGridPanel.removeAll();
         var err = new ErrorGlassPane(new ErrorData(title, description, error),
                 (t) -> {
-                    this.Close(true);
+                    this.close(true);
                 });
-        ThumbGridPanel.add(err);
-        ThumbGridPanel.setLayout(new javax.swing.BoxLayout(ThumbGridPanel, javax.swing.BoxLayout.PAGE_AXIS));
+        thumbGridPanel.add(err);
+        thumbGridPanel.setLayout(new javax.swing.BoxLayout(thumbGridPanel, javax.swing.BoxLayout.PAGE_AXIS));
         err.setVisible(true);
-        ThumbGridPanel.invalidate();
-        ThumbGridPanel.repaint();
+        thumbGridPanel.invalidate();
+        thumbGridPanel.repaint();
         pFooter.setFooterText(String.format("The analysis finished with errors. %s", description));
-        //Notify the Parent our work is done. 
+        //Tell the parent that our work is done.
         setAvailable();
     }
 
     /**
-     * @return true if there is an image to analyze. if not, the footer says
+     * @return true if there is an image to analyze. If not, the footer says
      * why.
      */
     private boolean isImageReady() {
-        if (Analyst.isImageReady()) {
+        if (analyst.isImageReady()) {
             return true;
         }
-        pFooter.setFooterText(Analyst.isLoadFinished() ? "There is no image to analyze." : "The image is not loaded yet. Please wait and try again.");
+        pFooter.setFooterText(analyst.isLoadFinished() ? "There is no image to analyze." : "The image is not loaded yet. Please wait and try again.");
         return false;
     }
 
     private Consumer<BufferedImage> getImageLoadCallback() {
         return (image) -> {
-            if (Analyst.isCancelled()) {
-                //if the task was cancelled that means *This* UI. is no longer valid. bail
+            if (analyst.isCancelled()) {
+                //If the task was cancelled, *this* UI is no longer valid, so stop here.
                 return;
             }
             if (image == null) {
-                AnalysisTabs.setEnabledAt(1, true);
-                AnalysisTabs.setSelectedIndex(1);
-                Originalimg.showLoadError("The details are in the Transformations tab.");
+                analysisTabs.setEnabledAt(1, true);
+                analysisTabs.setSelectedIndex(1);
+                originalImage.showLoadError("The details are in the Transformations tab.");
                 showError("Error loading the file.");
                 return;
             }
             setAvailable();
-            Originalimg.SetImage(image, true);
+            originalImage.setImage(image, true);
         };
     }
 
-    public boolean IsAnalyzing(Path OtherFile) {
-        if (OtherFile == null) {
+    public boolean isAnalyzing(Path otherFile) {
+        if (otherFile == null) {
             return false;
         }
-        var path = Analyst.getFilePath();
+        var path = analyst.getFilePath();
         if (path != null) {
             path = path.toAbsolutePath();
-            OtherFile = OtherFile.toAbsolutePath();
+            otherFile = otherFile.toAbsolutePath();
             boolean result = false;
             try {
-                result = Files.isSameFile(path, OtherFile);
+                result = Files.isSameFile(path, otherFile);
             } catch (IOException ex) {
             }
             return result;
         } else {
-            return OtherFile.toAbsolutePath().toString().equals(Analyst.getAnalysisSource());
+            return otherFile.toAbsolutePath().toString().equals(analyst.getAnalysisSource());
         }
     }
 
-    public boolean IsAnalyzing(URL OtherFile) {
-        return OtherFile.toString().equals(Analyst.getAnalysisSource());
+    public boolean isAnalyzing(URL otherFile) {
+        return otherFile.toString().equals(analyst.getAnalysisSource());
     }
 
     /**
      * @return the file or the text of the link, or null if the image has none.
      */
     public Object getImageResource() {
-        if (!Analyst.hasLocation()) {
+        if (!analyst.hasLocation()) {
             pFooter.setFooterText("This image has no file and no link to open.");
             return null;
         }
-        var path = Analyst.getFilePath();
+        var path = analyst.getFilePath();
         if (path != null) {
             return path;
         }
-        return Analyst.getAnalysisSource();
+        return analyst.getAnalysisSource();
     }
 
     private void prepareAnalysis() {
         List<String> names = StegnoAnalyzer.getAnalysisTransformationNames();
-        ThumbsReferences = new HashMap<>(names.size());
+        thumbsReferences = new HashMap<>(names.size());
         for (String name : names) {
             var preview = new ImagePreviewPanel(name);
-            preview.addDoubleClickListener(ThumbClickListener);
-            ThumbsReferences.put(name, preview);
-            ThumbGridPanel.add(preview);
+            preview.addDoubleClickListener(thumbClickListener);
+            thumbsReferences.put(name, preview);
+            thumbGridPanel.add(preview);
         }
-        AnalysisTabs.setEnabledAt(1, false);
-        //this box cannot be edited. without this, it stops the Ctrl+V of the menu.
-        Metadatatxt.getInputMap().put(KeyStroke.getKeyStroke(KeyEvent.VK_V, InputEvent.CTRL_DOWN_MASK), "none");
+        analysisTabs.setEnabledAt(1, false);
+        //This box cannot be edited. Without this, it blocks the Ctrl+V of the menu.
+        txtMetadata.getInputMap().put(KeyStroke.getKeyStroke(KeyEvent.VK_V, InputEvent.CTRL_DOWN_MASK), "none");
     }
 
     public void startAnalysis() {
-        if (!Analyst.isDone() && isImageReady()) {
-            pFooter.setFooterText(String.format("Analyzing: %s", Analyst.getSourceName()));
+        if (!analyst.isDone() && isImageReady()) {
+            pFooter.setFooterText(String.format("Analyzing: %s", analyst.getSourceName()));
             setBusy();
-            Analyst.RunTransformations(getCallback());
-            AnalysisTabs.setEnabledAt(1, true);
+            analyst.runTransformations(getCallback());
+            analysisTabs.setEnabledAt(1, true);
         }
     }
 
-    public void AnalyzeText() {
-        if (!Analyst.hasFileData()) {
+    public void analyzeText() {
+        if (!analyst.hasFileData()) {
             pFooter.setFooterText("This image has only pixels. There is no text of a file to read.");
             return;
         }
         if (txtFileText01.getText().strip().isBlank() && isImageReady()) {
-            pFooter.setFooterText(String.format("Analyzing the text of: %s", Analyst.getSourceName()));
+            pFooter.setFooterText(String.format("Analyzing the text of: %s", analyst.getSourceName()));
             setBusy();
-            Analyst.RunTextAnalysis((t) -> {
+            analyst.runTextAnalysis((t) -> {
                 setAvailable();
             });
-            AnalysisTabs.setSelectedIndex(2);
+            analysisTabs.setSelectedIndex(2);
         }
     }
 
@@ -312,72 +312,68 @@ public class InvestigationTab extends Tab {
     }
 
     /**
-     * set the title for this tab to match the Path. if the filename is too long
-     * the function truncates to 20 characters.
+     * Sets the title of this tab to the name of the file. If the name is too
+     * long, it is cut to about 20 characters.
      *
-     * @param FilePath the file to use to setup the title.
+     * @param filePath the file that gives the title.
      */
-    private void SetTitleInternal(Path FilePath) {
-        var Filename = FilePath.getFileName().toString().strip();
-        pFooter.setFooterText(String.format("Loading the file: %s", Filename));
-        var extension = Filename;
-        if (Objects.nonNull(Filename) && Filename.length() > 20) {
-            var StartExtensionIndex = Filename.lastIndexOf('.');
-            if (StartExtensionIndex >= 0) {
-                extension = Filename.substring(StartExtensionIndex + 1);
+    private void setTitleInternal(Path filePath) {
+        var fileName = filePath.getFileName().toString().strip();
+        pFooter.setFooterText(String.format("Loading the file: %s", fileName));
+        var extension = fileName;
+        if (Objects.nonNull(fileName) && fileName.length() > 20) {
+            var startExtensionIndex = fileName.lastIndexOf('.');
+            if (startExtensionIndex >= 0) {
+                extension = fileName.substring(startExtensionIndex + 1);
             }
-            //ok. we want to do something like <filenameTruncated>...<.><extension>
-            //and we wante to be <=20 characters. now long extension might be a problem.
-            //but we will part from an aumption that images rarely will have a
-            //extension longer than .XXXX 
-            //the limit is 20 characters. but substract 3 for the elipsis. thus 17 
+            //We want something like <truncated name>...<extension>, with 20 characters or less. A long
+            //extension might be a problem, but we assume that images rarely have an extension longer
+            //than .XXXX. The 3 dots of the ellipsis leave 17 characters.
             int limit = 20 - 3 - (extension.length());
-            //if limit is less or equal to 0 truncate the whole file name and bail
+            //If the limit is 0 or less, cut the complete file name, and do not add the extension.
             if (limit <= 0) {
-                Filename = Filename.substring(0, 20);
+                fileName = fileName.substring(0, 20);
             } else {
-                Filename = String.format("%s...%s", Filename.substring(0, limit), extension);
+                fileName = String.format("%s...%s", fileName.substring(0, limit), extension);
             }
         }
-        _InternalSetTitle(Filename);
+        setInternalTitle(fileName);
     }
 
-    private void SetTitleInternal(URL Link) {
-        //assume the file is alredy non null. we are too deep if it is not a verification was missing before
-        var Filename = Link.getPath();//Link.getFile();
-        var index = Filename.lastIndexOf('/');
-        Filename = Filename.substring(index < 0 ? 0 : index).strip();
-        pFooter.setFooterText(String.format("Loading the link: %s", Link.toString()));
-        var extension = Filename;
-        if (Filename != null && Filename.length() > 20) {
-            var StartExtensionIndex = Filename.lastIndexOf('.');//get the file type
-            if (StartExtensionIndex >= 0) {
-                //ditch the <.>
-                extension = Filename.substring(StartExtensionIndex + 1);
+    private void setTitleInternal(URL link) {
+        //We assume that the link is not null. If it is, a check is missing before this point.
+        var fileName = link.getPath();//Link.getFile();
+        var index = fileName.lastIndexOf('/');
+        fileName = fileName.substring(index < 0 ? 0 : index).strip();
+        pFooter.setFooterText(String.format("Loading the link: %s", link.toString()));
+        var extension = fileName;
+        if (fileName != null && fileName.length() > 20) {
+            var startExtensionIndex = fileName.lastIndexOf('.');//Get the file type.
+            if (startExtensionIndex >= 0) {
+                //Remove the dot.
+                extension = fileName.substring(startExtensionIndex + 1);
             }
-            //ok. we want to do something like <filenameTruncated>...<.><extension>
-            //and we wante to be <=20 characters. now long extension might be a problem.
-            //but we will part from an aumption that images rarely will have a
-            //extension longer than .XXXX 
-            //the limit is 20 characters. but substract 3 for the elipsis. thus 17 
+            //We want something like <truncated name>...<extension>, with 20 characters or less. A long
+            //extension might be a problem, but we assume that images rarely have an extension longer
+            //than .XXXX. The 3 dots of the ellipsis leave 17 characters.
             int limit = 20 - 3 - (extension.length());
-            //if limit is less or equal to 0 truncate the whole file name and bail
+            //If the limit is 0 or less, cut the complete file name, and do not add the extension.
             if (limit <= 0) {
-                Filename = Filename.substring(0, 20);
+                fileName = fileName.substring(0, 20);
             } else {
-                Filename = String.format("%s...%s", Filename.substring(0, limit), extension);
+                fileName = String.format("%s...%s", fileName.substring(0, limit), extension);
             }
         }
-        _InternalSetTitle(Filename);
+        setInternalTitle(fileName);
     }
 
     /**
      * {@inheritDoc}
      */
     @Override
-    public boolean Close(boolean force) {
-        if (!Analyst.isDone() && !Analyst.isCancelled()) {
-            Analyst.stopAnalysis();
+    public boolean close(boolean force) {
+        if (!analyst.isDone() && !analyst.isCancelled()) {
+            analyst.stopAnalysis();
         }
         if (!force) {
             System.gc();
@@ -388,20 +384,20 @@ public class InvestigationTab extends Tab {
 
     @Override
     protected void setBusy() {
-        SetCursorBusy();
-        var oldstate = isBusy;
+        setCursorBusy();
+        var oldState = isBusy;
         isBusy = true;
-        pFooter.SetProgressIndeterminate();
-        firePropertyChange(ChangeProperties.BUSY, oldstate, isBusy);
+        pFooter.setProgressIndeterminate();
+        firePropertyChange(ChangeProperties.BUSY, oldState, isBusy);
     }
 
     @Override
     protected void setAvailable() {
-        var oldstate = isBusy;
+        var oldState = isBusy;
         isBusy = false;
-        pFooter.SetProgress(0);
-        firePropertyChange(ChangeProperties.BUSY, oldstate, isBusy);
-        ClearCursor();
+        pFooter.setProgress(0);
+        firePropertyChange(ChangeProperties.BUSY, oldState, isBusy);
+        clearCursor();
     }
 
     public boolean isBusy() {
@@ -417,21 +413,21 @@ public class InvestigationTab extends Tab {
     private void initComponents() {
 
         jPanel2 = new javax.swing.JPanel();
-        AnalysisTabs = new com.aeongames.edi.utils.visual.panels.JImageTabPane();
-        Originalimg = new com.aeongames.stegsolveplus.ui.ImagePreviewPanel();
-        TransformPanel = new javax.swing.JPanel();
+        analysisTabs = new com.aeongames.edi.utils.visual.panels.JImageTabPane();
+        originalImage = new com.aeongames.stegsolveplus.ui.ImagePreviewPanel();
+        transformPanel = new javax.swing.JPanel();
         jScrollPane1 = new javax.swing.JScrollPane();
-        ThumbGridPanel = new javax.swing.JPanel();
-        ImgInfoPanel = new javax.swing.JPanel();
+        thumbGridPanel = new javax.swing.JPanel();
+        imgInfoPanel = new javax.swing.JPanel();
         jScrollPane2 = new javax.swing.JScrollPane();
-        Metadatatxt = new com.aeongames.edi.utils.visual.TranslucentTextArea();
+        txtMetadata = new com.aeongames.edi.utils.visual.TranslucentTextArea();
         jScrollPane3 = new javax.swing.JScrollPane();
         txtFileText01 = new com.aeongames.edi.utils.visual.TranslucentTextArea();
         jLabel1 = new javax.swing.JLabel();
-        txtcharset01 = new javax.swing.JLabel();
-        txtcharset02 = new javax.swing.JLabel();
+        txtCharset01 = new javax.swing.JLabel();
+        txtCharset02 = new javax.swing.JLabel();
         jScrollPane4 = new javax.swing.JScrollPane();
-        txtFileText2 = new com.aeongames.edi.utils.visual.TranslucentTextArea();
+        txtFileText02 = new com.aeongames.edi.utils.visual.TranslucentTextArea();
         jLabel2 = new javax.swing.JLabel();
         pFooter = new com.aeongames.stegsolveplus.ui.Footer();
 
@@ -441,33 +437,33 @@ public class InvestigationTab extends Tab {
             }
         });
 
-        AnalysisTabs.addTab("Original Image", new javax.swing.ImageIcon(getClass().getResource("/com/aeongames/stegsolveplus/ui/image.png")), Originalimg); // NOI18N
+        analysisTabs.addTab("Original Image", new javax.swing.ImageIcon(getClass().getResource("/com/aeongames/stegsolveplus/ui/image.png")), originalImage); // NOI18N
 
-        TransformPanel.setOpaque(false);
+        transformPanel.setOpaque(false);
 
         jScrollPane1.setOpaque(false);
         jScrollPane1.getVerticalScrollBar().setUnitIncrement(25);
 
-        ThumbGridPanel.setLayout(new java.awt.GridLayout(0, 3));
-        jScrollPane1.setViewportView(ThumbGridPanel);
+        thumbGridPanel.setLayout(new java.awt.GridLayout(0, 3));
+        jScrollPane1.setViewportView(thumbGridPanel);
 
-        javax.swing.GroupLayout TransformPanelLayout = new javax.swing.GroupLayout(TransformPanel);
-        TransformPanel.setLayout(TransformPanelLayout);
-        TransformPanelLayout.setHorizontalGroup(
-            TransformPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+        javax.swing.GroupLayout transformPanelLayout = new javax.swing.GroupLayout(transformPanel);
+        transformPanel.setLayout(transformPanelLayout);
+        transformPanelLayout.setHorizontalGroup(
+            transformPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addComponent(jScrollPane1, javax.swing.GroupLayout.DEFAULT_SIZE, 781, Short.MAX_VALUE)
         );
-        TransformPanelLayout.setVerticalGroup(
-            TransformPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+        transformPanelLayout.setVerticalGroup(
+            transformPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addComponent(jScrollPane1, javax.swing.GroupLayout.DEFAULT_SIZE, 446, Short.MAX_VALUE)
         );
 
-        AnalysisTabs.addTab("Transformations", new javax.swing.ImageIcon(getClass().getResource("/com/aeongames/stegsolveplus/ui/color.png")), TransformPanel, ""); // NOI18N
+        analysisTabs.addTab("Transformations", new javax.swing.ImageIcon(getClass().getResource("/com/aeongames/stegsolveplus/ui/color.png")), transformPanel, ""); // NOI18N
 
-        Metadatatxt.setEditable(false);
-        Metadatatxt.setColumns(20);
-        Metadatatxt.setRows(5);
-        jScrollPane2.setViewportView(Metadatatxt);
+        txtMetadata.setEditable(false);
+        txtMetadata.setColumns(20);
+        txtMetadata.setRows(5);
+        jScrollPane2.setViewportView(txtMetadata);
 
         txtFileText01.setColumns(20);
         txtFileText01.setRows(5);
@@ -475,74 +471,74 @@ public class InvestigationTab extends Tab {
 
         jLabel1.setText("File as Text: ");
 
-        txtcharset01.setText("Single Byte Characters");
+        txtCharset01.setText("Single Byte Characters");
 
-        txtcharset02.setText("Wide Characters");
+        txtCharset02.setText("Wide Characters");
 
-        txtFileText2.setColumns(20);
-        txtFileText2.setRows(5);
-        jScrollPane4.setViewportView(txtFileText2);
+        txtFileText02.setColumns(20);
+        txtFileText02.setRows(5);
+        jScrollPane4.setViewportView(txtFileText02);
 
         jLabel2.setText("File as Text: ");
 
-        javax.swing.GroupLayout ImgInfoPanelLayout = new javax.swing.GroupLayout(ImgInfoPanel);
-        ImgInfoPanel.setLayout(ImgInfoPanelLayout);
-        ImgInfoPanelLayout.setHorizontalGroup(
-            ImgInfoPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(ImgInfoPanelLayout.createSequentialGroup()
+        javax.swing.GroupLayout imgInfoPanelLayout = new javax.swing.GroupLayout(imgInfoPanel);
+        imgInfoPanel.setLayout(imgInfoPanelLayout);
+        imgInfoPanelLayout.setHorizontalGroup(
+            imgInfoPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(imgInfoPanelLayout.createSequentialGroup()
                 .addContainerGap()
-                .addGroup(ImgInfoPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                .addGroup(imgInfoPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                     .addComponent(jScrollPane2, javax.swing.GroupLayout.DEFAULT_SIZE, 769, Short.MAX_VALUE)
                     .addComponent(jScrollPane3)
                     .addComponent(jScrollPane4)
-                    .addGroup(ImgInfoPanelLayout.createSequentialGroup()
-                        .addGroup(ImgInfoPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                            .addGroup(ImgInfoPanelLayout.createSequentialGroup()
+                    .addGroup(imgInfoPanelLayout.createSequentialGroup()
+                        .addGroup(imgInfoPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                            .addGroup(imgInfoPanelLayout.createSequentialGroup()
                                 .addComponent(jLabel1)
                                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                                .addComponent(txtcharset01, javax.swing.GroupLayout.PREFERRED_SIZE, 120, javax.swing.GroupLayout.PREFERRED_SIZE))
-                            .addGroup(ImgInfoPanelLayout.createSequentialGroup()
+                                .addComponent(txtCharset01, javax.swing.GroupLayout.PREFERRED_SIZE, 120, javax.swing.GroupLayout.PREFERRED_SIZE))
+                            .addGroup(imgInfoPanelLayout.createSequentialGroup()
                                 .addComponent(jLabel2)
                                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                                .addComponent(txtcharset02, javax.swing.GroupLayout.PREFERRED_SIZE, 120, javax.swing.GroupLayout.PREFERRED_SIZE)))
+                                .addComponent(txtCharset02, javax.swing.GroupLayout.PREFERRED_SIZE, 120, javax.swing.GroupLayout.PREFERRED_SIZE)))
                         .addGap(0, 0, Short.MAX_VALUE)))
                 .addContainerGap())
         );
-        ImgInfoPanelLayout.setVerticalGroup(
-            ImgInfoPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(ImgInfoPanelLayout.createSequentialGroup()
+        imgInfoPanelLayout.setVerticalGroup(
+            imgInfoPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(imgInfoPanelLayout.createSequentialGroup()
                 .addContainerGap()
                 .addComponent(jScrollPane2, javax.swing.GroupLayout.PREFERRED_SIZE, 206, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addGroup(ImgInfoPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                .addGroup(imgInfoPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
                     .addComponent(jLabel1)
-                    .addComponent(txtcharset01))
+                    .addComponent(txtCharset01))
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addComponent(jScrollPane3)
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addGroup(ImgInfoPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                .addGroup(imgInfoPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
                     .addComponent(jLabel2)
-                    .addComponent(txtcharset02))
+                    .addComponent(txtCharset02))
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addComponent(jScrollPane4, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addContainerGap())
         );
 
-        AnalysisTabs.addTab("Text and Metadata", new javax.swing.ImageIcon(getClass().getResource("/com/aeongames/stegsolveplus/ui/filedata.png")), ImgInfoPanel); // NOI18N
+        analysisTabs.addTab("Text and Metadata", new javax.swing.ImageIcon(getClass().getResource("/com/aeongames/stegsolveplus/ui/filedata.png")), imgInfoPanel); // NOI18N
 
         javax.swing.GroupLayout jPanel2Layout = new javax.swing.GroupLayout(jPanel2);
         jPanel2.setLayout(jPanel2Layout);
         jPanel2Layout.setHorizontalGroup(
             jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addComponent(AnalysisTabs, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+            .addComponent(analysisTabs, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
         );
         jPanel2Layout.setVerticalGroup(
             jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addComponent(AnalysisTabs, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+            .addComponent(analysisTabs, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
         );
 
-        AnalysisTabs.getAccessibleContext().setAccessibleName("");
-        AnalysisTabs.getAccessibleContext().setAccessibleDescription("");
+        analysisTabs.getAccessibleContext().setAccessibleName("");
+        analysisTabs.getAccessibleContext().setAccessibleDescription("");
 
         javax.swing.GroupLayout layout = new javax.swing.GroupLayout(this);
         this.setLayout(layout);
@@ -565,23 +561,24 @@ public class InvestigationTab extends Tab {
     }//GEN-LAST:event_formComponentShown
 
     /**
-     * loads the image. the tab is busy until the image or an error is shown. it
-     * is called each time that the tab is shown, but only the first one loads.
+     * Loads the image. The tab is busy until the image or an error is shown. It
+     * is called each time that the tab is shown, but only the first call loads
+     * the image.
      */
     void startLoad() {
-        if (!isBusy && !Analyst.isLoadFinished()) {
+        if (!isBusy && !analyst.isLoadFinished()) {
             setBusy();
-            Analyst.LoadImageData(getImageLoadCallback());
+            analyst.loadImageData(getImageLoadCallback());
         }
     }
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
-    private com.aeongames.edi.utils.visual.panels.JImageTabPane AnalysisTabs;
-    private javax.swing.JPanel ImgInfoPanel;
-    private com.aeongames.edi.utils.visual.TranslucentTextArea Metadatatxt;
-    private com.aeongames.stegsolveplus.ui.ImagePreviewPanel Originalimg;
-    private javax.swing.JPanel ThumbGridPanel;
-    private javax.swing.JPanel TransformPanel;
+    private com.aeongames.edi.utils.visual.panels.JImageTabPane analysisTabs;
+    private javax.swing.JPanel imgInfoPanel;
+    private com.aeongames.edi.utils.visual.TranslucentTextArea txtMetadata;
+    private com.aeongames.stegsolveplus.ui.ImagePreviewPanel originalImage;
+    private javax.swing.JPanel thumbGridPanel;
+    private javax.swing.JPanel transformPanel;
     private javax.swing.JLabel jLabel1;
     private javax.swing.JLabel jLabel2;
     private javax.swing.JPanel jPanel2;
@@ -591,8 +588,8 @@ public class InvestigationTab extends Tab {
     private javax.swing.JScrollPane jScrollPane4;
     private com.aeongames.stegsolveplus.ui.Footer pFooter;
     private com.aeongames.edi.utils.visual.TranslucentTextArea txtFileText01;
-    private com.aeongames.edi.utils.visual.TranslucentTextArea txtFileText2;
-    private javax.swing.JLabel txtcharset01;
-    private javax.swing.JLabel txtcharset02;
+    private com.aeongames.edi.utils.visual.TranslucentTextArea txtFileText02;
+    private javax.swing.JLabel txtCharset01;
+    private javax.swing.JLabel txtCharset02;
     // End of variables declaration//GEN-END:variables
 }

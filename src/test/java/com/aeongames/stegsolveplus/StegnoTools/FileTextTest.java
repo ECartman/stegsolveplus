@@ -20,7 +20,7 @@ import org.junit.jupiter.api.io.TempDir;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * checks what the text boxes receive.
+ * Checks what the text boxes receive.
  */
 class FileTextTest {
 
@@ -36,7 +36,7 @@ class FileTextTest {
         reporter.setStatusText(PropertyPojo.newStringPojo());
         reporter.setImageBinaryTextSingleByte(text);
         reporter.setImageBinaryTextWide(PropertyPojo.newStringPojo());
-        new WrappedImage(file).LoadImageText(reporter);
+        new WrappedImage(file).loadImageText(reporter);
         return received.toString();
     }
 

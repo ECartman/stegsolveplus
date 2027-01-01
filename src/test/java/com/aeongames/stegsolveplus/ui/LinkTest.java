@@ -43,7 +43,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * checks that the images of a link are opened, and only if they are complete.
+ * Checks that the images of a link are opened, and only if they are complete.
  */
 class LinkTest {
 
@@ -66,7 +66,7 @@ class LinkTest {
                     var in = new BufferedReader(new InputStreamReader(client.getInputStream(), StandardCharsets.ISO_8859_1));
                     String path = in.readLine().split(" ")[1];
                     while (!in.readLine().isEmpty()) {
-                        //the headers are not needed
+                        //The headers are not needed.
                     }
                     downloads.incrementAndGet();
                     String head = path.startsWith("/missing") ? "404 Not Found\r\nContent-Length: 0\r\n"
@@ -109,7 +109,7 @@ class LinkTest {
     private static BufferedImage load(InvestigationTab tab) throws Exception {
         var result = new BufferedImage[1];
         var loaded = new CountDownLatch(1);
-        ((StegnoAnalyzer) field(tab, "Analyst")).LoadImageData(image -> {
+        ((StegnoAnalyzer) field(tab, "analyst")).loadImageData(image -> {
             result[0] = image;
             loaded.countDown();
         });
@@ -132,9 +132,9 @@ class LinkTest {
         var image = load(tab);
         assertNotNull(image);
         assertEquals(64, image.getWidth());
-        waitForText((JTextComponent) field(tab, "Metadatatxt"), "Image Width");
+        waitForText((JTextComponent) field(tab, "txtMetadata"), "Image Width");
         var finished = new CountDownLatch(1);
-        ((StegnoAnalyzer) field(tab, "Analyst")).RunTextAnalysis(ok -> finished.countDown());
+        ((StegnoAnalyzer) field(tab, "analyst")).runTextAnalysis(ok -> finished.countDown());
         assertTrue(finished.await(20, TimeUnit.SECONDS));
         waitForText((JTextComponent) field(tab, "txtFileText01"), "hidden message");
         assertEquals(1, downloads.get());
@@ -171,7 +171,7 @@ class LinkTest {
     void anIncompleteImageIsNotShown(String path) throws Exception {
         var tab = open(path);
         assertNull(load(tab));
-        assertInstanceOf(IOException.class, ((StegnoAnalyzer) field(tab, "Analyst")).exceptionNow());
+        assertInstanceOf(IOException.class, ((StegnoAnalyzer) field(tab, "analyst")).exceptionNow());
     }
 
     @ParameterizedTest
@@ -202,9 +202,9 @@ class LinkTest {
         var newBox = new JTextArea();
         var secondBox = new JTextArea();
         model.linkMetadataComponent(new JTextArea());
-        model.linkFiletxtFirst(oldBox);
-        model.linkFiletxtFirst(newBox);
-        model.linkFiletxtSecond(secondBox);
+        model.linkFirstFileText(oldBox);
+        model.linkFirstFileText(newBox);
+        model.linkSecondFileText(secondBox);
         model.linkMetadataComponent(new JTextArea());
         model.getSingleByteTextPojo().setValue("one");
         model.getWideTextPojo().setValue("two");

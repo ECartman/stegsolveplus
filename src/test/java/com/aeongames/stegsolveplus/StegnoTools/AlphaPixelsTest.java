@@ -31,7 +31,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * checks that the alpha is shown in blue. from 0 (transparent) to 255 (solid).
+ * Checks that the alpha is shown in blue, from 0 (transparent) to 255 (solid).
  */
 class AlphaPixelsTest {
 
@@ -42,7 +42,7 @@ class AlphaPixelsTest {
 
     private WrappedImage load(BufferedImage image) throws Exception {
         var wrapped = new WrappedImage(save(image));
-        wrapped.LoadImage(null);
+        wrapped.loadImage(null);
         return wrapped;
     }
 
@@ -53,7 +53,7 @@ class AlphaPixelsTest {
     }
 
     /**
-     * the alpha of each pixel is the same as its x position.
+     * The alpha of each pixel is the same as its x position.
      */
     private static BufferedImage withAlpha(String kind) {
         var image = switch (kind) {
@@ -117,11 +117,11 @@ class AlphaPixelsTest {
         var analyzer = new StegnoAnalyzer(save(withAlpha("palette")));
         analyzer.setLinkingPojo(model);
         var loaded = new CountDownLatch(1);
-        analyzer.LoadImageData(image -> loaded.countDown());
+        analyzer.loadImageData(image -> loaded.countDown());
         assertTrue(loaded.await(20, TimeUnit.SECONDS));
         Map<String, BufferedImage> results = new ConcurrentHashMap<>();
         var finished = new CountDownLatch(1);
-        analyzer.RunTransformations(list -> {
+        analyzer.runTransformations(list -> {
             if (list != null) {
                 list.forEach(pair -> results.put(pair.getLeft(), pair.getRight()));
             }
@@ -131,7 +131,7 @@ class AlphaPixelsTest {
         });
         assertTrue(finished.await(20, TimeUnit.SECONDS));
         assertEquals(8, results.keySet().stream().filter(name -> name.startsWith("Alpha Bit")).count());
-        //the title says what the color means. so it is not taken as the color of the image.
+        //The title says what the color means, so nobody thinks that it is the color of the image.
         assertTrue(results.containsKey("Alpha Pixels (blue = solid)"));
     }
 }

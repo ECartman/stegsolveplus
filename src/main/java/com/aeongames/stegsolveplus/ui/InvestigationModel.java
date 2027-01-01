@@ -25,98 +25,98 @@ import javax.swing.text.JTextComponent;
  */
 public class InvestigationModel {
 
-    //lets link a Pojo to the text 
+    //Let's link a POJO to the text.
     private JtextComponentAppendUpdateBind bind = null;
-    private JtextComponentAppendUpdateBind filetextfirstbind = null;    
-    private JtextComponentAppendUpdateBind filetextsecondbind = null;
-    private PropertyPojo<String> MetadataTransport = PropertyPojo.newStringPojo();
-    private PropertyPojo<String> FileBinarytoStrings = PropertyPojo.newStringPojo();    
-    private PropertyPojo<String> FileSecondBinarytoStrings = PropertyPojo.newStringPojo();
-    private PropertyPojo<String> StatusBarText;
-    private PropertyPojo<Integer> ProgressPercent;
-    private BooleanPropertyPojo ProgressUnknown;
+    private JtextComponentAppendUpdateBind firstTextBind = null;    
+    private JtextComponentAppendUpdateBind secondTextBind = null;
+    private PropertyPojo<String> metadataTransport = PropertyPojo.newStringPojo();
+    private PropertyPojo<String> fileBinaryToStrings = PropertyPojo.newStringPojo();    
+    private PropertyPojo<String> fileSecondBinaryToStrings = PropertyPojo.newStringPojo();
+    private PropertyPojo<String> statusBarText;
+    private PropertyPojo<Integer> progressPercent;
+    private BooleanPropertyPojo progressUnknown;
 
     public PropertyPojo<String> getSingleByteTextPojo(){
-        return FileBinarytoStrings;
+        return fileBinaryToStrings;
     }
     
     public PropertyPojo<String> getWideTextPojo(){
-        return FileSecondBinarytoStrings;
+        return fileSecondBinaryToStrings;
     }
     
-    public PropertyPojo<String> getstatusPojo(){
-        return StatusBarText;
+    public PropertyPojo<String> getStatusPojo(){
+        return statusBarText;
     }
     
-    public void linkMetadataComponent(JTextComponent Metadatatxt) {
+    public void linkMetadataComponent(JTextComponent txtMetadata) {
         if (Objects.nonNull(bind)) {
             bind.unbind();
         }
-        bind = new JtextComponentAppendUpdateBind(Metadatatxt, MetadataTransport);
+        bind = new JtextComponentAppendUpdateBind(txtMetadata, metadataTransport);
     }
     
-    public void linkFiletxtFirst(JTextComponent textFileStrings ) {
-        if (Objects.nonNull(filetextfirstbind)) {
-            filetextfirstbind.unbind();
+    public void linkFirstFileText(JTextComponent textFileStrings ) {
+        if (Objects.nonNull(firstTextBind)) {
+            firstTextBind.unbind();
         }
-        filetextfirstbind = new JtextComponentAppendUpdateBind(textFileStrings, FileBinarytoStrings);
+        firstTextBind = new JtextComponentAppendUpdateBind(textFileStrings, fileBinaryToStrings);
     }
     
-    public void linkFiletxtSecond(JTextComponent textFileStrings ) {
-        if (Objects.nonNull(filetextsecondbind)) {
-            filetextsecondbind.unbind();
+    public void linkSecondFileText(JTextComponent textFileStrings ) {
+        if (Objects.nonNull(secondTextBind)) {
+            secondTextBind.unbind();
         }
-        filetextsecondbind = new JtextComponentAppendUpdateBind(textFileStrings, FileSecondBinarytoStrings);
+        secondTextBind = new JtextComponentAppendUpdateBind(textFileStrings, fileSecondBinaryToStrings);
     }
 
-    public void setStatusBarTextPojo(PropertyPojo<String> statusbar) {
-        StatusBarText = Objects.requireNonNull(statusbar, "the Status Bar Pojo Should not be null");
+    public void setStatusBarTextPojo(PropertyPojo<String> statusBar) {
+        statusBarText = Objects.requireNonNull(statusBar, "The POJO of the status bar must not be null");
     }
 
     public void setProgressPojos(PropertyPojo<Integer> percent, BooleanPropertyPojo unknown) {
-        ProgressPercent = Objects.requireNonNull(percent, "the progress Pojo Should not be null");
-        ProgressUnknown = Objects.requireNonNull(unknown, "the unknown progress Pojo Should not be null");
+        progressPercent = Objects.requireNonNull(percent, "The POJO of the progress must not be null");
+        progressUnknown = Objects.requireNonNull(unknown, "The POJO of the unknown progress must not be null");
     }
 
     /**
-     * it can be called from any thread. the binds update the window.
+     * It can be called from any thread. The binds update the window.
      *
      * @param percent from 0 to 100, or -1 if the progress is not known.
      */
-    public void ReportProgress(int percent) {
-        if (Objects.nonNull(ProgressPercent)) {
-            ProgressUnknown.setValue(percent < 0);
-            ProgressPercent.setValue(Math.max(percent, 0));
+    public void reportProgress(int percent) {
+        if (Objects.nonNull(progressPercent)) {
+            progressUnknown.setValue(percent < 0);
+            progressPercent.setValue(Math.max(percent, 0));
         }
     }
 
-    public void ReportStatus(List<String> chunks) {
-        if (Objects.nonNull(StatusBarText)) {
+    public void reportStatus(List<String> chunks) {
+        if (Objects.nonNull(statusBarText)) {
             chunks.forEach((t) -> {
-                StatusBarText.setValue(t);
+                statusBarText.setValue(t);
             });
         }
     }
 
-    public void ReportOnlyPixels() {
-        MetadataTransport.setValue("This image has only pixels, without a file. So there is no metadata and no text.\n");
+    public void reportOnlyPixels() {
+        metadataTransport.setValue("This image has only pixels, without a file. So there is no metadata and no text.\n");
     }
 
     /**
      * @param imageMetadata the metadata, or null if it could not be read.
      */
-    public void ReportMetadata(Metadata imageMetadata) {
+    public void reportMetadata(Metadata imageMetadata) {
         if (Objects.isNull(imageMetadata)) {
-            MetadataTransport.setValue("ERROR: The metadata of the image cannot be read.\n");
+            metadataTransport.setValue("ERROR: The metadata of the image cannot be read.\n");
             return;
         }
         for (Directory directory : imageMetadata.getDirectories()) {
             for (Tag tag : directory.getTags()) {
-                MetadataTransport.setValue(String.format("%s::\t %s:=\t %s%s", directory.getName(), tag.getTagName(), tag.getDescription(), "\n"));
+                metadataTransport.setValue(String.format("%s::\t %s:=\t %s%s", directory.getName(), tag.getTagName(), tag.getDescription(), "\n"));
             }
             if (directory.hasErrors()) {
                 for (String error : directory.getErrors()) {
-                    MetadataTransport.setValue("ERROR: " + error);
+                    metadataTransport.setValue("ERROR: " + error);
                 }
             }
         }

@@ -62,7 +62,7 @@ public class ImageTransferProcessor implements FlavorProcessor {
      */
     static final String LOGGERNAME = "DataTransferLogger";
     /**
-     * True in Windows. It decides how the paths of a text are written.
+     * True on Windows. It decides how the paths of a text are written.
      */
     static final boolean IS_WINDOWS = System.getProperty("os.name", "generic").toLowerCase().contains("window");
     /**
@@ -93,8 +93,8 @@ public class ImageTransferProcessor implements FlavorProcessor {
     private static final DataFlavor TEXT_READER_FLAVOR = new DataFlavor("text/plain;class=java.io.Reader", "Text Reader Flavor");
 
     /**
-     * All that is not a normal letter, number or symbol. Java can also write a
-     * '?' in place of a special letter.
+     * Everything that is not a normal letter, number or symbol. Java can also
+     * write a '?' in place of a special letter.
      */
     private static final Pattern NOT_COMPARED = Pattern.compile("[^!-~]+|\\?+");
 
@@ -110,10 +110,10 @@ public class ImageTransferProcessor implements FlavorProcessor {
     /**
      * Receives the images that are found.
      */
-    private final ImageInputListener ImageListener;
+    private final ImageInputListener imageListener;
     /**
      * Only one search works at the same time. The next one waits for its turn,
-     * also if one comes from a drop and the other one from the clipboard. The
+     * even if one comes from a drop and the other one from the clipboard. The
      * thread of the window (EDT) must never wait for it.
      */
     private final ReentrantLock searchLock = new ReentrantLock(true);
@@ -160,7 +160,7 @@ public class ImageTransferProcessor implements FlavorProcessor {
     //</editor-fold >
 
     /**
-     * The folder for our copies of temporary files, see {@link #PrepareFile}.
+     * The folder for our copies of temporary files, see {@link #prepareFile}.
      * It is null if it cannot be created.
      */
     private final Path ANALYSIS_DIRECTORY;
@@ -172,7 +172,7 @@ public class ImageTransferProcessor implements FlavorProcessor {
      */
     public ImageTransferProcessor(ImageInputListener listener) {
         ANALYSIS_DIRECTORY = prepareTmpFolder();
-        ImageListener = Objects.requireNonNull(listener, "The listener cannot be null");
+        imageListener = Objects.requireNonNull(listener, "The listener cannot be null");
     }
 
     /**
@@ -195,17 +195,17 @@ public class ImageTransferProcessor implements FlavorProcessor {
     /**
      * Reads the data of one flavor. The errors are only written in the log, so
      * a flavor that fails does not stop the others. For example, Java offers
-     * the text of another Java program as a link, also if it is not one.
+     * the text of another Java program as a link, even if it is not one.
      *
      * @param flav the flavor to read.
-     * @param DropTransferable the data of the drop or of the clipboard.
+     * @param dropTransferable the data of the drop or of the clipboard.
      * @return the data, or null if it cannot be read.
      */
-    private Object getTransferableData(DataFlavor flav, Transferable DropTransferable) {
+    private Object getTransferableData(DataFlavor flav, Transferable dropTransferable) {
         var log = LoggingHelper.getLogger(LOGGERNAME);
         Object ob = null;
         try {
-            ob = DropTransferable.getTransferData(flav);
+            ob = dropTransferable.getTransferData(flav);
         } catch (UnsupportedFlavorException ex) {
             log.log(Level.SEVERE, "The flavor is not supported", ex);
         } catch (MalformedURLException ex) {
@@ -226,22 +226,22 @@ public class ImageTransferProcessor implements FlavorProcessor {
      * Reads the list of files. It ignores the shortcuts to web pages (.url),
      * because they are not images.
      *
-     * @param Flavor the flavor of the list of files.
-     * @param DropTransferable the data of the drop or of the clipboard.
+     * @param flavor the flavor of the list of files.
+     * @param dropTransferable the data of the drop or of the clipboard.
      * @return the files. Empty if there are none.
      */
-    private List<Path> preProcessFile(DataFlavor Flavor, Transferable DropTransferable) {
-        var ob = getTransferableData(Flavor, DropTransferable);
-        if (ob instanceof List<?> FileList) {
-            List<Path> ValidFiles = new ArrayList<>(FileList.size());
-            for (var objFile : FileList) {
-                if (objFile instanceof File DndFile
-                        && !DndFile.getName().matches("(?i).*\\.url")) {
-                    var pathForFile = PrepareFile(DndFile);
-                    ValidFiles.add(pathForFile);
+    private List<Path> preProcessFile(DataFlavor flavor, Transferable dropTransferable) {
+        var ob = getTransferableData(flavor, dropTransferable);
+        if (ob instanceof List<?> fileList) {
+            List<Path> validFiles = new ArrayList<>(fileList.size());
+            for (var objFile : fileList) {
+                if (objFile instanceof File dndFile
+                        && !dndFile.getName().matches("(?i).*\\.url")) {
+                    var pathForFile = prepareFile(dndFile);
+                    validFiles.add(pathForFile);
                 }
             }
-            return List.copyOf(ValidFiles);
+            return List.copyOf(validFiles);
         }
         return List.of();
     }
@@ -253,24 +253,24 @@ public class ImageTransferProcessor implements FlavorProcessor {
      * It can be slow, because it reads the disk or the network. But it must
      * finish before the drop ends, so it cannot run in another thread.
      *
-     * @param Potentialfile the file to check.
+     * @param potentialFile the file to check.
      * @return the path of the copy, or the original path if a copy is not
      * needed or cannot be created.
      */
-    private Path PrepareFile(File Potentialfile) {
+    private Path prepareFile(File potentialFile) {
         var log = LoggingHelper.getLogger(LOGGERNAME);
-        var pathForFile = Potentialfile.toPath();
-        if (!Potentialfile.exists() || !Potentialfile.canRead()) {
+        var pathForFile = potentialFile.toPath();
+        if (!potentialFile.exists() || !potentialFile.canRead()) {
             return pathForFile;
         }
         if (ANALYSIS_DIRECTORY != null) {
-            var tmpfolder = ANALYSIS_DIRECTORY.getParent();
-            if (tmpfolder.equals(pathForFile.getParent())) {
+            var temporaryFolder = ANALYSIS_DIRECTORY.getParent();
+            if (temporaryFolder.equals(pathForFile.getParent())) {
                 try {
-                    var tmpcopy = Files.createTempFile(ANALYSIS_DIRECTORY, pathForFile.getFileName().toString(), null);
-                    tmpcopy.toFile().deleteOnExit();
-                    Files.copy(pathForFile, tmpcopy, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.COPY_ATTRIBUTES);
-                    return tmpcopy;
+                    var temporaryCopy = Files.createTempFile(ANALYSIS_DIRECTORY, pathForFile.getFileName().toString(), null);
+                    temporaryCopy.toFile().deleteOnExit();
+                    Files.copy(pathForFile, temporaryCopy, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.COPY_ATTRIBUTES);
+                    return temporaryCopy;
                 } catch (IOException ex) {
                     log.log(Level.SEVERE, "Unable to copy the temporary file", ex);
                 }
@@ -285,29 +285,29 @@ public class ImageTransferProcessor implements FlavorProcessor {
      * Reads the link object.
      *
      * @param flavor the flavor of the link object.
-     * @param DropTransferable the data of the drop or of the clipboard.
+     * @param dropTransferable the data of the drop or of the clipboard.
      * @return the link, or null if there is none or it is not valid.
      */
-    private URL preProcessURL(DataFlavor flavor, Transferable DropTransferable) {
-        var ob = getTransferableData(flavor, DropTransferable);
-        URL linkreturn = null;
+    private URL preProcessURL(DataFlavor flavor, Transferable dropTransferable) {
+        var ob = getTransferableData(flavor, dropTransferable);
+        URL linkResult = null;
         switch (ob) {
             case URL linkUrl ->
-                linkreturn = linkUrl;
+                linkResult = linkUrl;
             case URI linkURI -> {
                 try {
-                    linkreturn = linkURI.toURL();
+                    linkResult = linkURI.toURL();
                 } catch (MalformedURLException e) {
                     LoggingHelper.getLogger(LOGGERNAME).log(Level.WARNING, "The link is not valid", e);
                 }
             }
             case null -> {
-                //the log already has the reason
+                //The log already has the reason.
             }
             default ->
                 LoggingHelper.getLogger(LOGGERNAME).log(Level.WARNING, "The data is not a link. Its type is: {0}", ob.getClass().getName());
         }
-        return linkreturn;
+        return linkResult;
     }
 
     //</editor-fold>
@@ -348,7 +348,7 @@ public class ImageTransferProcessor implements FlavorProcessor {
     }
 
     /**
-     * Copies all that the search needs. It checks the flavors of {@link
+     * Copies everything that the search needs. It checks the flavors of {@link
      * #SUPPORTED_FLAVORS}, and it does not search the text.
      *
      * @param transferData the data of the drop or of the clipboard.
@@ -361,19 +361,22 @@ public class ImageTransferProcessor implements FlavorProcessor {
                 return new TransferContent(files, null, null, null, null);
             }
         }
-        //there can be no files, or only shortcuts to web pages. then we check the links and the text.
+        //There can be no files, or only shortcuts to web pages. Then we check the links and the
+        //text.
         var link = transferData.isDataFlavorSupported(LINK_FLAVOR) ? preProcessURL(LINK_FLAVOR, transferData) : null;
         var linkList = transferData.isDataFlavorSupported(LINK_LIST_FLAVOR)
                 && getTransferableData(LINK_LIST_FLAVOR, transferData) instanceof String list ? LimitedText.of(list) : null;
         var text = readText(transferData);
-        //it can be a normal text that Java also offers as a link. then only the text has the correct rules.
+        //It can be a normal text that Java also offers as a link. Then only the text has the
+        //correct rules.
         if (link != null && isSameText(link.toString(), text)) {
             link = null;
         }
         if (linkList != null && isSameText(linkList.getText(), text)) {
             linkList = null;
         }
-        //a link is always better than the pixels. without it, we do not know yet if they are needed.
+        //A link is always better than the pixels. Without it, we do not know yet if they are
+        //needed.
         var pixels = link == null ? readPixels(transferData) : null;
         return new TransferContent(List.of(), link, linkList, text, pixels);
     }
@@ -462,7 +465,7 @@ public class ImageTransferProcessor implements FlavorProcessor {
         if (!content.files().isEmpty()) {
             return new SearchResult.Files(content.files(), Set.of());
         }
-        //the link of the other program can have invalid characters.
+        //The link of the other program can have invalid characters.
         var link = content.link() == null ? null : TextResolver.toLink(content.link().toString());
         var file = link == null ? null : TextResolver.toFile(link);
         if (file != null) {
@@ -531,8 +534,8 @@ public class ImageTransferProcessor implements FlavorProcessor {
                 return toResult(TextResolver.toURLs(links.links()), links.areCertain(), limits);
             }
         }
-        LoggingHelper.getLogger(LOGGERNAME).log(Level.WARNING, "The text is not a link, an image or a file that exists");
-        return new SearchResult.Nothing("This text is not a valid link, a file that exists, or an image.", limits);
+        LoggingHelper.getLogger(LOGGERNAME).log(Level.WARNING, "The text is not a link, an image or an existing file");
+        return new SearchResult.Nothing("This text is not a valid link, an existing file or an image.", limits);
     }
 
     /**
@@ -623,7 +626,7 @@ public class ImageTransferProcessor implements FlavorProcessor {
      * be called one time.
      */
     void startSearch() {
-        ImageListener.onSearchStarted();
+        imageListener.onSearchStarted();
     }
 
     /**
@@ -632,7 +635,7 @@ public class ImageTransferProcessor implements FlavorProcessor {
      * @param result what was found.
      */
     void publish(SearchResult result) {
-        ImageListener.onResult(result);
+        imageListener.onResult(result);
     }
 
 }

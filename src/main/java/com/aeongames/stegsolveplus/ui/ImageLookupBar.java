@@ -65,8 +65,8 @@ final class ImageLookupBar extends JPanel {
     /**
      * Updates the bar. Call it each time that a search starts or ends.
      *
-     * @param searches how many did not end yet. Only one of them works, and the
-     * others wait for their turn.
+     * @param searches how many have not ended yet. Only one of them works, and
+     * the others wait for their turn.
      */
     void update(int searches) {
         waiting.setText(searches > 1 ? String.format("%d more waiting", searches - 1) : "");
@@ -79,7 +79,7 @@ final class ImageLookupBar extends JPanel {
     }
 
     private void showBar(boolean isShown) {
-        //a hidden progress bar must not use the processor.
+        //A hidden progress bar must not use the processor.
         progress.setIndeterminate(isShown);
         setVisible(isShown);
     }

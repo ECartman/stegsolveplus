@@ -19,7 +19,7 @@ import java.util.EventListener;
 public interface ImageInputListener extends EventListener {
 
     /**
-     * Called one time for each drop or clipboard that we start to read, also if
+     * Called one time for each drop or clipboard that we start to read, even if
      * there is nothing to open or if the search failed. It can be called from
      * any thread, so a window must change to its own thread (EDT).
      *

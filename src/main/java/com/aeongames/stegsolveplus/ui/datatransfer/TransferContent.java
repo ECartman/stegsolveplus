@@ -15,8 +15,8 @@ import java.nio.file.Path;
 import java.util.List;
 
 /**
- * All that we read from a drop or from the clipboard. It is a copy, so the
- * search does not need the other program. It does not change after it is
+ * Everything that we read from a drop or from the clipboard. It is a copy, so
+ * the search does not need the other program. It does not change after it is
  * created, so another thread can use it.
  *
  * @param files the files. If there are any, the rest is not read.

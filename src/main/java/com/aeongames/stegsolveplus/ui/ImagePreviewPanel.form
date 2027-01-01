@@ -25,7 +25,7 @@
 
   <Layout class="org.netbeans.modules.form.compat2.layouts.DesignCardLayout"/>
   <SubComponents>
-    <Container class="com.aeongames.edi.utils.visual.panels.TranslucentPanel" name="LoadPanel">
+    <Container class="com.aeongames.edi.utils.visual.panels.TranslucentPanel" name="loadPanel">
       <Constraints>
         <Constraint layoutClass="org.netbeans.modules.form.compat2.layouts.DesignCardLayout" value="org.netbeans.modules.form.compat2.layouts.DesignCardLayout$CardConstraintsDescription">
           <CardConstraints cardName="Loading"/>
@@ -39,7 +39,7 @@
                   <EmptySpace max="-2" attributes="0"/>
                   <Group type="103" groupAlignment="0" attributes="0">
                       <Component id="jProgressBar1" pref="288" max="32767" attributes="0"/>
-                      <Component id="txtloading" max="32767" attributes="0"/>
+                      <Component id="txtLoading" max="32767" attributes="0"/>
                       <Component id="jLabel1" alignment="0" max="32767" attributes="0"/>
                   </Group>
                   <EmptySpace max="-2" attributes="0"/>
@@ -52,7 +52,7 @@
                   <EmptySpace pref="53" max="32767" attributes="0"/>
                   <Component id="jLabel1" min="-2" max="-2" attributes="0"/>
                   <EmptySpace max="-2" attributes="0"/>
-                  <Component id="txtloading" min="-2" pref="44" max="-2" attributes="0"/>
+                  <Component id="txtLoading" min="-2" pref="44" max="-2" attributes="0"/>
                   <EmptySpace type="separate" max="-2" attributes="0"/>
                   <Component id="jProgressBar1" min="-2" pref="38" max="-2" attributes="0"/>
                   <EmptySpace pref="95" max="32767" attributes="0"/>
@@ -61,14 +61,14 @@
         </DimensionLayout>
       </Layout>
       <SubComponents>
-        <Component class="javax.swing.JLabel" name="txtloading">
+        <Component class="javax.swing.JLabel" name="txtLoading">
           <Properties>
             <Property name="font" type="java.awt.Font" editor="org.netbeans.modules.form.RADConnectionPropertyEditor">
-              <Connection code="new java.awt.Font(txtloading.getFont().getName(), 0, 15)" type="code"/>
+              <Connection code="new java.awt.Font(txtLoading.getFont().getName(), 0, 15)" type="code"/>
             </Property>
             <Property name="horizontalAlignment" type="int" value="0"/>
             <Property name="text" type="java.lang.String" editor="org.netbeans.modules.form.RADConnectionPropertyEditor">
-              <Connection code="PreviewTitle" type="code"/>
+              <Connection code="previewTitle" type="code"/>
             </Property>
             <Property name="toolTipText" type="java.lang.String" value=""/>
           </Properties>
@@ -84,7 +84,7 @@
         <Component class="javax.swing.JLabel" name="jLabel1">
           <Properties>
             <Property name="font" type="java.awt.Font" editor="org.netbeans.modules.form.RADConnectionPropertyEditor">
-              <Connection code="new java.awt.Font(txtloading.getFont().getName(), 0, 15)" type="code"/>
+              <Connection code="new java.awt.Font(txtLoading.getFont().getName(), 0, 15)" type="code"/>
             </Property>
             <Property name="horizontalAlignment" type="int" value="0"/>
             <Property name="text" type="java.lang.String" value="Loading"/>
@@ -92,7 +92,7 @@
         </Component>
       </SubComponents>
     </Container>
-    <Container class="com.aeongames.edi.utils.visual.panels.TranslucentPanel" name="ImagThumbpanel">
+    <Container class="com.aeongames.edi.utils.visual.panels.TranslucentPanel" name="thumbnailPanel">
       <Properties>
         <Property name="background" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
           <Color blue="ff" green="ff" red="ff" type="rgb"/>
@@ -110,7 +110,7 @@
         <DimensionLayout dim="0">
           <Group type="103" groupAlignment="0" attributes="0">
               <Component id="jPanel1" max="32767" attributes="0"/>
-              <Component id="ImagePreviewPanel" alignment="0" max="32767" attributes="0"/>
+              <Component id="imagePanel" alignment="0" max="32767" attributes="0"/>
           </Group>
         </DimensionLayout>
         <DimensionLayout dim="1">
@@ -118,7 +118,7 @@
               <Group type="102" attributes="0">
                   <Component id="jPanel1" min="-2" max="-2" attributes="0"/>
                   <EmptySpace min="-2" pref="0" max="-2" attributes="0"/>
-                  <Component id="ImagePreviewPanel" max="32767" attributes="0"/>
+                  <Component id="imagePanel" max="32767" attributes="0"/>
               </Group>
           </Group>
         </DimensionLayout>
@@ -150,7 +150,7 @@
               <Properties>
                 <Property name="horizontalAlignment" type="int" value="0"/>
                 <Property name="text" type="java.lang.String" editor="org.netbeans.modules.form.RADConnectionPropertyEditor">
-                  <Connection code="PreviewTitle" type="code"/>
+                  <Connection code="previewTitle" type="code"/>
                 </Property>
                 <Property name="cursor" type="java.awt.Cursor" editor="org.netbeans.modules.form.editors2.CursorEditor">
                   <Color id="Default Cursor"/>
@@ -159,17 +159,17 @@
             </Component>
           </SubComponents>
         </Container>
-        <Container class="com.aeongames.edi.utils.visual.panels.ImagePanel" name="ImagePreviewPanel">
+        <Container class="com.aeongames.edi.utils.visual.panels.ImagePanel" name="imagePanel">
           <Properties>
             <Property name="opaque" type="boolean" value="false"/>
           </Properties>
           <Events>
-            <EventHandler event="mouseClicked" listener="java.awt.event.MouseListener" parameters="java.awt.event.MouseEvent" handler="ImagePreviewPanelMouseClicked"/>
-            <EventHandler event="componentResized" listener="java.awt.event.ComponentListener" parameters="java.awt.event.ComponentEvent" handler="ImagePreviewPanelComponentResized"/>
+            <EventHandler event="mouseClicked" listener="java.awt.event.MouseListener" parameters="java.awt.event.MouseEvent" handler="imagePanelMouseClicked"/>
+            <EventHandler event="componentResized" listener="java.awt.event.ComponentListener" parameters="java.awt.event.ComponentEvent" handler="imagePanelComponentResized"/>
           </Events>
           <AuxValues>
-            <AuxValue name="JavaCodeGenerator_CreateCodeCustom" type="java.lang.String" value="ImageToPreview == null&#xa;? new ImagePanel()&#xa;: new ImagePanel(ImageToPreview)"/>
-            <AuxValue name="JavaCodeGenerator_InitCodePost" type="java.lang.String" value="ImagePreviewPanel.SetBackgroundPolicy(ImageScaleComponents.SCALE_ALWAYS);&#xa;"/>
+            <AuxValue name="JavaCodeGenerator_CreateCodeCustom" type="java.lang.String" value="imageToPreview == null&#xa;? new ImagePanel()&#xa;: new ImagePanel(imageToPreview)"/>
+            <AuxValue name="JavaCodeGenerator_InitCodePost" type="java.lang.String" value="imagePanel.setBackgroundPolicy(ImageScaleComponents.SCALE_ALWAYS);&#xa;"/>
             <AuxValue name="JavaCodeGenerator_SerializeTo" type="java.lang.String" value="ImagePreviewPanel_imagePanel1"/>
           </AuxValues>
 

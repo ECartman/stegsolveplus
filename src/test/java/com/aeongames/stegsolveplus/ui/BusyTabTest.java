@@ -29,7 +29,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * a tab must never stay busy after its work ends, also if there was an error.
+ * A tab must never stay busy after its work ends, even if there was an error.
  */
 class BusyTabTest {
 
@@ -61,7 +61,7 @@ class BusyTabTest {
         method.setAccessible(true);
         var callback = (Consumer<BufferedImage>) method.invoke(tab);
         var loaded = new CountDownLatch(1);
-        ((StegnoAnalyzer) field(tab, "Analyst")).LoadImageData(image -> {
+        ((StegnoAnalyzer) field(tab, "analyst")).loadImageData(image -> {
             callback.accept(image);
             loaded.countDown();
         });
@@ -84,7 +84,7 @@ class BusyTabTest {
         SwingUtilities.invokeAndWait(tab::startAnalysis);
         assertFalse(tab.isBusy());
         assertTrue(footer(tab).startsWith(message), footer(tab));
-        SwingUtilities.invokeAndWait(tab::AnalyzeText);
+        SwingUtilities.invokeAndWait(tab::analyzeText);
         assertFalse(tab.isBusy());
         assertTrue(footer(tab).startsWith(message), footer(tab));
     }
@@ -97,7 +97,7 @@ class BusyTabTest {
         SwingUtilities.invokeAndWait(tab::startAnalysis);
         waitUntilReady(tab);
         assertTrue(footer(tab).startsWith("The analysis finished: "), footer(tab));
-        SwingUtilities.invokeAndWait(tab::AnalyzeText);
+        SwingUtilities.invokeAndWait(tab::analyzeText);
         waitUntilReady(tab);
     }
 
@@ -123,7 +123,7 @@ class BusyTabTest {
         var tab = open(good);
         SwingUtilities.invokeAndWait(() -> {
             tab.startLoad();
-            tab.Close(true);
+            tab.close(true);
         });
         waitUntilReady(tab);
     }
@@ -138,7 +138,7 @@ class BusyTabTest {
             SwingUtilities.invokeAndWait(() -> {
                 closed.startLoad();
                 other.startLoad();
-                closed.Close(true);
+                closed.close(true);
             });
             waitUntilReady(other);
         }
@@ -156,7 +156,7 @@ class BusyTabTest {
     void aMissingFileHasAClearMessage() throws Exception {
         var tab = open(folder.resolve("missing.png"));
         load(tab);
-        var message = ((StegnoAnalyzer) field(tab, "Analyst")).exceptionNow().getMessage();
+        var message = ((StegnoAnalyzer) field(tab, "analyst")).exceptionNow().getMessage();
         assertTrue(message.startsWith("The file does not exist: "), message);
         assertTrue(message.endsWith("missing.png"), message);
     }
@@ -165,14 +165,14 @@ class BusyTabTest {
     void theTabIsReadyAfterAnErrorInTheAnalysis() throws Exception {
         var tab = open(good);
         load(tab);
-        var cache = field(field(tab, "Analyst"), "ImageCache");
+        var cache = field(field(tab, "analyst"), "imageCache");
         var source = cache.getClass().getDeclaredField("originalImageHolder");
         source.setAccessible(true);
-        source.set(cache, null); //the analysis needs it, so it fails.
+        source.set(cache, null); //The analysis needs it, so it fails.
         SwingUtilities.invokeAndWait(tab::startAnalysis);
         waitUntilReady(tab);
         assertTrue(footer(tab).startsWith("The analysis finished with errors"), footer(tab));
-        assertNotNull(((StegnoAnalyzer) field(tab, "Analyst")).exceptionNow());
+        assertNotNull(((StegnoAnalyzer) field(tab, "analyst")).exceptionNow());
     }
 
     @Test
@@ -180,7 +180,7 @@ class BusyTabTest {
         var tab = open(good);
         load(tab);
         Files.delete(good);
-        SwingUtilities.invokeAndWait(tab::AnalyzeText);
+        SwingUtilities.invokeAndWait(tab::analyzeText);
         waitUntilReady(tab);
         assertEquals("The file does not exist.", footer(tab));
     }

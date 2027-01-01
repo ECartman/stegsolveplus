@@ -19,17 +19,13 @@ import java.util.Objects;
 import java.util.Properties;
 
 /**
- * this class is intended to save and load data from one or multiple properties
- * file the property file is a text file that use a pattern:
- * <br>
- * variable=value
- * <br>
- * ...
- * <br>
- * #comment ...
- * <br>
- * and so on... it is useful to read user editable settings . this class has
- * also been adapted to use a XML schema implemented by sun now oracle...
+ * This class loads and saves the data of one or more properties files. A
+ * properties file is a text file with this pattern:<br>
+ * variable=value <br>
+ * ... <br>
+ * #comment ... <br>
+ * and so on. It is useful to read settings that the user can edit. This class
+ * can also use the XML schema of Sun, now Oracle.
  *
  * @author Eduardo Vindas
  * @version 1.9
@@ -37,7 +33,7 @@ import java.util.Properties;
 public final class PropertiesHelper {
 
     /**
-     * possible Save Response.
+     * The possible results of saving.
      */
     public enum Response {
 
@@ -46,245 +42,238 @@ public final class PropertiesHelper {
         ERROR,
         FILENOTSET;
     }
-    private Path SaveLocation = null;
+    private Path saveLocation = null;
     /**
-     * whenever or not the data was read and therefore required to be recorded
-     * as XML
+     * Whether the data was read from XML, and therefore must be saved as XML.
      */
-    private boolean ReadSafeAsXML = false;
+    private boolean readSafeAsXML = false;
     /**
-     * a simple date format.
+     * A simple date format.
      */
     private static final SimpleDateFormat format = new SimpleDateFormat("EEE, d MMM yyyy HH:mm:ss");
     /**
-     * refer to {@link java.util.Properties} for more details on this Object.
-     * this Properties Table hold all the properties loaded on this class. and
-     * that might been concatenated into it.
+     * Refer to {@link java.util.Properties} for more details about this object.
+     * This table holds all the properties that this class loaded, and the ones
+     * that were added to it.
      */
-    private final Properties PropertiesTable;
+    private final Properties propertiesTable;
     /**
-     * a boolean to determine if the underline properties has non Commit changes
-     * note: loading properties into this class from file dies not cause Changes
-     * to be noted as non commit.
+     * Whether the properties have changes that are not saved. Note: loading
+     * properties from a file into this class does not count as a change.
      */
-    private boolean HasChanges = false;
+    private boolean hasChanges = false;
     /**
-     * a list of files loaded on this Property object
+     * The list of the files loaded into this object.
      */
-    private final HashMap<String, ResourceInfo> LoadedResources = new HashMap<>();
-    private final HashMap<Path, Boolean> LoadedFiles = new HashMap<>();
+    private final HashMap<String, ResourceInfo> loadedResources = new HashMap<>();
+    private final HashMap<Path, Boolean> loadedFiles = new HashMap<>();
 
     private final class ResourceInfo {
 
-        private final Class<? extends Object> LoadClass;
+        private final Class<? extends Object> loadClass;
         private final boolean isXml;
 
         ResourceInfo(Class<? extends Object> mClass, boolean isXml) {
-            LoadClass = mClass;
+            loadClass = mClass;
             this.isXml = isXml;
         }
     }
 
     /**
-     * creates a new instance of this class that loads its properties from the
-     * specified file
+     * Creates a new instance that loads its properties from the specified file.
      *
-     * @param File the file to load settings from.
-     * @throws IOException there is a error loading the data from the file
+     * @param file the file to load the settings from.
+     * @throws IOException if there is an error loading the data from the file
      */
-    public PropertiesHelper(Path File) throws IOException {
-        this(File, false);
+    public PropertiesHelper(Path file) throws IOException {
+        this(file, false);
     }
 
-    public PropertiesHelper(Path file, boolean XML) throws IOException {
-        PropertiesTable = new Properties(10);
-        loadFileProperties(file, false, XML);
+    public PropertiesHelper(Path file, boolean xml) throws IOException {
+        propertiesTable = new Properties(10);
+        loadFileProperties(file, false, xml);
     }
 
-    public PropertiesHelper(String Resource, boolean XML, Class InternalLoadClass) throws IOException {
-        PropertiesTable = new Properties(10);
-        if (Objects.nonNull(Resource) && !Resource.strip().isEmpty()) {
-            loadResourceProperties(Resource, InternalLoadClass, false, XML);
+    public PropertiesHelper(String resourceName, boolean xml, Class internalLoadClass) throws IOException {
+        propertiesTable = new Properties(10);
+        if (Objects.nonNull(resourceName) && !resourceName.strip().isEmpty()) {
+            loadResourceProperties(resourceName, internalLoadClass, false, xml);
         }
     }
 
     /**
-     * Loads And if specified Concatenates all the settings already loaded.
-     * please be aware that this will rewrite settings that have not been saved
-     * if settings with the same name exists. also if Concatenate is set to
-     * false all new settings will be dropped.
+     * Loads the settings of a file and, if specified, adds them to the ones
+     * already loaded. Please be aware that this overwrites the settings with
+     * the same name, even if they have not been saved. If concat is false, all
+     * the previous settings are removed.
      *
-     * @param Filepath the File Path to read.
-     * @param concat if settings are to be Added to the ones already available.
-     * @param XML if a XML file will be loaded or a prop file
-     * @throws java.io.IOException
+     * @param filePath the path of the file to read.
+     * @param concat true to add the settings to the ones already loaded.
+     * @param xml true if the file is XML, false if it is a properties file
+     * @throws java.io.IOException if the file cannot be read
      */
-    public synchronized void loadFileProperties(Path Filepath, boolean concat, boolean XML) throws java.io.IOException {
-        var Absolute = loadFilePropertiesInternal(Filepath, concat, XML);
-        LoadedFiles.put(Absolute, XML);
+    public synchronized void loadFileProperties(Path filePath, boolean concat, boolean xml) throws java.io.IOException {
+        var absolute = loadFilePropertiesInternal(filePath, concat, xml);
+        loadedFiles.put(absolute, xml);
     }
 
-    private Path loadFilePropertiesInternal(Path Filepath, boolean concat, boolean XML) throws java.io.IOException {
-        if (!Files.exists(Filepath) || !Files.isRegularFile(Filepath)) {
-            throw new FileNotFoundException("File Does not Exist or is A Directory");
+    private Path loadFilePropertiesInternal(Path filePath, boolean concat, boolean xml) throws java.io.IOException {
+        if (!Files.exists(filePath) || !Files.isRegularFile(filePath)) {
+            throw new FileNotFoundException("The file does not exist or is a directory");
         }
-        if (!Files.isReadable(Filepath)) {
-            throw new IOException("File Cannot be Read");
+        if (!Files.isReadable(filePath)) {
+            throw new IOException("The file cannot be read");
         }
         if (!concat) {
-            PropertiesTable.clear();
-            HasChanges = false;
+            propertiesTable.clear();
+            hasChanges = false;
         }
-        Filepath = Filepath.toAbsolutePath();
-        if (!XML) {
-            PropertiesTable.load(Files.newInputStream(Filepath));
+        filePath = filePath.toAbsolutePath();
+        if (!xml) {
+            propertiesTable.load(Files.newInputStream(filePath));
         } else {
-            PropertiesTable.loadFromXML(Files.newInputStream(Filepath));
+            propertiesTable.loadFromXML(Files.newInputStream(filePath));
         }
-        if (SaveLocation == null) {
-            ReadSafeAsXML = XML;
-            SaveLocation = Filepath;
+        if (saveLocation == null) {
+            readSafeAsXML = xml;
+            saveLocation = filePath;
         }
-        return Filepath;
+        return filePath;
     }
 
     /**
-     *
-     * @param Resource the internal resource to read
-     * @param classfrom the class calling to read
-     * @param concat if concatenate the values or load from 0 and remove all new
-     * variables and changes
-     * @param XML if the read file is XML or props file
-     * @throws java.io.IOException if the resource cannot be loaded or found.
+     * @param resourceName the internal resource to read
+     * @param callerClass the class that asks for the resource
+     * @param concat true to add the values, false to start from zero and remove
+     * all the new variables and changes
+     * @param xml true if the file is XML, false if it is a properties file
+     * @throws java.io.IOException if the resource cannot be found or loaded.
      */
-    public synchronized void loadResourceProperties(String Resource, Class classfrom, boolean concat, boolean XML) throws java.io.IOException {
-        loadResourceInternal(Resource, classfrom, concat, XML);
-        LoadedResources.put(Resource, new ResourceInfo(classfrom, XML));
+    public synchronized void loadResourceProperties(String resourceName, Class callerClass, boolean concat, boolean xml) throws java.io.IOException {
+        loadResourceInternal(resourceName, callerClass, concat, xml);
+        loadedResources.put(resourceName, new ResourceInfo(callerClass, xml));
     }
 
-    private void loadResourceInternal(String Resource, Class classfrom, boolean concat, boolean XML) throws IOException {
+    private void loadResourceInternal(String resourceName, Class callerClass, boolean concat, boolean xml) throws IOException {
         if (!concat) {
-            HasChanges = false;
-            PropertiesTable.clear();
+            hasChanges = false;
+            propertiesTable.clear();
         }
-        classfrom = Objects.requireNonNullElse(classfrom, this.getClass());
-        var resource = classfrom.getResourceAsStream(Resource);
+        callerClass = Objects.requireNonNullElse(callerClass, this.getClass());
+        var resource = callerClass.getResourceAsStream(resourceName);
         if (resource == null) {
-            throw new IOException("Cannot Load The Resource");
+            throw new IOException("The resource cannot be loaded");
         }
-        if (!XML) {
-            PropertiesTable.load(resource);
+        if (!xml) {
+            propertiesTable.load(resource);
         } else {
-            PropertiesTable.loadFromXML(resource);
+            propertiesTable.loadFromXML(resource);
         }
     }
 
     /**
-     * reloads all settings from files, will clear all current changes and will
-     * remove any cache. be aware if you need to do a cached task you need to
-     * reset to do a cache.
+     * Loads all the settings from the files again. It removes all the current
+     * changes and everything that is cached.
      *
-     * @return
+     * @return how many files or resources could not be loaded
      * @throws java.io.IOException if one or more files cannot be loaded.
      */
-    public synchronized int ReLoadSettings() throws java.io.IOException {
-        int LoadFails = 0;
-        PropertiesTable.clear();
-        HasChanges = false;
-        //check if we have been saving into the File 
-        if (SaveLocation != null && LoadedFiles.isEmpty()) {
+    public synchronized int reloadSettings() throws java.io.IOException {
+        int loadFails = 0;
+        propertiesTable.clear();
+        hasChanges = false;
+        //Check if we have been saving into the file.
+        if (saveLocation != null && loadedFiles.isEmpty()) {
             try {
-                loadFilePropertiesInternal(SaveLocation, true, ReadSafeAsXML);
+                loadFilePropertiesInternal(saveLocation, true, readSafeAsXML);
             } catch (IOException e) {
                 throw e;
             }
             return 0;
         }
-        //if we did not save or are not saving the properties into a file then load
-        //them again from the sources we have registered.
-        for (var entry : LoadedResources.entrySet()) {
+        //If we did not save and are not saving the properties into a file, then load them again
+        //from the sources that we have registered.
+        for (var entry : loadedResources.entrySet()) {
             try {
-                loadResourceInternal(entry.getKey(), entry.getValue().LoadClass, true, entry.getValue().isXml);
+                loadResourceInternal(entry.getKey(), entry.getValue().loadClass, true, entry.getValue().isXml);
             } catch (IOException e) {
-                LoadFails++;
+                loadFails++;
             }
         }
-        for (var entry : LoadedFiles.entrySet()) {
+        for (var entry : loadedFiles.entrySet()) {
             try {
                 loadFilePropertiesInternal(entry.getKey(), true, entry.getValue());
             } catch (IOException e) {
-                LoadFails++;
+                loadFails++;
             }
         }
-        return LoadFails;
+        return loadFails;
     }
 
     /**
-     * returns true if changes were done but are not stored on file.
+     * Tells if there are changes that are not stored in the file.
      *
-     * @return
+     * @return true if there are changes to save
      */
-    public synchronized boolean HasUnsavedChanges() {
-        return HasChanges;
+    public synchronized boolean hasUnsavedChanges() {
+        return hasChanges;
     }
 
     /**
-     * returns the Location (if any) where the settings will be saved. IF there
-     * are no Files loaded and or all resources are internal. no changes to the
-     * Properties will be saved.
+     * Returns the place (if any) where the settings will be saved. If no file
+     * is loaded, or all the resources are internal, the changes to the
+     * properties will not be saved.
      *
-     * @return null if no file backs this settings and are all from internal
-     * resources otherwise a string with the file path.
+     * @return the path of the file, or null if all the settings come from
+     * internal resources.
      */
     public synchronized Path getInPlaceSaveLocation() {
-        return SaveLocation;
+        return saveLocation;
     }
 
     /**
-     * return a list containing the filenames or file path of the files loaded
-     * into this object if none is avail it returns a empty list
+     * Returns the names or paths of the files loaded into this object. If there
+     * are none, it returns an empty list.
      *
-     * @return String list with all the names of the files loaded.
+     * @return the list with the names of all the loaded files.
      */
     public synchronized LinkedList<Path> getAllFilesLoaded() {
-        LinkedList<Path> filelist = new LinkedList<>();
-        for (var entry : LoadedFiles.entrySet()) {
-            filelist.add(entry.getKey());
+        LinkedList<Path> fileList = new LinkedList<>();
+        for (var entry : loadedFiles.entrySet()) {
+            fileList.add(entry.getKey());
         }
-        return filelist;
+        return fileList;
     }
 
     /**
-     *
-     * @param FileLocation the file to record into
-     * @param HeaderInfo a header comment.
-     * @param XML whenever to save with XML pattern or not.
-     * @return whenever or not successful, also might return false if the save
-     * is not needed.(values have not changed)
+     * @param fileLocation the file to write to
+     * @param headerInfo a header comment.
+     * @param xml whether to save as XML or not.
+     * @return the result, which also tells if it was not necessary to save (the
+     * values have not changed)
      */
-    public synchronized Response SaveIfNeeded(Path FileLocation, String HeaderInfo, boolean XML) {
-        if (!HasChanges) {
+    public synchronized Response saveIfNeeded(Path fileLocation, String headerInfo, boolean xml) {
+        if (!hasChanges) {
             return Response.NOREQUIRED;
         }
-        return saveCopy(FileLocation, HeaderInfo, XML) ? Response.SAVED : Response.ERROR;
+        return saveCopy(fileLocation, headerInfo, xml) ? Response.SAVED : Response.ERROR;
     }
     
     /**
-     * saves the settings to the specified Settings file (that is manually
-     * specified or the same file from the settings were loaded) if no file is
-     * set will return false and no settings will be recorded. this method will
-     * and cannot record to internal resources.
+     * Saves the settings to the settings file (the one that was specified, or
+     * the one from which the settings were loaded). If no file is set, it saves
+     * nothing. This method cannot save to internal resources.
      *
-     * @return whenever or not successful, also might return false if the save
-     * is not needed.(values have not changed)
+     * @return the result, which also tells if no file is set, or if it was not
+     * necessary to save (the values have not changed)
      */
-    public synchronized Response SaveIfNeeded() {
-        if (HasChanges) {
-            if (SaveLocation != null) {
-                return saveCopy(SaveLocation,
-                        String.format("Property File Last Modification: %s",
+    public synchronized Response saveIfNeeded() {
+        if (hasChanges) {
+            if (saveLocation != null) {
+                return saveCopy(saveLocation,
+                        String.format("Last modification of the properties file: %s",
                                 format.format(Calendar.getInstance().getTime())),
-                        ReadSafeAsXML) ? Response.SAVED : Response.ERROR;
+                        readSafeAsXML) ? Response.SAVED : Response.ERROR;
             } else {
                 return Response.FILENOTSET;
             }
@@ -294,23 +283,23 @@ public final class PropertiesHelper {
     }
 
     /**
-     * for performance considerations please consider using
-     * {@link #SaveIfNeeded(java.nio.file.Path, java.lang.String, boolean)}
+     * For better performance, please consider using {@link
+     * #saveIfNeeded(java.nio.file.Path, java.lang.String, boolean)}.
      *
-     * @param FileLocation the path to create a copy of the properties as a property file
-     * @param HeaderInfo the String to record as header
-     * @param XML if desired to record as XML 
-     * @return if success or not to record. 
+     * @param fileLocation the path where a copy of the properties is created
+     * @param headerInfo the text to save as the header
+     * @param xml true to save as XML
+     * @return whether it was saved.
      */
-    public synchronized boolean saveCopy(Path FileLocation, String HeaderInfo, boolean XML) {
-        if (!Files.isWritable(FileLocation)) {
+    public synchronized boolean saveCopy(Path fileLocation, String headerInfo, boolean xml) {
+        if (!Files.isWritable(fileLocation)) {
             return false;
         }
         try {
-            if (!XML) {
-                PropertiesTable.store(Files.newOutputStream(FileLocation), HeaderInfo);
+            if (!xml) {
+                propertiesTable.store(Files.newOutputStream(fileLocation), headerInfo);
             } else {
-                PropertiesTable.storeToXML(Files.newOutputStream(FileLocation), HeaderInfo);
+                propertiesTable.storeToXML(Files.newOutputStream(fileLocation), headerInfo);
             }
             return true;
         } catch (IOException ex) {
@@ -319,44 +308,43 @@ public final class PropertiesHelper {
     }
 
     /**
-     * reads and gather a property, if it is not found or the property is null
-     * returns null
+     * Reads a property. If it is not found, it returns null.
      *
-     * @param KeyName they property name
-     * @return the String value for that key. or otherwise if not found a null
+     * @param keyName the name of the property
+     * @return the value of that property, or null if it was not found
      */
-    public synchronized String getProperty(String KeyName) {
-        return PropertiesTable.getProperty(KeyName);
+    public synchronized String getProperty(String keyName) {
+        return propertiesTable.getProperty(keyName);
     }
 
     /**
-     * Changes the Value or include properties to the internal properties. if
-     * the Value is Null this function may fail please refer to
-     * {@link java.util.Properties#setProperty(java.lang.String, java.lang.String)}
+     * Changes the value of a property, or adds the property. If the value is
+     * null, this function may fail. Please refer to {@link
+     * java.util.Properties#setProperty(java.lang.String, java.lang.String)}.
      *
-     * @param KeyName the key name of the Property to change or include
-     * @param Value the new value to include.
-     * @return the old value or Null if none exists.
+     * @param keyName the name of the property to change or add
+     * @param value the new value.
+     * @return the old value, or null if there was none.
      */
-    public synchronized Object Setproperty(String KeyName, String Value) {
-        //check if the new value is the same as old: 
-        var oldval = PropertiesTable.getProperty(KeyName);
-        if (oldval == null && Value == null) {
-            //nothing changed
+    public synchronized Object setProperty(String keyName, String value) {
+        //Check if the new value is the same as the old one.
+        var oldValue = propertiesTable.getProperty(keyName);
+        if (oldValue == null && value == null) {
+            //Nothing changed.
             return null;
         }
-        //we dont desire empty NEW properties 
-        //also we dont desire to strip whatever will be saved. only to check.
-        var tmpValue = Value.strip();
-        if (oldval == null && (tmpValue.isBlank() || tmpValue.isEmpty())) {
-            //nothing changed
+        //We do not want empty NEW properties. We also do not want to strip what will be saved. This
+        //is only to check.
+        var tmpValue = value.strip();
+        if (oldValue == null && (tmpValue.isBlank() || tmpValue.isEmpty())) {
+            //Nothing changed.
             return null;
         }
-        if (oldval != null && Value.equals(oldval)) {
-            //nothing changed
-            return oldval;
+        if (oldValue != null && value.equals(oldValue)) {
+            //Nothing changed.
+            return oldValue;
         }
-        HasChanges = true;
-        return PropertiesTable.setProperty(KeyName, Value);
+        hasChanges = true;
+        return propertiesTable.setProperty(keyName, value);
     }
 }

@@ -64,7 +64,7 @@ final class Base64Image {
                 start.append(text.charAt(index));
             }
         }
-        //each group of 4 characters can be read without the next one.
+        //Each group of 4 characters can be read without the next one.
         start.setLength(start.length() / 4 * 4);
         var data = decodeBytes(start.toString(), 0, LINE_BREAKS);
         return data != null && isKnownFile(data);
@@ -109,7 +109,7 @@ final class Base64Image {
         for (int index = start; index < text.length(); index++) {
             char letter = text.charAt(index);
             if (!isIgnored(letter, ignored)) {
-                //the decoder rejects the '?'
+                //The decoder rejects the '?'.
                 encoded[position++] = (byte) (letter < 128 ? letter : '?');
             }
         }
@@ -122,7 +122,7 @@ final class Base64Image {
     }
 
     private static boolean isIgnored(char letter, String ignored) {
-        //the first check is only for speed. The ignored characters are never after the space.
+        //The first check is only for speed. The ignored characters are never after the space.
         return letter <= ' ' && ignored.indexOf(letter) >= 0;
     }
 

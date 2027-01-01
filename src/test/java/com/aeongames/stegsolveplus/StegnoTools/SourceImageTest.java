@@ -33,8 +33,8 @@ import org.junit.jupiter.params.provider.ValueSource;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * checks that the source image is loaded as it is on the file, that its copies
- * are exact and that nothing can change it.
+ * Checks that the source image is loaded as it is in the file, that its copies
+ * are exact, and that nothing can change it.
  */
 class SourceImageTest {
 
@@ -64,7 +64,7 @@ class SourceImageTest {
             }
         }
         if (image.getAlphaRaster() != null) {
-            //fully transparent pixels can have a hidden color.
+            //Fully transparent pixels can have a hidden color.
             for (int x = 0; x < WIDTH; x++) {
                 image.getAlphaRaster().setSample(x, 0, 0, 0);
             }
@@ -114,10 +114,10 @@ class SourceImageTest {
         var file = save(create(kind), "png");
         var expected = ImageIO.read(file.toFile());
         var wrapped = new WrappedImage(file);
-        wrapped.LoadImage(null);
+        wrapped.loadImage(null);
         var copy = wrapped.getImageCopy();
         assertExact(expected, copy);
-        //damage the copy in all the ways that a BufferedImage allows.
+        //Damage the copy in all the ways that a BufferedImage allows.
         copy.getRaster().setPixels(0, 0, WIDTH, HEIGHT, new int[data(copy).length]);
         var graphics = copy.createGraphics();
         graphics.setColor(Color.RED);
@@ -132,7 +132,7 @@ class SourceImageTest {
         var file = save(create(kind), "png");
         var raster = ImageIO.read(file.toFile()).getRaster();
         var wrapped = new WrappedImage(file);
-        wrapped.LoadImage(null);
+        wrapped.loadImage(null);
         boolean isGray = kind.startsWith("gray");
         int[] channels = {ImageColorUtilities.RED, ImageColorUtilities.GREEN, ImageColorUtilities.BLUE};
         for (int i = 0; i < WIDTH * HEIGHT; i++) {
@@ -152,7 +152,7 @@ class SourceImageTest {
         for (int type : new int[]{BufferedImage.TYPE_BYTE_GRAY, BufferedImage.TYPE_3BYTE_BGR, BufferedImage.TYPE_BYTE_BINARY}) {
             var file = save(new BufferedImage(size, size, type), "tiff");
             var wrapped = new WrappedImage(file);
-            wrapped.LoadImage(null);
+            wrapped.loadImage(null);
             assertExact(ImageIO.read(file.toFile()), wrapped.getImageCopy());
         }
     }
@@ -167,7 +167,7 @@ class SourceImageTest {
         analyzer.setLinkingPojo(model);
         var shown = new BufferedImage[1];
         var loaded = new CountDownLatch(1);
-        analyzer.LoadImageData(image -> {
+        analyzer.loadImageData(image -> {
             shown[0] = image;
             loaded.countDown();
         });
@@ -175,7 +175,7 @@ class SourceImageTest {
         assertNotNull(shown[0], "the image was not loaded");
         Map<String, BufferedImage> results = new ConcurrentHashMap<>();
         var finished = new CountDownLatch(1);
-        analyzer.RunTransformations(list -> {
+        analyzer.runTransformations(list -> {
             if (list != null) {
                 list.forEach(pair -> results.put(pair.getLeft(), pair.getRight()));
             }
@@ -185,14 +185,14 @@ class SourceImageTest {
         });
         assertTrue(finished.await(20, TimeUnit.SECONDS));
 
-        var field = StegnoAnalyzer.class.getDeclaredField("Imageholder");
+        var field = StegnoAnalyzer.class.getDeclaredField("imageHolder");
         field.setAccessible(true);
         var holder = (WrappedImage) field.get(analyzer);
         field = WrappedImage.class.getDeclaredField("originalImage");
         field.setAccessible(true);
         var source = (BufferedImage) field.get(holder);
         assertExact(ImageIO.read(file.toFile()), source);
-        //the window gets one copy for both places. never the source.
+        //The window gets one copy for both places, and never the source.
         assertSame(shown[0], results.get("Original"));
         for (var result : results.entrySet()) {
             assertNotSame(source, result.getValue(), result.getKey());

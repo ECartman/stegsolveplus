@@ -34,7 +34,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * a damaged image must show the part that can be read, and a warning.
+ * A damaged image must show the part that can be read, and a warning.
  */
 class DamagedImageTest {
 
@@ -52,12 +52,12 @@ class DamagedImageTest {
 
     private WrappedImage load(byte[] data, List<String> texts) throws IOException {
         var image = new WrappedImage(Files.write(folder.resolve("image"), data));
-        image.LoadImage(texts::add);
+        image.loadImage(texts::add);
         return image;
     }
 
     /**
-     * a BMP starts at the bottom, and a GIF can mix its rows. so the good rows
+     * A BMP starts at the bottom, and a GIF can mix its rows. So the good rows
      * can be in any place.
      */
     private static long equalRows(BufferedImage first, BufferedImage second) {
@@ -108,7 +108,7 @@ class DamagedImageTest {
         model.linkMetadataComponent(metadata);
         analyzer.setLinkingPojo(model);
         var result = new CompletableFuture<Boolean>();
-        analyzer.LoadImageData(image -> result.complete(image != null && metadata.getText().contains("cannot be read")));
+        analyzer.loadImageData(image -> result.complete(image != null && metadata.getText().contains("cannot be read")));
         assertTrue(result.get(20, TimeUnit.SECONDS));
     }
 }

@@ -28,7 +28,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * checks that the values read from a image are the values stored on it.
+ * Checks that the values read from an image are the values stored in it.
  */
 class PixelReadingTest {
 
@@ -38,13 +38,13 @@ class PixelReadingTest {
     Path folder;
 
     /**
-     * writes the image to a file and loads it as the program does.
+     * Writes the image to a file, and loads it as the program does.
      */
     private WrappedImage load(BufferedImage image, String format) throws IOException {
         var file = folder.resolve("image." + format);
         assertTrue(ImageIO.write(image, format, file.toFile()));
         var wrapped = new WrappedImage(file);
-        wrapped.LoadImage(null);
+        wrapped.loadImage(null);
         return wrapped;
     }
 
@@ -88,7 +88,7 @@ class PixelReadingTest {
     }
 
     /**
-     * checks the single values, the channel images and the bit images.
+     * Checks the single values, the channel images and the bit images.
      */
     private static void assertGray(WrappedImage wrapped, int[] expected) throws IOException {
         var canvas = new CanvasContainer(wrapped);

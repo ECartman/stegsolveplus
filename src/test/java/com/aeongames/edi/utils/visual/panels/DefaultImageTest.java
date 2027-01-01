@@ -18,11 +18,11 @@ class DefaultImageTest {
 
     @Test
     void theDefaultImageIsLoadedAgainAfterJavaRemovesIt() throws Exception {
-        assertNotNull(ImagePanel.LoadDefault());
-        var field = ImagePanel.class.getDeclaredField("DefaultImageLoaded");
+        assertNotNull(ImagePanel.loadDefault());
+        var field = ImagePanel.class.getDeclaredField("defaultImageLoaded");
         field.setAccessible(true);
         ((WeakReference<?>) field.get(null)).clear();
-        assertNotNull(ImagePanel.LoadDefault());
+        assertNotNull(ImagePanel.loadDefault());
         ((WeakReference<?>) field.get(null)).clear();
         assertDoesNotThrow(() -> new JImageTabPane());
         assertDoesNotThrow(() -> new ImagePanel());

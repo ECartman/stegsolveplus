@@ -43,9 +43,9 @@ public final class ClipboardReader {
 
     /**
      * Reads the clipboard and searches it, all in the thread that calls it. It
-     * can wait for the program that owns the clipboard, so do not call it in the
-     * thread of the window (EDT). The listener of the processor always receives
-     * the result, also if the clipboard cannot be read.
+     * can wait for the program that owns the clipboard, so do not call it in
+     * the thread of the window (EDT). The listener of the processor always
+     * receives the result, even if the clipboard cannot be read.
      */
     public void open() {
         processor.startSearch();
@@ -84,7 +84,7 @@ public final class ClipboardReader {
                 boolean isSupported = Arrays.stream(clipboard.getAvailableDataFlavors()).anyMatch(SUPPORTED::contains);
                 return isSupported ? clipboard.getContents(null) : null;
             } catch (IllegalStateException busy) {
-                //only one program can use the clipboard at the same time
+                //Only one program can use the clipboard at the same time.
                 if (attempt == ATTEMPTS) {
                     throw busy;
                 }

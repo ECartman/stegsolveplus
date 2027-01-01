@@ -28,7 +28,7 @@ import org.junit.jupiter.api.Timeout;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * the last message of a download tells how it ended.
+ * The last message of a download tells how it ended.
  */
 @Timeout(20)
 class DownloadMessagesTest {
@@ -44,7 +44,7 @@ class DownloadMessagesTest {
                 var in = new BufferedReader(new InputStreamReader(client.getInputStream(), StandardCharsets.ISO_8859_1));
                 String path = in.readLine().split(" ")[1];
                 while (!in.readLine().isEmpty()) {
-                    //only the end of the request is important
+                    //Only the end of the request is important.
                 }
                 var out = client.getOutputStream();
                 out.write(switch (path) {
@@ -55,7 +55,7 @@ class DownloadMessagesTest {
                 });
                 in.read();
             } catch (IOException closed) {
-                //expected when the client leaves or the test ends
+                //Expected when the client leaves or the test ends.
             }
         });
     }
@@ -71,7 +71,7 @@ class DownloadMessagesTest {
 
     private void cancelAfter(String path, String message) throws Exception {
         var image = new WrappedImage(url(path));
-        var reader = new Thread(() -> assertThrows(ClosedByInterruptException.class, () -> image.LoadImage(messages::add)));
+        var reader = new Thread(() -> assertThrows(ClosedByInterruptException.class, () -> image.loadImage(messages::add)));
         reader.start();
         for (int i = 0; i < 200 && !messages.contains(message); i++) {
             Thread.sleep(20);
@@ -97,14 +97,14 @@ class DownloadMessagesTest {
     @Test
     void failedWithTheNameOfTheError() throws Exception {
         var image = new WrappedImage(url("/missing"));
-        assertThrows(IOException.class, () -> image.LoadImage(messages::add));
+        assertThrows(IOException.class, () -> image.loadImage(messages::add));
         assertEquals("Download failed, IOException: The server answered with the error 404", messages.getLast());
     }
 
     @Test
     void aFileThatIsNotAnImageWasStillDownloaded() throws Exception {
         var image = new WrappedImage(url("/text"));
-        assertThrows(IOException.class, () -> image.LoadImage(messages::add));
+        assertThrows(IOException.class, () -> image.loadImage(messages::add));
         assertTrue(messages.contains("Downloaded 5 bytes"), messages::toString);
         assertTrue(messages.stream().noneMatch(message -> message.contains("failed")), messages::toString);
     }

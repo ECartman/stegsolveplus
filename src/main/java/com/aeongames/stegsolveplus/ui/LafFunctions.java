@@ -13,39 +13,40 @@ import javax.swing.JFrame;
 import javax.swing.UIManager;
 import java.util.logging.Level;
 import javax.swing.UnsupportedLookAndFeelException;
-import static com.aeongames.stegsolveplus.ui.MainFrame.UIlogger;
+import static com.aeongames.stegsolveplus.ui.MainFrame.uiLogger;
 import org.pushingpixels.radiance.theming.api.skin.RadianceNightShadeLookAndFeel;
 
 /**
- * Misc Functions for LAF 
+ * Functions for the look and feel (LAF).
+ *
  * @author Eduardo Vindas
  */
 public class LafFunctions {
 
     private LafFunctions() {
-        throw new IllegalCallerException("should not be instanciated");
+        throw new IllegalCallerException("This class should not be instantiated");
     }
 
     // <editor-fold defaultstate="collapsed" desc="Start Up Functions">
     /**
-     * Initialize the LAF for the application. this function needs to be called
-     * on the EDT
+     * Initializes the LAF of the application. This function must be called from
+     * the EDT.
      */
-    public static void InitLAF() {
-        String LaFName = RadianceNightShadeLookAndFeel.class.getName();
-        if (!trySetLaFByName(LaFName)) {
+    public static void initLaf() {
+        String lafName = RadianceNightShadeLookAndFeel.class.getName();
+        if (!trySetLaFByName(lafName)) {
             trySetLaFByName(UIManager.getSystemLookAndFeelClassName());
         }
     }
 
-    static boolean trySetLaFByName(String Name) {
+    static boolean trySetLaFByName(String name) {
         var result = false;
         try {
-            UIManager.setLookAndFeel(Name);
+            UIManager.setLookAndFeel(name);
             result = true;
         } catch (ClassNotFoundException | InstantiationException | IllegalAccessException | UnsupportedLookAndFeelException e) {
-            //unable to set the UI LAF we could try just allowing the defaults. 
-            UIlogger.log(Level.SEVERE, "Unable to setup the UI LaF", e);
+            //The LAF of the UI could not be set. We continue with the default one.
+            uiLogger.log(Level.SEVERE, "Unable to set up the LAF of the UI", e);
         }
 
         if (UIManager.getLookAndFeel().getSupportsWindowDecorations()) {

@@ -6,7 +6,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/.
  */
-/**
+/*
  * LabelText.java
  *
  * Created on 03/11/2010, 03:47:39 PM
@@ -27,96 +27,83 @@ import javax.swing.JLabel;
 public class LabelText {
 
     /**
-     * this method is designed to Wrap the text provided on a label avoiding it
-     * to force the label to resize. so how does it work, it takes and test the
-     * JLabel (font and usable space ) then measure the string to use and
-     * determine if it is too big for the assign space if so will remove the
-     * additional text and add &quot;...&quot; to the end of this string and set
-     * the tool tip text as the required string <br>
-     * <strong>WARNINGS</strong>:<br> this method <strong>DOES NOT support HTML
-     * text wrap!!</strong><br> this implementation <strong>is not Thread
-     * Safe!</strong>
+     * Sets a text in a label, without making the label grow. It measures the
+     * text with the font and the space of the label. If the text is too long,
+     * the end is removed and &quot;...&quot; is added.
+     * <br> <strong>WARNINGS</strong>:<br> this method <strong>DOES NOT support
+     * HTML text!</strong><br> This implementation <strong>is not
+     * thread-safe!</strong>
      *
-     * @param label, the label to add the text into
-     * @param text, the text to be added or to be contained on the label
-     * this object will not be edited or changed.
+     * @param label the label that receives the text
+     * @param text the text for the label. It is not changed.
      */
     public static void wrapLabelText(final JLabel label, final String text) {
-        final String finalstring = getTrimmedtoComponentsize(text, label);
+        final String finalText = getTrimmedToComponentSize(text, label);
         if (EventQueue.isDispatchThread()) {
-            label.setText(finalstring);
+            label.setText(finalText);
         } else {
             /*
-             * we should be more carefully to disallow this on this method, i
-             * will allow for now as there are many clases that might expect
-             * help to call AWT
+             * We should be more careful and not allow this in this method. It
+             * is allowed because many classes might expect help to call AWT.
              */
             java.awt.EventQueue.invokeLater(() -> {
-                label.setText(finalstring);
+                label.setText(finalText);
             });
         }
     }
 
     /**
-     * this method is designed to Wrap the text provided on a label avoiding it
-     * to force the label to resize. so how does it work, it takes and test the
-     * JLabel (font and usable space ) then measure the string to use and
-     * determine if it is too big for the assign space if so will remove the
-     * additional text and add &quot;...&quot; to the end of this string and set
-     * the tool tip text as the required string <br>
-     * <strong>WARNINGS</strong>:<br> this method <strong>DOES NOT support HTML
-     * text wrap!!</strong><br> this implementation is sync-ed and <strong>the
-     * caller will wait until the call is done.</strong> when not run from Event
-     * Dispatched Thread.
+     * Sets a text in a label, without making the label grow. It measures the
+     * text with the font and the space of the label. If the text is too long,
+     * the end is removed and &quot;...&quot; is added.
+     * <br> <strong>WARNINGS</strong>:<br> this method <strong>DOES NOT support
+     * HTML text!</strong><br> <strong>The caller waits until the text is
+     * set</strong> when this is not called from the Event Dispatch Thread.
      *
-     * @param label
-     * @param text
+     * @param label the label that receives the text
+     * @param text the text for the label. It is not changed.
      */
-    public static void SyncwrapLabelText(final JLabel label, final String text) {
-        final String finalstring = getTrimmedtoComponentsize(text, label);
+    public static void syncWrapLabelText(final JLabel label, final String text) {
+        final String finalText = getTrimmedToComponentSize(text, label);
         if (EventQueue.isDispatchThread()) {
-            label.setText(finalstring);
+            label.setText(finalText);
         } else {
             try {
                 java.awt.EventQueue.invokeAndWait(() -> {
-                    label.setText(finalstring);
+                    label.setText(finalText);
                 });
             } catch (InterruptedException | InvocationTargetException ex) {
                 java.awt.EventQueue.invokeLater(() -> {
-                    label.setText(finalstring);
+                    label.setText(finalText);
                 });
             }
         }
     }
     
     /**
-     * this method is designed to Wrap the text provided on a label avoiding it
-     * to force the label to resize. so how does it work, it takes and test the
-     * JLabel (font and usable space ) then measure the string to use and
-     * determine if it is too big for the assign space if so will remove the
-     * additional text and add &quot;...&quot; to the end of this string and set
-     * the tool tip text as the required string <br>
-     * <strong>WARNINGS</strong>:<br> this method <strong>DOES NOT support HTML
-     * text wrap!!</strong><br> this implementation is sync-ed and <strong>the
-     * caller will wait until the call is done.</strong> when not run from Event
-     * Dispatched Thread.
+     * Sets a text in a label, without making the label grow. It measures the
+     * text with the font and the space of the label. If the text is too long,
+     * the end is removed and &quot;...&quot; is added.
+     * <br> <strong>WARNINGS</strong>:<br> this method <strong>DOES NOT support
+     * HTML text!</strong><br> <strong>The caller waits until the text is
+     * set</strong> when this is not called from the Event Dispatch Thread.
      *
-     * @param label
-     * @param text
-     * @param MinWidth
+     * @param label the label that receives the text
+     * @param text the text for the label. It is not changed.
+     * @param minWidth the width to use if the label is not on the screen yet
      */
-    public static void SyncwrapLabelText(final JLabel label, final String text, int MinWidth) {
-        final String finalstring = getTrimmedtoComponentsize(text, label,MinWidth);
+    public static void syncWrapLabelText(final JLabel label, final String text, int minWidth) {
+        final String finalText = getTrimmedToComponentSize(text, label,minWidth);
         if (EventQueue.isDispatchThread()) {
-            label.setText(finalstring);
+            label.setText(finalText);
         } else {
             try {
                 java.awt.EventQueue.invokeAndWait(() -> {
-                    label.setText(finalstring);
+                    label.setText(finalText);
                 });
             } catch (InterruptedException | InvocationTargetException ex) {
                 java.awt.EventQueue.invokeLater(() -> {
-                    label.setText(finalstring);
+                    label.setText(finalText);
                 });
             }
         }
@@ -124,21 +111,18 @@ public class LabelText {
     
     private static final String FILLER_TEXT="...";
     /**
-     * this method will compute the amount of text that the provided label is
-     * able to fit and display. and will return a string trimmed to the size of
-     * what can be displayed. this method will not alter the original string
-     * provided.
+     * Calculates how much of a text the provided label can show, and returns
+     * the text cut to that size. It does not change the original text.
      *
-     * @param data the string data that will be computer if is possible to fit.
-     * @param UIComponent the label that will display the data.
-     * @return String that will contain a trimmed string with the possible data
-     * displayable if the string is too long will also calculate space to add
-     * &quot;...&quot;
+     * @param data the text to measure.
+     * @param uiComponent the label that will show the text.
+     * @return the text that can be shown. If it is too long, it ends with
+     * &quot;...&quot;, and the space for it is included
      */
-    public static String getTrimmedtoComponentsize(final String data, final Component UIComponent) {
-        if (data != null && UIComponent != null) {
-            java.awt.FontMetrics fm = UIComponent.getFontMetrics(UIComponent.getFont());
-            int containerWidth = UIComponent.getWidth();
+    public static String getTrimmedToComponentSize(final String data, final Component uiComponent) {
+        if (data != null && uiComponent != null) {
+            java.awt.FontMetrics fm = uiComponent.getFontMetrics(uiComponent.getFont());
+            int containerWidth = uiComponent.getWidth();
             StringBuilder trial = new StringBuilder();
             StringBuilder real = new StringBuilder();
             if (!data.trim().equals("")) {
@@ -150,7 +134,7 @@ public class LabelText {
                             trial.toString());
                     if (trialWidth >= limit) {
                         if (location + 1 >= data.length()) {
-                            //this is the last char and no more is avaial so add ... is not required.
+                            //This is the last character and there are no more, so "..." is not needed.
                             break;
                         } else if (trialWidth > limit) {
                             if (real.length() > 0) {
@@ -170,23 +154,22 @@ public class LabelText {
         }
     }
         /**
-     * this method will compute the amount of text that the provided label is
-     * able to fit and display. and will return a string trimmed to the size of
-     * what can be displayed. this method will not alter the original string
-     * provided.
-     *
-     * @param data the string data that will be computer if is possible to fit.
-     * @param UIComponent the label that will display the data.
-     * @param DefaultSize if the component is yet to be draw or for any other reason uses this value as default
-     * @return String that will contain a trimmed string with the possible data
-     * displayable if the string is too long will also calculate space to add
-     * &quot;...&quot;
-     */
-    public static String getTrimmedtoComponentsize(final String data, final Component UIComponent, int DefaultSize) {
-        if (data != null && UIComponent != null) {
-            java.awt.FontMetrics fm = UIComponent.getFontMetrics(Objects.requireNonNullElse(UIComponent.getFont(),new JLabel().getFont()));
-            int containerWidth = UIComponent.getWidth();
-            containerWidth= containerWidth==0?DefaultSize:containerWidth;
+         * Calculates how much of a text the provided label can show, and
+         * returns the text cut to that size. It does not change the original
+         * text.
+         *
+         * @param data the text to measure.
+         * @param uiComponent the label that will show the text.
+         * @param defaultSize the width to use if the component is not drawn
+         * yet, or has no size for any other reason
+         * @return the text that can be shown. If it is too long, it ends with
+         * &quot;...&quot;, and the space for it is included
+         */
+    public static String getTrimmedToComponentSize(final String data, final Component uiComponent, int defaultSize) {
+        if (data != null && uiComponent != null) {
+            java.awt.FontMetrics fm = uiComponent.getFontMetrics(Objects.requireNonNullElse(uiComponent.getFont(),new JLabel().getFont()));
+            int containerWidth = uiComponent.getWidth();
+            containerWidth= containerWidth==0?defaultSize:containerWidth;
             StringBuilder trial = new StringBuilder();
             StringBuilder real = new StringBuilder();
             if (!data.trim().equals("")) {
@@ -198,7 +181,7 @@ public class LabelText {
                             trial.toString());
                     if (trialWidth >= limit) {
                         if (location + 1 >= data.length()) {
-                            //this is the last char and no more is avaial so add ... is not required.
+                            //This is the last character and there are no more, so "..." is not needed.
                             break;
                         } else if (trialWidth > limit) {
                             if (real.length() > 0) {

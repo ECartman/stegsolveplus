@@ -10,47 +10,44 @@ package com.aeongames.stegsolveplus.ui.tabcomponents;
 import static org.pushingpixels.radiance.theming.api.RadianceThemingCortex.GlobalScope;
 
 /**
- * this (abstract) class is a template to create tabs that are based on Swing on
- * {@link  javax.swing.JPanel}, this class is to help and automate the process
- * of setting and updating the title on a {@link javax.swing.JTabbedPane}. as
- * well as registering and adding the close Component.
+ * This (abstract) class is a template to create tabs that are based on {@link
+ * javax.swing.JPanel}. It helps to set and update the title on a {@link
+ * javax.swing.JTabbedPane}, and to register and add the close component.
  *
  * @author Eduardo Vindas C
  */
 public abstract class Tab extends javax.swing.JPanel {
 
     /**
-     * The index of this tab that is reported back into this class. or setup
-     * manually. this value is only used for Identification on the title
+     * The index of this tab. It is reported by the pane or set manually, and it
+     * is only used to identify the tab in the title.
      */
-    private int TabIndex;
+    private int tabIndex;
 
     /**
-     * this String is a variable used to identify a instance of a tab(panel)
-     * that can be composed on run-time to show other details such as the index.
+     * The text that identifies a tab (panel). It can be composed at run time to
+     * show other details, such as the index.
      */
-    private String TabTitle;
+    private String tabTitle;
 
     /**
-     * this value represent the setting whenever or not the tittle can be
-     * changed after it has been setup (via constructor)
+     * Whether the title can be changed after the constructor sets it.
      */
-    private boolean AllowTitleChange = true;
+    private boolean allowTitleChange = true;
 
     /**
-     * a binary that determine if the title of the tab needs to be composed to
-     * contain the tab ID.
+     * Whether the title of the tab must also contain the ID of the tab.
      */
-    private boolean ConcatIdOnTitle = true;
+    private boolean concatIdOnTitle = true;
 
     /**
      * {@inheritDoc}
      *
-     * @param title Title for this Panel to be used on
-     * {@link  javax.swing.JPanel#getName()}
+     * @param title the title of this panel, which is used by {@link
+     * javax.swing.JPanel#getName()}
      */
     protected Tab(String title) {
-        TabTitle = title;
+        tabTitle = title;
         super.setName(title);
     }
 
@@ -61,84 +58,84 @@ public abstract class Tab extends javax.swing.JPanel {
     }
 
     /**
-     * set this component Cursor as the default
-     * {@code java.awt.Cursor.DEFAULT_CURSOR}
+     * Sets the cursor of this component to the default one, {@code
+     * java.awt.Cursor.DEFAULT_CURSOR}.
      */
-    protected void ClearCursor() {
+    protected void clearCursor() {
         setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
     }
 
     /**
-     * sets the cursor to busy.
+     * Sets the cursor to busy.
      */
-    protected void SetCursorBusy() {
+    protected void setCursorBusy() {
         setCursor(new java.awt.Cursor(java.awt.Cursor.WAIT_CURSOR));
     }
 
     /**
-     * blocks the inputs and set the cursor to busy. since this class has no
-     * inputs and the children Classes are the ones that contains and will
-     * contain more components its up to them to define the correct behavior
-     * remember to use {@link #busyCursor()}, or {@link #clearCursor()} as
-     * required.
+     * Blocks the inputs and sets the cursor to busy. This class has no inputs.
+     * The child classes have the components, so it is up to them to define the
+     * correct behavior. Remember to use {@link #setCursorBusy()} or {@link
+     * #clearCursor()} as required.
      */
     protected abstract void setBusy();
 
     /**
-     * sets the input and cursors as available remember to use
-     * {@link #busyCursor()}, or {@link #clearCursor()} as required.
+     * Makes the inputs and the cursor available again. Remember to use {@link
+     * #setCursorBusy()} or {@link #clearCursor()} as required.
      */
     protected abstract void setAvailable();
 
     /**
-     * {@inheritDoc} gathers the Title/Name of this Tab
+     * {@inheritDoc}
+     * Returns the title or name of this tab.
      *
-     * @return the name/Title of this tab.
+     * @return the name or title of this tab.
      */
     @Override
     public final String getName() {
-        var tmptitle = TabTitle;
-        if (tmptitle == null) {
-            tmptitle = super.getName();
+        var temporaryTitle = tabTitle;
+        if (temporaryTitle == null) {
+            temporaryTitle = super.getName();
         }
-        if (ConcatIdOnTitle && TabIndex>=0) {
-            tmptitle = String.format("%d.%s", (TabIndex + 1), TabTitle);
+        if (concatIdOnTitle && tabIndex>=0) {
+            temporaryTitle = String.format("%d.%s", (tabIndex + 1), tabTitle);
         }
-        return tmptitle;
+        return temporaryTitle;
     }
 
     /**
-     * gathers the Title/Name of this Tab
+     * Returns the title or name of this tab.
      *
-     * @return the tab tittle
+     * @return the title of the tab
      */
     public final String getTitle() {
         return getName();
     }
 
     /**
-     * tell us whenever if the change is allow or not for the tittle
+     * Tells if the title can be changed.
      *
-     * @return true if tittle can be edited false otherwise
+     * @return true if the title can be changed, false otherwise
      */
     public boolean allowChange() {
-        return AllowTitleChange;
+        return allowTitleChange;
     }
 
     /**
-     * set whenever the tab name change is allow.
+     * Sets if the name of the tab can be changed.
      *
-     * @param changeallow sets whenever the title can be changed or not.
+     * @param isAllowed true if the title can be changed.
      */
-    protected final void setAllowChange(boolean changeallow) {
-        AllowTitleChange = changeallow;
+    protected final void setAllowChange(boolean isAllowed) {
+        allowTitleChange = isAllowed;
     }
 
     /**
-     * sets if able the LAFwidget menu this menu allow to do typical clipboard
-     * task such as copy, paste,cut, delete, select all.
+     * Adds the menu of the LAF, if it is possible. This menu does the typical
+     * tasks of the clipboard: copy, paste, cut, delete, and select all.
      *
-     * @param component sets a pop up for text components.
+     * @param component the text component that gets the menu.
      */
     protected final void putPopMenu(javax.swing.text.JTextComponent component) {
         GlobalScope.setTextEditContextMenuPresence(true);
@@ -146,18 +143,18 @@ public abstract class Tab extends javax.swing.JPanel {
     }
 
     /**
-     * if allowed, changes the title of the Component by setting its internal
-     * title string and the component name as well.
+     * If it is allowed, changes the title of the component: its internal title
+     * and also the name of the component.
      *
-     * @param newTitle the new value for the Tab title as well as used as
-     * Component name.
-     * @return true if it changed the value, false if not allowed or no change
-     * was required (the old and new title are the same).
+     * @param newTitle the new title of the tab, which is also used as the name
+     * of the component.
+     * @return true if the value was changed, false if it is not allowed or if
+     * the old and new titles are the same.
      */
     public boolean setTitle(String newTitle) {
-        if (AllowTitleChange && (TabTitle == null || !TabTitle.equals(newTitle)) ) {
-            TabTitle = newTitle;
-            super.setName(TabTitle);
+        if (allowTitleChange && (tabTitle == null || !tabTitle.equals(newTitle)) ) {
+            tabTitle = newTitle;
+            super.setName(tabTitle);
             return true;
         } else {
             return false;
@@ -165,73 +162,72 @@ public abstract class Tab extends javax.swing.JPanel {
     }
 
     /**
-     * {@inheritDoc} set the Title/Name of this Tab
+     * {@inheritDoc}
+     * Sets the title or name of this tab.
      *
-     * @param name the new Name/Title to set
+     * @param name the new name or title
      */
     @Override
     public void setName(String name) {
-        if (AllowTitleChange) {
-            TabTitle = name;
-            super.setName(TabTitle);
+        if (allowTitleChange) {
+            tabTitle = name;
+            super.setName(tabTitle);
         }
     }
 
     /**
-     * sets this case tittle and the tittle is Also used on this class
-     * .toString() Careful using this version, Use with caution.
+     * Sets the title of this tab. The title is also used by toString(), so use
+     * this version with caution.
      *
-     * @param newTitle
+     * @param newTitle the new title
      */
-    protected void _InternalSetTitle(String newTitle) {
-        TabTitle = newTitle;
-        super.setName(TabTitle);
+    protected void setInternalTitle(String newTitle) {
+        tabTitle = newTitle;
+        super.setName(tabTitle);
     }
 
     /**
-     * sets the id(the tab index on the tab pane)
+     * Sets the ID (the index of the tab in the tabbed pane).
      *
-     * @param location the location for this tab
+     * @param location the location of this tab
      */
     public void setTabID(int location) {
-        this.TabIndex = location;
+        this.tabIndex = location;
     }
 
     /**
-     * this method informs whenever or not this tab can be drag and dropped to a
-     * different position within the JTabbedPane.
+     * Tells if this tab can be dragged and dropped to a different position in
+     * the JTabbedPane.
      *
-     * @return true if this tab is draggable. false otherwise.
+     * @return true if this tab can be dragged, false otherwise.
      */
     public boolean isDraggable() {
         return true;
     }
 
     /**
-     * request focus on window if require to put a the focus on a particular
-     * place, by all means you might overdrive the method. be careful thought.
+     * Requests the focus in the window. To put the focus on a particular place,
+     * you can override this method, but be careful.
      *
      * @see #requestFocusInWindow()
-     * @return the result of requesting Focus to this Component.
+     * @return the result of requesting the focus for this component.
      */
     public boolean setFocus() {
         return requestFocusInWindow();
     }
 
     /**
-     * this function is called when a tab is to be removed from the tabPane and
-     * is intended to do 2 task: - ask the Tab if it can be closed or if we
-     * should held the tab open. - and perform cleanup of resources that a tab
-     * might held.
+     * This function is called when a tab is about to be removed from the pane.
+     * It does 2 tasks:
+     * - It asks the tab if it can be closed, or if it must stay open.
+     * - It cleans up the resources that the tab might hold.
      *
-     * suggestion, do not call any UI changes to parent components as it might
-     * cause undesired recursion.
+     * Suggestion: do not change the UI of the parent components, because it
+     * might cause recursion.
      *
-     * @param force if the tab is to be forcefully closed. (a warning or
-     * question to ask for confirmation should be ignored and cleanup should be
-     * performed)
-     * @return true if the tab can be closed. false if the tab should be held
-     * open
+     * @param force true if the tab must be closed. (The questions to confirm
+     * are ignored, and the cleanup is done.)
+     * @return true if the tab can be closed, false if it must stay open
      */
-    public abstract boolean Close(boolean force);
+    public abstract boolean close(boolean force);
 }

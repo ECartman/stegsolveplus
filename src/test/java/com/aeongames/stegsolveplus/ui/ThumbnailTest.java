@@ -21,7 +21,7 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * checks that the thumbnails of large images have the same colors.
+ * Checks that the thumbnails of large images have the same colors.
  */
 class ThumbnailTest {
 

@@ -76,109 +76,109 @@ public class StegnoAnalyzer {
         /**
          * The title of the view.
          */
-        public final String Name;
+        public final String name;
 
         private TransformAnalysis(String name) {
-            this.Name = name;
+            this.name = name;
         }
     }
 
     /**
      * The image to analyze, and its file or link.
      */
-    private final WrappedImage Imageholder;
+    private final WrappedImage imageHolder;
     /**
      * The name of an image that has no file and no link, or null.
      */
-    private final String MemoryName;
+    private final String memoryName;
     /**
      * Creates the views. It is null until the image is loaded.
      */
-    private CanvasContainer ImageCache;
+    private CanvasContainer imageCache;
     /**
      * The only copy that the window shows. The calculations do not use it, so
      * the original stays safe even if this one is changed.
      */
-    private volatile BufferedImage DisplayCopy;
+    private volatile BufferedImage displayCopy;
     private static final Logger logger = LoggingHelper.getLogger("StegnoAnalyzer");
-    private FileLoaderWorker LoaderWorker;
-    private TransformationWorker TransformationWorker;
+    private FileLoaderWorker loaderWorker;
+    private TransformationWorker transformationWorker;
     /**
      * Sends the metadata, the text and the progress to the window.
      */
-    private InvestigationModel LinkPojo;
+    private InvestigationModel linkPojo;
 
     /**
      * Creates the analysis of a file.
      *
-     * @param File the image file.
+     * @param file the image file.
      */
-    public StegnoAnalyzer(Path File) {
-        this(new WrappedImage(File), null);
+    public StegnoAnalyzer(Path file) {
+        this(new WrappedImage(file), null);
     }
 
     /**
-     * Creates the analysis of a link. It is downloaded in {@link #LoadImageData}.
+     * Creates the analysis of a link. It is downloaded in {@link #loadImageData}.
      *
-     * @param Address the link of the image.
+     * @param address the link of the image.
      */
-    public StegnoAnalyzer(URL Address) {
-        this(new WrappedImage(Address), null);
+    public StegnoAnalyzer(URL address) {
+        this(new WrappedImage(address), null);
     }
 
     /**
      * Creates the analysis of an image file that is only in memory.
      *
-     * @param Name the name to show for this image.
-     * @param FileData the complete image file.
+     * @param name the name to show for this image.
+     * @param fileData the complete image file.
      */
-    public StegnoAnalyzer(String Name, byte[] FileData) {
-        this(new WrappedImage(FileData), Objects.requireNonNull(Name, "the name is null"));
+    public StegnoAnalyzer(String name, byte[] fileData) {
+        this(new WrappedImage(fileData), Objects.requireNonNull(name, "The name is null"));
     }
 
     /**
      * Creates the analysis of an image that has no file. There is no metadata
      * and no text in it.
      *
-     * @param Name the name to show for this image.
-     * @param Pixels the image.
+     * @param name the name to show for this image.
+     * @param pixels the image.
      */
-    public StegnoAnalyzer(String Name, BufferedImage Pixels) {
-        this(new WrappedImage(Pixels), Objects.requireNonNull(Name, "the name is null"));
+    public StegnoAnalyzer(String name, BufferedImage pixels) {
+        this(new WrappedImage(pixels), Objects.requireNonNull(name, "The name is null"));
     }
 
     /**
      * Creates the analysis of any type of image.
      *
-     * @param Holder the image to analyze.
-     * @param Name the name to show, or null if the image has a file or a link.
+     * @param holder the image to analyze.
+     * @param name the name to show, or null if the image has a file or a link.
      */
-    private StegnoAnalyzer(WrappedImage Holder, String Name) {
-        Imageholder = Holder;
-        MemoryName = Name;
-        LoaderWorker = new FileLoaderWorker();
-        TransformationWorker = new TransformationWorker();
+    private StegnoAnalyzer(WrappedImage holder, String name) {
+        imageHolder = holder;
+        memoryName = name;
+        loaderWorker = new FileLoaderWorker();
+        transformationWorker = new TransformationWorker();
     }
 
     /**
      * Connects the analysis with the window. It must be called before the image
      * is loaded.
      *
-     * @param LinkingPojo receives the metadata, the text and the progress.
+     * @param linkingPojo receives the metadata, the text and the progress.
      */
-    public void setLinkingPojo(InvestigationModel LinkingPojo) {
-        LinkPojo = Objects.requireNonNull(LinkingPojo, "The model cannot be null");
+    public void setLinkingPojo(InvestigationModel linkingPojo) {
+        linkPojo = Objects.requireNonNull(linkingPojo, "The model cannot be null");
     }
 
     /**
      * Loads the image in another thread. It can only be used once.
      *
-     * @param Callback called at the end, in the thread of the window. It gets the
+     * @param callback called at the end, in the thread of the window. It gets the
      * image to show, or null if there was an error or the load was cancelled.
      */
-    public void LoadImageData(Consumer<BufferedImage> Callback) {
-        LoaderWorker.SetCallback(Callback);
-        LoaderWorker.execute();
+    public void loadImageData(Consumer<BufferedImage> callback) {
+        loaderWorker.setCallback(callback);
+        loaderWorker.execute();
     }
 
     /**
@@ -187,16 +187,16 @@ public class StegnoAnalyzer {
      * @return true if the image is loaded and it can be analyzed.
      */
     public boolean isImageReady() {
-        return isLoadFinished() && ImageCache != null;
+        return isLoadFinished() && imageCache != null;
     }
 
     /**
      * Tells if the load ended.
      *
-     * @return true if the load ended, also if it ended with an error.
+     * @return true if the load ended, even if it ended with an error.
      */
     public boolean isLoadFinished() {
-        return LoaderWorker.isDone();
+        return loaderWorker.isDone();
     }
 
     /**
@@ -205,18 +205,18 @@ public class StegnoAnalyzer {
      * @param callback always called at the end, in the thread of the window.
      * It gets true if the search was completed, and false if there was an error.
      */
-    public void RunTextAnalysis(final Consumer<Boolean> callback) {
-        if (Imageholder.isImageLoaded()) {
+    public void runTextAnalysis(final Consumer<Boolean> callback) {
+        if (imageHolder.isImageLoaded()) {
             final var reportWrapper = new WrappedImage.ImageReporter();
-            reportWrapper.setImageBinaryTextSingleByte(LinkPojo.getSingleByteTextPojo());
-            reportWrapper.setImageBinaryTextWide(LinkPojo.getWideTextPojo());
-            reportWrapper.setStatusText(LinkPojo.getstatusPojo());
+            reportWrapper.setImageBinaryTextSingleByte(linkPojo.getSingleByteTextPojo());
+            reportWrapper.setImageBinaryTextWide(linkPojo.getWideTextPojo());
+            reportWrapper.setStatusText(linkPojo.getStatusPojo());
             new Thread() {
                 @Override
                 public void run() {
                     boolean completed = false;
                     try {
-                        Imageholder.LoadImageText(reportWrapper);
+                        imageHolder.loadImageText(reportWrapper);
                         completed = true;
                     } catch (IOException | RuntimeException | OutOfMemoryError ex) {
                         logger.log(Level.SEVERE, "Error reading the text of the file", ex);
@@ -239,10 +239,10 @@ public class StegnoAnalyzer {
      * an error or it was cancelled. The list is cleared after the last call.
      * @throws NullPointerException if the image is not loaded yet.
      */
-    public void RunTransformations(Consumer<List<Pair<String, BufferedImage>>> callback) {
-        if (ImageCache != null) {
-            TransformationWorker.setCallback(callback);
-            TransformationWorker.execute();
+    public void runTransformations(Consumer<List<Pair<String, BufferedImage>>> callback) {
+        if (imageCache != null) {
+            transformationWorker.setCallback(callback);
+            transformationWorker.execute();
         } else {
             throw new NullPointerException("The image is not loaded yet");
         }
@@ -254,7 +254,7 @@ public class StegnoAnalyzer {
      * @return false if the image has only pixels, without the data of a file.
      */
     public boolean hasFileData() {
-        return Imageholder.hasFile();
+        return imageHolder.hasFile();
     }
 
     /**
@@ -263,7 +263,7 @@ public class StegnoAnalyzer {
      * @return true if the image has a file or a link that can be opened again.
      */
     public boolean hasLocation() {
-        return MemoryName == null;
+        return memoryName == null;
     }
 
     /**
@@ -272,7 +272,7 @@ public class StegnoAnalyzer {
      * @return the file, or null if the image does not come from a file.
      */
     public Path getFilePath() {
-        return Imageholder.getFileSource();
+        return imageHolder.getFileSource();
     }
 
     /**
@@ -282,12 +282,12 @@ public class StegnoAnalyzer {
      * @return the text that identifies the source of the image.
      */
     public String getAnalysisSource() {
-        if (Imageholder.getFileSource() != null) {
-            return Imageholder.getFileSource().toString();
+        if (imageHolder.getFileSource() != null) {
+            return imageHolder.getFileSource().toString();
         } else if (!hasLocation()) {
-            return MemoryName;
+            return memoryName;
         } else {
-            return Imageholder.getURLSource().toString();
+            return imageHolder.getURLSource().toString();
         }
     }
 
@@ -298,12 +298,12 @@ public class StegnoAnalyzer {
      * the name of an image that has none of them.
      */
     public String getSourceName() {
-        if (Imageholder.getFileSource() != null) {
-            return Imageholder.getFileSource().getFileName().toString().strip();
+        if (imageHolder.getFileSource() != null) {
+            return imageHolder.getFileSource().getFileName().toString().strip();
         } else if (!hasLocation()) {
-            return MemoryName;
+            return memoryName;
         } else {
-            return Imageholder.getURLSource().getPath();
+            return imageHolder.getURLSource().getPath();
         }
     }
 
@@ -311,12 +311,12 @@ public class StegnoAnalyzer {
      * Marks the pixels where red, green and blue have the same value, for
      * example 1f1f1f. They are also known as gray pixels.
      *
-     * @param FillColor the color for the marked pixels.
+     * @param fillColor the color for the marked pixels.
      * @return the image with the marked pixels.
      * @see <a href="https://web.stanford.edu/class/cs101/image-6-grayscale-adva.html">Grayscale images</a>
      */
-    private BufferedImage TransformSymmetricPixels(Color FillColor) {
-        return ImageCache.getSymmetricPixels(FillColor);
+    private BufferedImage transformSymmetricPixels(Color fillColor) {
+        return imageCache.getSymmetricPixels(fillColor);
     }
 
     /**
@@ -325,8 +325,8 @@ public class StegnoAnalyzer {
      * @return the copy, or null if the image is not loaded yet.
      */
     private BufferedImage getGrayScaleCopy() {
-        if (Imageholder.isImageLoaded()) {
-            return Imageholder.getGrayScaleCopy();
+        if (imageHolder.isImageLoaded()) {
+            return imageHolder.getGrayScaleCopy();
         }
         return null;
     }
@@ -337,7 +337,7 @@ public class StegnoAnalyzer {
      * @return the copy, or null if the image is not loaded yet.
      */
     protected BufferedImage getUnEditedCopy() {
-        return DisplayCopy;
+        return displayCopy;
     }
 
     /**
@@ -348,16 +348,16 @@ public class StegnoAnalyzer {
      * highest bits).
      * @return the image with the two bits.
      */
-    private BufferedImage QuarterOfByte(int part) {
+    private BufferedImage quarterOfByte(int part) {
         var base = 0b11 << part * 2;
         var move = 6 - 2 * part;
         //this runs once for each pixel, so it can be slow.
-        return ImageCache.MathOnPixels(BufferedImage.TYPE_4BYTE_ABGR, ARGB -> {
+        return imageCache.mathOnPixels(BufferedImage.TYPE_4BYTE_ABGR, argb -> {
             var results = new Short[4];
             results[ImageColorUtilities.ALPHA] = ImageColorUtilities.MAXUBYTE;
-            results[ImageColorUtilities.RED] = (short) ((ARGB[ImageColorUtilities.RED] & base) << move);
-            results[ImageColorUtilities.GREEN] = (short) ((ARGB[ImageColorUtilities.GREEN] & base) << move);
-            results[ImageColorUtilities.BLUE] = (short) ((ARGB[ImageColorUtilities.BLUE] & base) << move);
+            results[ImageColorUtilities.RED] = (short) ((argb[ImageColorUtilities.RED] & base) << move);
+            results[ImageColorUtilities.GREEN] = (short) ((argb[ImageColorUtilities.GREEN] & base) << move);
+            results[ImageColorUtilities.BLUE] = (short) ((argb[ImageColorUtilities.BLUE] & base) << move);
             return results;
         });
     }
@@ -373,39 +373,39 @@ public class StegnoAnalyzer {
      */
     private void getHSVInversions(List<Pair<String, BufferedImage>> storage) {
         //inverted hue
-        var transform = ImageUtils.createBIemptyCopy(Imageholder.getDimensions());
+        var transform = ImageUtils.createEmptyCopy(imageHolder.getDimensions());
         //inverted hue and brightness
-        var transform2 = ImageUtils.createBIemptyCopy(Imageholder.getDimensions());
+        var transform2 = ImageUtils.createEmptyCopy(imageHolder.getDimensions());
         //inverted saturation
-        var transform3 = ImageUtils.createBIemptyCopy(Imageholder.getDimensions());
+        var transform3 = ImageUtils.createEmptyCopy(imageHolder.getDimensions());
         //inverted brightness
-        var transform4 = ImageUtils.createBIemptyCopy(Imageholder.getDimensions());
+        var transform4 = ImageUtils.createEmptyCopy(imageHolder.getDimensions());
 
-        ImageCache.MathOnPixelsbyIndex((RGB, Index) -> {
-            float[] HSV = new float[3];
+        imageCache.mathOnPixelsByIndex((rgb, index) -> {
+            float[] hsv = new float[3];
             Color.RGBtoHSB(
-                    RGB[ImageColorUtilities.RED],
-                    RGB[ImageColorUtilities.GREEN],
-                    RGB[ImageColorUtilities.BLUE],
-                    HSV);
-            var invertedHue = (HSV[0] + 0.5f) % 1f;
-            var invertedbright = 1f - HSV[2];
-            var InvertedColor = Color.HSBtoRGB(invertedHue, HSV[1], HSV[2]);
-            transform.getRaster().getDataBuffer().setElem(Index, InvertedColor);
-            InvertedColor = Color.HSBtoRGB(invertedHue, HSV[1], invertedbright);
-            transform2.getRaster().getDataBuffer().setElem(Index, InvertedColor);
-            InvertedColor = Color.HSBtoRGB(HSV[0], 1f - HSV[1], HSV[2]);
-            transform3.getRaster().getDataBuffer().setElem(Index, InvertedColor);
-            InvertedColor = Color.HSBtoRGB(HSV[0], HSV[1], invertedbright);
-            transform4.getRaster().getDataBuffer().setElem(Index, InvertedColor);
+                    rgb[ImageColorUtilities.RED],
+                    rgb[ImageColorUtilities.GREEN],
+                    rgb[ImageColorUtilities.BLUE],
+                    hsv);
+            var invertedHue = (hsv[0] + 0.5f) % 1f;
+            var invertedBrightness = 1f - hsv[2];
+            var invertedColor = Color.HSBtoRGB(invertedHue, hsv[1], hsv[2]);
+            transform.getRaster().getDataBuffer().setElem(index, invertedColor);
+            invertedColor = Color.HSBtoRGB(invertedHue, hsv[1], invertedBrightness);
+            transform2.getRaster().getDataBuffer().setElem(index, invertedColor);
+            invertedColor = Color.HSBtoRGB(hsv[0], 1f - hsv[1], hsv[2]);
+            transform3.getRaster().getDataBuffer().setElem(index, invertedColor);
+            invertedColor = Color.HSBtoRGB(hsv[0], hsv[1], invertedBrightness);
+            transform4.getRaster().getDataBuffer().setElem(index, invertedColor);
         });
-        var e = new Pair<>(TransformAnalysis.InvertHue.Name, transform);
+        var e = new Pair<>(TransformAnalysis.InvertHue.name, transform);
         storage.add(e);
-        e = new Pair<>(TransformAnalysis.InvertHueBright.Name, transform2);
+        e = new Pair<>(TransformAnalysis.InvertHueBright.name, transform2);
         storage.add(e);
-        e = new Pair<>(TransformAnalysis.InvertSaturation.Name, transform3);
+        e = new Pair<>(TransformAnalysis.InvertSaturation.name, transform3);
         storage.add(e);
-        e = new Pair<>(TransformAnalysis.InvertBright.Name, transform4);
+        e = new Pair<>(TransformAnalysis.InvertBright.name, transform4);
         storage.add(e);
     }
 
@@ -416,12 +416,12 @@ public class StegnoAnalyzer {
      * @return the image with the inverted colors.
      */
     private BufferedImage inversionRGB() {
-        return ImageCache.MathOnPixels(BufferedImage.TYPE_4BYTE_ABGR, ARGB -> {
+        return imageCache.mathOnPixels(BufferedImage.TYPE_4BYTE_ABGR, argb -> {
             var results = new Short[4];
             results[ImageColorUtilities.ALPHA] = ImageColorUtilities.MAXUBYTE;
-            results[ImageColorUtilities.RED] = (short) (ARGB[ImageColorUtilities.RED] ^ ImageColorUtilities.RGBMASK);
-            results[ImageColorUtilities.GREEN] = (short) (ARGB[ImageColorUtilities.GREEN] ^ ImageColorUtilities.RGBMASK);
-            results[ImageColorUtilities.BLUE] = (short) (ARGB[ImageColorUtilities.BLUE] ^ ImageColorUtilities.RGBMASK);
+            results[ImageColorUtilities.RED] = (short) (argb[ImageColorUtilities.RED] ^ ImageColorUtilities.RGBMASK);
+            results[ImageColorUtilities.GREEN] = (short) (argb[ImageColorUtilities.GREEN] ^ ImageColorUtilities.RGBMASK);
+            results[ImageColorUtilities.BLUE] = (short) (argb[ImageColorUtilities.BLUE] ^ ImageColorUtilities.RGBMASK);
             return results;
         });
     }
@@ -435,7 +435,7 @@ public class StegnoAnalyzer {
     private List<Pair<String, BufferedImage>> getImagePerBitOnBlueChannel(List<Pair<String, BufferedImage>> storage) {
         storage = storage == null ? new ArrayList<>(8) : storage;
         for (int index = 0; index < 8; index++) {
-            storage.add(new Pair<>(String.format("Blue Bit %d", index), ImageCache.getBlueForIndex(index, Color.BLUE)));
+            storage.add(new Pair<>(String.format("Blue Bit %d", index), imageCache.getBlueForIndex(index, Color.BLUE)));
         }
         return storage;
     }
@@ -449,7 +449,7 @@ public class StegnoAnalyzer {
     private List<Pair<String, BufferedImage>> getImagePerBitOnGreenChannel(List<Pair<String, BufferedImage>> storage) {
         storage = storage == null ? new ArrayList<>(8) : storage;
         for (int index = 0; index < 8; index++) {
-            storage.add(new Pair<>(String.format("Green Bit %d", index), ImageCache.getGreenForIndex(index, Color.GREEN)));
+            storage.add(new Pair<>(String.format("Green Bit %d", index), imageCache.getGreenForIndex(index, Color.GREEN)));
         }
         return storage;
     }
@@ -463,7 +463,7 @@ public class StegnoAnalyzer {
     private List<Pair<String, BufferedImage>> getImagePerBitOnRedChannel(List<Pair<String, BufferedImage>> storage) {
         storage = storage == null ? new ArrayList<>(8) : storage;
         for (int index = 0; index < 8; index++) {
-            storage.add(new Pair<>(String.format("Red Bit %d", index), ImageCache.getRedForIndex(index, Color.RED)));
+            storage.add(new Pair<>(String.format("Red Bit %d", index), imageCache.getRedForIndex(index, Color.RED)));
         }
         return storage;
     }
@@ -476,9 +476,9 @@ public class StegnoAnalyzer {
      */
     private List<Pair<String, BufferedImage>> getImagePerBitOnAlphaChannel(List<Pair<String, BufferedImage>> storage) {
         storage = storage == null ? new ArrayList<>(8) : storage;
-        if (Imageholder.hasAlpha()) {
+        if (imageHolder.hasAlpha()) {
             for (int index = 0; index < 8; index++) {
-                storage.add(new Pair<>(String.format("Alpha Bit %d", index), ImageCache.getAlphaForIndex(index, Color.BLACK)));
+                storage.add(new Pair<>(String.format("Alpha Bit %d", index), imageCache.getAlphaForIndex(index, Color.BLACK)));
             }
         }
         return storage;
@@ -492,9 +492,9 @@ public class StegnoAnalyzer {
      */
     private List<Pair<String, BufferedImage>> getImagePerLowGrayBit(List<Pair<String, BufferedImage>> storage) {
         storage = storage == null ? new ArrayList<>(8) : storage;
-        if (Imageholder.hasLowGrayBits()) {
+        if (imageHolder.hasLowGrayBits()) {
             for (int index = 0; index < 8; index++) {
-                storage.add(new Pair<>(String.format("Low Gray Bit %d (of 16 bits)", index), ImageCache.getLowGrayForIndex(index)));
+                storage.add(new Pair<>(String.format("Low Gray Bit %d (of 16 bits)", index), imageCache.getLowGrayForIndex(index)));
             }
         }
         return storage;
@@ -506,45 +506,45 @@ public class StegnoAnalyzer {
      */
     private class FileLoaderWorker extends SwingWorker<BufferedImage, String> {
 
-        private Consumer<BufferedImage> Callback;
+        private Consumer<BufferedImage> callback;
 
         /**
          * {@inheritDoc}
          */
         @Override
         protected BufferedImage doInBackground() throws Exception {
-            String Stage;
+            String stage;
             try {
-                if (Imageholder.getFileSource() != null) {
-                    Stage = (String.format("Loading the file %s", Imageholder.getFileSource().getFileName().toString()));
+                if (imageHolder.getFileSource() != null) {
+                    stage = (String.format("Loading the file %s", imageHolder.getFileSource().getFileName().toString()));
                 } else if (!hasLocation()) {
-                    Stage = String.format("Loading %s", MemoryName);
+                    stage = String.format("Loading %s", memoryName);
                 } else {
-                    Stage = String.format("Loading the link %s", Imageholder.getURLSource().getPath());
+                    stage = String.format("Loading the link %s", imageHolder.getURLSource().getPath());
                 }
-                publish(Stage);
-                Imageholder.LoadImage((t) -> publish(t), (percent) -> LinkPojo.ReportProgress(percent));
+                publish(stage);
+                imageHolder.loadImage((t) -> publish(t), (percent) -> linkPojo.reportProgress(percent));
                 if (isCancelled()) {
                     return null;
                 }
                 if (hasFileData()) {
-                    LinkPojo.ReportMetadata(Imageholder.getMetadataCopy());
+                    linkPojo.reportMetadata(imageHolder.getMetadataCopy());
                 } else {
-                    LinkPojo.ReportOnlyPixels();
+                    linkPojo.reportOnlyPixels();
                 }
-                ImageCache = new CanvasContainer(Imageholder);
+                imageCache = new CanvasContainer(imageHolder);
             } catch (ClosedByInterruptException ex) {
                 //the tab was closed. There is nothing to report to the window.
                 logger.log(Level.INFO, "The load was interrupted because the tab was closed", ex);
                 throw ex;
             } catch (IOException ex) {
-                Stage = String.format("The image cannot be loaded: %s", ex.getMessage());
-                publish(Stage);
+                stage = String.format("The image cannot be loaded: %s", ex.getMessage());
+                publish(stage);
                 logger.log(Level.SEVERE, "Error reading the image from its source", ex);
                 throw ex;//the worker keeps this error, see exceptionNow.
             }
-            DisplayCopy = Imageholder.getImageCopy();
-            return DisplayCopy;
+            displayCopy = imageHolder.getImageCopy();
+            return displayCopy;
         }
 
         /**
@@ -552,8 +552,8 @@ public class StegnoAnalyzer {
          */
         @Override
         protected void process(List<String> chunks) {
-            if (Objects.nonNull(LinkPojo)) {
-                LinkPojo.ReportStatus(chunks);
+            if (Objects.nonNull(linkPojo)) {
+                linkPojo.reportStatus(chunks);
             }
         }
 
@@ -571,21 +571,21 @@ public class StegnoAnalyzer {
             } catch (InterruptedException | ExecutionException ex) {
                 logger.log(Level.SEVERE, "Error loading the image", ex);
             }
-            if (Objects.nonNull(LinkPojo) && Objects.nonNull(Imageholder.getURLSource())) {
-                LinkPojo.ReportProgress(0);
+            if (Objects.nonNull(linkPojo) && Objects.nonNull(imageHolder.getURLSource())) {
+                linkPojo.reportProgress(0);
             }
-            if (Callback != null) {
-                Callback.accept(results);
+            if (callback != null) {
+                callback.accept(results);
             }
         }
 
         /**
          * Sets who receives the image.
          *
-         * @param Callback called at the end, in the thread of the window.
+         * @param callback called at the end, in the thread of the window.
          */
-        private void SetCallback(Consumer<BufferedImage> Callback) {
-            this.Callback = Callback;
+        private void setCallback(Consumer<BufferedImage> callback) {
+            this.callback = callback;
         }
 
     }
@@ -618,7 +618,7 @@ public class StegnoAnalyzer {
         /**
          * Sets who receives the views.
          *
-         * @param callback see {@link StegnoAnalyzer#RunTransformations}.
+         * @param callback see {@link StegnoAnalyzer#runTransformations}.
          */
         public void setCallback(Consumer<List<Pair<String, BufferedImage>>> callback) {
             this.callBack = callback;
@@ -629,12 +629,12 @@ public class StegnoAnalyzer {
          */
         @Override
         protected List<Pair<String, BufferedImage>> doInBackground() throws Exception {
-            if (ImageCache == null) {
+            if (imageCache == null) {
                 throw new NullPointerException("The image is not loaded yet");
             }
-            var Stage = "The image is loaded. Starting the analysis.";
-            logger.log(Level.INFO, Stage);
-            return RunTransformationTasks(Stage);
+            var stage = "The image is loaded. Starting the analysis.";
+            logger.log(Level.INFO, stage);
+            return runTransformationTasks(stage);
         }
 
         /**
@@ -647,9 +647,9 @@ public class StegnoAnalyzer {
             if (isCancelled()) {
                 return;
             }
-            var Pool = ForkJoinPool.commonPool();
+            var pool = ForkJoinPool.commonPool();
             stack.push(recursiveTask);
-            Pool.submit(recursiveTask);
+            pool.submit(recursiveTask);
         }
 
         /**
@@ -663,9 +663,9 @@ public class StegnoAnalyzer {
             if (isCancelled()) {
                 return;
             }
-            var Pool = ForkJoinPool.commonPool();
+            var pool = ForkJoinPool.commonPool();
             stack.push(recursiveTask);
-            Pool.submit(recursiveTask);
+            pool.submit(recursiveTask);
         }
 
         /**
@@ -700,10 +700,10 @@ public class StegnoAnalyzer {
         /**
          * Starts all the tasks, and waits until they end.
          *
-         * @param Stage not used.
+         * @param stage not used.
          * @return all the views. It is not complete if the analysis is cancelled.
          */
-        protected List<Pair<String, BufferedImage>> RunTransformationTasks(String Stage) {
+        protected List<Pair<String, BufferedImage>> runTransformationTasks(String stage) {
             var list = new ArrayList<Pair<String, BufferedImage>>(20);
             logger.log(Level.INFO, "Scheduling the tasks");
             bookandStartListTask(stackListResult, new RecursiveTask<List<Pair<String, BufferedImage>>>() {
@@ -782,7 +782,7 @@ public class StegnoAnalyzer {
             bookandStartTask(stack, new RecursiveTask<Pair<String, BufferedImage>>() {
                 @Override
                 protected Pair<String, BufferedImage> compute() {
-                    var created = new Pair<>(TransformAnalysis.OriginalImage.Name, getUnEditedCopy());
+                    var created = new Pair<>(TransformAnalysis.OriginalImage.name, getUnEditedCopy());
                     publish(created);
                     logger.log(Level.INFO, "Task: OriginalImage, Done");
                     return created;
@@ -791,7 +791,7 @@ public class StegnoAnalyzer {
             bookandStartTask(stack, new RecursiveTask<Pair<String, BufferedImage>>() {
                 @Override
                 protected Pair<String, BufferedImage> compute() {
-                    var created = new Pair<>(TransformAnalysis.GreyMap.Name, TransformSymmetricPixels(Color.BLACK));
+                    var created = new Pair<>(TransformAnalysis.GreyMap.name, transformSymmetricPixels(Color.BLACK));
                     publish(created);
                     logger.log(Level.INFO, "Task: GreyMap, Done");
                     return created;
@@ -800,7 +800,7 @@ public class StegnoAnalyzer {
             bookandStartTask(stack, new RecursiveTask<Pair<String, BufferedImage>>() {
                 @Override
                 protected Pair<String, BufferedImage> compute() {
-                    var created = new Pair<>(TransformAnalysis.GreyScale.Name, getGrayScaleCopy());
+                    var created = new Pair<>(TransformAnalysis.GreyScale.name, getGrayScaleCopy());
                     publish(created);
                     logger.log(Level.INFO, "Task: GreyScale, Done");
                     return created;
@@ -810,7 +810,7 @@ public class StegnoAnalyzer {
                 @Override
                 protected Pair<String, BufferedImage> compute() {
                     logger.log(Level.INFO, "Start FirstQuarterImage Task");
-                    var created = new Pair<>(TransformAnalysis.FirstQuarterImage.Name, QuarterOfByte(0));
+                    var created = new Pair<>(TransformAnalysis.FirstQuarterImage.name, quarterOfByte(0));
                     publish(created);
                     logger.log(Level.INFO, "Task: FirstQuarterImage, Done");
                     return created;
@@ -820,7 +820,7 @@ public class StegnoAnalyzer {
                 @Override
                 protected Pair<String, BufferedImage> compute() {
                     logger.log(Level.INFO, "Start SecondQuarterImage Task");
-                    var created = new Pair<>(TransformAnalysis.SecondQuarterImage.Name, QuarterOfByte(1));
+                    var created = new Pair<>(TransformAnalysis.SecondQuarterImage.name, quarterOfByte(1));
                     publish(created);
                     logger.log(Level.INFO, "Task: SecondQuarterImage, Done");
                     return created;
@@ -830,7 +830,7 @@ public class StegnoAnalyzer {
                 @Override
                 protected Pair<String, BufferedImage> compute() {
                     logger.log(Level.INFO, "Start ThirdQuarterImage Task");
-                    var created = new Pair<>(TransformAnalysis.ThirdQuarterImage.Name, QuarterOfByte(2));
+                    var created = new Pair<>(TransformAnalysis.ThirdQuarterImage.name, quarterOfByte(2));
                     logger.log(Level.INFO, "Task: ThirdQuarterImage, Done");
                     publish(created);
                     return created;
@@ -840,7 +840,7 @@ public class StegnoAnalyzer {
                 @Override
                 protected Pair<String, BufferedImage> compute() {
                     logger.log(Level.INFO, "Start FourthQuarterImage Task");
-                    var created = new Pair<>(TransformAnalysis.FourthQuarterImage.Name, QuarterOfByte(3));
+                    var created = new Pair<>(TransformAnalysis.FourthQuarterImage.name, quarterOfByte(3));
                     publish(created);
                     logger.log(Level.INFO, "Task: FourthQuarterImage, Done");
                     return created;
@@ -850,7 +850,7 @@ public class StegnoAnalyzer {
                 @Override
                 protected Pair<String, BufferedImage> compute() {
                     logger.log(Level.INFO, "Start XorInversion Task");
-                    var created = new Pair<>(TransformAnalysis.XorInversion.Name, inversionRGB());
+                    var created = new Pair<>(TransformAnalysis.XorInversion.name, inversionRGB());
                     publish(created);
                     logger.log(Level.INFO, "Task: XorInversion, Done");
                     return created;
@@ -860,7 +860,7 @@ public class StegnoAnalyzer {
                 @Override
                 protected Pair<String, BufferedImage> compute() {
                     logger.log(Level.INFO, "Start BluePixels Task");
-                    var created = new Pair<>(TransformAnalysis.BluePixels.Name, ImageCache.getBlueImage());
+                    var created = new Pair<>(TransformAnalysis.BluePixels.name, imageCache.getBlueImage());
                     publish(created);
                     logger.log(Level.INFO, "Task: BluePixels, Done");
                     return created;
@@ -870,7 +870,7 @@ public class StegnoAnalyzer {
                 @Override
                 protected Pair<String, BufferedImage> compute() {
                     logger.log(Level.INFO, "Start GreenPixels Task");
-                    var created = new Pair<>(TransformAnalysis.GreenPixels.Name, ImageCache.getGreenImage());
+                    var created = new Pair<>(TransformAnalysis.GreenPixels.name, imageCache.getGreenImage());
                     publish(created);
                     logger.log(Level.INFO, "Task: GreenPixels, Done");
                     return created;
@@ -880,7 +880,7 @@ public class StegnoAnalyzer {
                 @Override
                 protected Pair<String, BufferedImage> compute() {
                     logger.log(Level.INFO, "Start RedPixels Task");
-                    var created = new Pair<>(TransformAnalysis.RedPixels.Name, ImageCache.getRedImage());
+                    var created = new Pair<>(TransformAnalysis.RedPixels.name, imageCache.getRedImage());
                     publish(created);
                     logger.log(Level.INFO, "Task: RedPixels, Done");
                     return created;
@@ -890,7 +890,7 @@ public class StegnoAnalyzer {
                 @Override
                 protected Pair<String, BufferedImage> compute() {
                     logger.log(Level.INFO, "Start AlphaPixels Task");
-                    var created = new Pair<>(TransformAnalysis.AlphaPixels.Name, ImageCache.getAlphaImage());
+                    var created = new Pair<>(TransformAnalysis.AlphaPixels.name, imageCache.getAlphaImage());
                     publish(created);
                     logger.log(Level.INFO, "Task: AlphaPixels, Done");
                     return created;
@@ -919,9 +919,9 @@ public class StegnoAnalyzer {
         }
 
         /**
-         * Cancels the analysis. The tasks that did not start yet will not run. But
-         * a task that is already running continues until it ends, and its result is
-         * not used.
+         * Cancels the analysis. The tasks that have not started yet will not
+         * run. But a task that is already running continues until it ends, and
+         * its result is not used.
          */
         public synchronized void stopAnalysis() {
             stack.forEach((t) -> {
@@ -939,29 +939,29 @@ public class StegnoAnalyzer {
      * Stops the load and the analysis, for example because the tab was closed.
      */
     public void stopAnalysis() {
-        if (LoaderWorker != null && !LoaderWorker.isCancelled() && !LoaderWorker.isDone()) {
-            LoaderWorker.cancel(true);
+        if (loaderWorker != null && !loaderWorker.isCancelled() && !loaderWorker.isDone()) {
+            loaderWorker.cancel(true);
         }
-        if (TransformationWorker != null) {
-            TransformationWorker.stopAnalysis();
+        if (transformationWorker != null) {
+            transformationWorker.stopAnalysis();
         }
     }
 
     /**
      * Tells if all the work ended.
      *
-     * @return true if the load and the analysis ended, also with an error. False
-     * if the analysis did not start yet.
+     * @return true if the load and the analysis ended, even with an error.
+     * False if the analysis has not started yet.
      */
     public boolean isDone() {
-        boolean isdone = true;
-        if (LoaderWorker != null) {
-            isdone = LoaderWorker.isDone();
+        boolean isDone = true;
+        if (loaderWorker != null) {
+            isDone = loaderWorker.isDone();
         }
-        if (isdone && TransformationWorker != null) {
-            isdone = isdone && TransformationWorker.isDone();
+        if (isDone && transformationWorker != null) {
+            isDone = isDone && transformationWorker.isDone();
         }
-        return isdone;
+        return isDone;
     }
 
     /**
@@ -970,17 +970,17 @@ public class StegnoAnalyzer {
      * @return true if the load or the analysis was cancelled.
      */
     public boolean isCancelled() {
-        boolean iscancel = false;
-        if (LoaderWorker != null) {
-            iscancel = LoaderWorker.isCancelled();
+        boolean isCancelled = false;
+        if (loaderWorker != null) {
+            isCancelled = loaderWorker.isCancelled();
         }
-        if (iscancel) {
-            return iscancel;
+        if (isCancelled) {
+            return isCancelled;
         }
-        if (TransformationWorker != null) {
-            return TransformationWorker.isCancelled();
+        if (transformationWorker != null) {
+            return transformationWorker.isCancelled();
         }
-        return iscancel;
+        return isCancelled;
     }
 
     /**
@@ -991,10 +991,10 @@ public class StegnoAnalyzer {
      */
     public Throwable exceptionNow() {
         //exceptionNow of a worker that did not fail throws another exception.
-        if (LoaderWorker.state() == Future.State.FAILED) {
-            return LoaderWorker.exceptionNow();
+        if (loaderWorker.state() == Future.State.FAILED) {
+            return loaderWorker.exceptionNow();
         }
-        return TransformationWorker.state() == Future.State.FAILED ? TransformationWorker.exceptionNow() : null;
+        return transformationWorker.state() == Future.State.FAILED ? transformationWorker.exceptionNow() : null;
     }
 
     /**
@@ -1005,7 +1005,7 @@ public class StegnoAnalyzer {
     public static List<String> getAnalysisTransformationNames() {
         var list = new ArrayList<String>(TransformAnalysis.values().length);
         for (var ordered : TransformAnalysis.values()) {
-            list.add(ordered.Name);
+            list.add(ordered.name);
         }
         return list;
     }

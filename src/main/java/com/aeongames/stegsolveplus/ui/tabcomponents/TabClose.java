@@ -16,8 +16,7 @@ import javax.swing.Icon;
 import javax.swing.JTabbedPane;
 
 /**
- * TabClose.java a class that extend TabCloseComp that fits the needs for
- * closing tab that extend Tab.
+ * A class that extends TabCloseComp, to close the tabs that extend Tab.
  *
  * @author Eduardo Vindas C
  */
@@ -25,49 +24,49 @@ public class TabClose extends TabCloseComp {
 
     // <editor-fold defaultstate="collapsed" desc="Constructors"> 
     /**
-     * Creates new form TabCloseComp this requires a JtabbedPane to be parsed by
-     * a parameter.
+     * Creates new form TabClose. It requires a JTabbedPane as a parameter.
      *
-     * @param pane
+     * @param pane the pane that has the tab
      */
     public TabClose(JTabbedPane pane) {
         super(pane);
     }
 
-    public TabClose(JTabbedPane pane, Color X_Color) {
-        super(pane, X_Color);
+    public TabClose(JTabbedPane pane, Color closeColor) {
+        super(pane, closeColor);
     }
 
     public TabClose(JTabbedPane pane, Icon icon) {
         super(pane, icon);
     }
 
-    public TabClose(JTabbedPane pane, Color X_Color, Icon icon) {
-        super(pane, X_Color, icon);
+    public TabClose(JTabbedPane pane, Color closeColor, Icon icon) {
+        super(pane, closeColor, icon);
     }
     // </editor-fold> 
 
     @Override
-    protected boolean Close(int TabIndex) {
-        if (mainpane.getTabComponentAt(TabIndex) != this) {
+    protected boolean close(int tabIndex) {
+        if (mainPane.getTabComponentAt(tabIndex) != this) {
             return false;
         }
 
         boolean remove;
-        if (mainpane.getComponentAt(TabIndex) instanceof Tab tab) {
+        if (mainPane.getComponentAt(tabIndex) instanceof Tab tab) {
             try {
-                remove = tab.Close(false);
+                remove = tab.close(false);
             } catch (Exception e) {
-                //something failed this is a not apropiate aproach try chaning on a better way to log issues
+                //Something failed. This is not an appropriate approach. Try to find a better way to log the
+                //issue.
                 Logger.getLogger(TabClose.class.getName()).log(Level.SEVERE, null, e);
                 remove = true;
             }
         } else {
-            //we dont need to do further cleanup
+            //No further cleanup is needed.
             remove = true;
         }
         if (remove) {
-            mainpane.removeTabAt(TabIndex);
+            mainPane.removeTabAt(tabIndex);
         }
         return remove;
     }
