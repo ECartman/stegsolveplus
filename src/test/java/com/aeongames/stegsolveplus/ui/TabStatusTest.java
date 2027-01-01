@@ -8,7 +8,7 @@
 package com.aeongames.stegsolveplus.ui;
 
 import com.aeongames.edi.utils.visual.tabs.TabStatus;
-import com.aeongames.stegsolveplus.ui.tabcomponents.StatusTabbedPane;
+import com.aeongames.edi.utils.visual.tabs.StatusTabbedPane;
 import com.aeongames.edi.utils.visual.tabs.Tab;
 import com.aeongames.edi.utils.visual.tabs.TabHeader;
 import java.awt.image.BufferedImage;

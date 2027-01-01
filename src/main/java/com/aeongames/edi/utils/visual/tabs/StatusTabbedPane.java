@@ -5,12 +5,8 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/.
  */
-package com.aeongames.stegsolveplus.ui.tabcomponents;
+package com.aeongames.edi.utils.visual.tabs;
 
-import com.aeongames.edi.utils.visual.tabs.TabHeader;
-import com.aeongames.edi.utils.visual.tabs.Tab;
-import com.aeongames.edi.utils.visual.tabs.TabStatus;
-import com.aeongames.edi.utils.visual.tabs.JAeonTabPane;
 import java.awt.Component;
 import java.beans.PropertyChangeListener;
 import java.util.Objects;

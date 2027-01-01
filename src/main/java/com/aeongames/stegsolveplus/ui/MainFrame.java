@@ -44,7 +44,7 @@ import com.aeongames.stegsolveplus.ui.datatransfer.ImageTransferProcessor;
 import com.aeongames.stegsolveplus.ui.datatransfer.TextResolver;
 import com.aeongames.stegsolveplus.StegnoTools.StegnoAnalyzer;
 import com.aeongames.edi.utils.datatransfer.dnd.DragAndDropHelper;
-import com.aeongames.stegsolveplus.ui.tabcomponents.StatusTabbedPane;
+import com.aeongames.edi.utils.visual.tabs.StatusTabbedPane;
 import com.aeongames.edi.utils.datatransfer.dnd.DragDropEventListener;
 
 /**
@@ -151,7 +151,7 @@ public class MainFrame extends javax.swing.JFrame {
     // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
     private void initComponents() {
 
-        mainTabPane = new com.aeongames.stegsolveplus.ui.tabcomponents.StatusTabbedPane();
+        mainTabPane = new com.aeongames.edi.utils.visual.tabs.StatusTabbedPane();
         mainMenu = new javax.swing.JMenuBar();
         fileMenu = new javax.swing.JMenu();
         openFileMenuItem = new javax.swing.JMenuItem();
@@ -856,7 +856,7 @@ public class MainFrame extends javax.swing.JFrame {
     private javax.swing.JMenuItem openLinkMenuItem;
     private javax.swing.JMenuItem runAnalysisMenuItem;
     private javax.swing.JMenuBar mainMenu;
-    private com.aeongames.stegsolveplus.ui.tabcomponents.StatusTabbedPane mainTabPane;
+    private com.aeongames.edi.utils.visual.tabs.StatusTabbedPane mainTabPane;
     private javax.swing.JMenuItem exitMenuItem;
     private javax.swing.JMenu helpMenu;
     private javax.swing.JMenuItem executeGC;
