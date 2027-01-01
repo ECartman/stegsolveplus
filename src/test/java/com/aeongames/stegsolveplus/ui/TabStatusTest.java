@@ -7,10 +7,10 @@
  */
 package com.aeongames.stegsolveplus.ui;
 
-import com.aeongames.edi.utils.visual.TabStatus;
-import com.aeongames.stegsolveplus.ui.tabcomponents.JStegnoTabbedPane;
-import com.aeongames.stegsolveplus.ui.tabcomponents.Tab;
-import com.aeongames.stegsolveplus.ui.tabcomponents.TabClose;
+import com.aeongames.edi.utils.visual.tabs.TabStatus;
+import com.aeongames.stegsolveplus.ui.tabcomponents.StatusTabbedPane;
+import com.aeongames.edi.utils.visual.tabs.Tab;
+import com.aeongames.edi.utils.visual.tabs.TabHeader;
 import java.awt.image.BufferedImage;
 import java.net.URI;
 import java.nio.file.Files;
@@ -30,7 +30,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class TabStatusTest {
 
-    private static final class Pane extends JStegnoTabbedPane {
+    private static final class Pane extends StatusTabbedPane {
 
         void moveTab(int from, int to) {
             transferTab(from, to);
@@ -82,7 +82,7 @@ class TabStatusTest {
 
     private boolean isMoving() {
         return assertDoesNotThrow(() -> {
-            var timer = JStegnoTabbedPane.class.getDeclaredField("signTimer");
+            var timer = StatusTabbedPane.class.getDeclaredField("signTimer");
             timer.setAccessible(true);
             return ((Timer) timer.get(pane)).isRunning();
         });
@@ -101,7 +101,7 @@ class TabStatusTest {
      */
     private void assertSign(TabStatus expected, int index) {
         assertEquals(expected, ((Tab) pane.getComponentAt(index)).getStatus());
-        assertEquals(expected, ((TabClose) pane.getTabComponentAt(index)).getIcon());
+        assertEquals(expected, ((TabHeader) pane.getTabComponentAt(index)).getIcon());
         boolean someWork = false;
         for (int i = 0; i < pane.getTabCount(); i++) {
             someWork |= ((Tab) pane.getComponentAt(i)).getStatus() == TabStatus.WORKING;

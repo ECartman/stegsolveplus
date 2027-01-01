@@ -7,8 +7,10 @@
  */
 package com.aeongames.stegsolveplus.ui.tabcomponents;
 
-import com.aeongames.edi.utils.visual.TabStatus;
-import com.aeongames.edi.utils.visual.panels.JAeonTabPane;
+import com.aeongames.edi.utils.visual.tabs.TabHeader;
+import com.aeongames.edi.utils.visual.tabs.Tab;
+import com.aeongames.edi.utils.visual.tabs.TabStatus;
+import com.aeongames.edi.utils.visual.tabs.JAeonTabPane;
 import java.awt.Component;
 import java.beans.PropertyChangeListener;
 import java.util.Objects;
@@ -17,13 +19,13 @@ import javax.swing.Icon;
 import javax.swing.Timer;
 
 /**
- * A tabbed pane that supports the TabClose component, a background image, and
+ * A tabbed pane that supports the TabHeader component, a background image, and
  * drag and drop.
  *
  * @author Eduardo Vindas
  * @see JAeonTabPane
  */
-public class JStegnoTabbedPane extends JAeonTabPane {
+public class StatusTabbedPane extends JAeonTabPane {
     public static final String TAB_REMOVED_EVT="JAeonTabPane.TabRemoved";
 
     /**
@@ -50,7 +52,7 @@ public class JStegnoTabbedPane extends JAeonTabPane {
             tab.addPropertyChangeListener(Tab.STATUS_PROPERTY, statusListener);
         }
         //Create and add the tab component of the panel.
-        var closeComponent = new TabClose(this);
+        var closeComponent = new TabHeader(this);
         setTabComponentAt(index, closeComponent);
         //Update the information of the component.
         closeComponent.update(index);
@@ -99,7 +101,7 @@ public class JStegnoTabbedPane extends JAeonTabPane {
                 setTitleAt(x, oldTitle);
                 setToolTipTextAt(x,oldTitle);
             }
-            if (getTabComponentAt(x) instanceof TabClose tabClose) {
+            if (getTabComponentAt(x) instanceof TabHeader tabClose) {
                 tabClose.update();
             }
         }

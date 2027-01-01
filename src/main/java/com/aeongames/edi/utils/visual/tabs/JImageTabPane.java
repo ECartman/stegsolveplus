@@ -6,8 +6,9 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/.
  */
-package com.aeongames.edi.utils.visual.panels;
+package com.aeongames.edi.utils.visual.tabs;
 
+import com.aeongames.edi.utils.visual.panels.ImagePanel;
 import com.aeongames.edi.utils.visual.ImageScaleComponents;
 import com.aeongames.edi.utils.visual.ImageUtils;
 import java.awt.Dimension;
