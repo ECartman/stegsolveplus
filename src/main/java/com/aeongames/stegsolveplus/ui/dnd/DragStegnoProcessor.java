@@ -72,6 +72,15 @@ public class DragStegnoProcessor implements FlavorProcessor {
     };
 
     /**
+     * The links that are in a text.
+     *
+     * @param list the links, at least one.
+     */
+    private record Links(List<URI> list) {
+
+    }
+
+    /**
      * Receives the images that are found.
      */
     private final ImageInputListener ImageListener;
@@ -269,13 +278,13 @@ public class DragStegnoProcessor implements FlavorProcessor {
      *
      * @param flavor the flavor of the list of links.
      * @param DropTransferable the data of the drop or of the clipboard.
-     * @return the valid links. Empty if there are none.
+     * @return the valid links, each one only once. Empty if there are none.
      */
     private List<URI> preProcessURI(DataFlavor flavor, Transferable DropTransferable) {
         if (!(getTransferableData(flavor, DropTransferable) instanceof String list)) {
             return List.of();
         }
-        return list.lines().filter(line -> !line.startsWith("#")).map(TextResolver::toLink).filter(Objects::nonNull).toList();
+        return list.lines().filter(line -> !line.startsWith("#")).flatMap(line -> TextResolver.toLinks(line).stream()).distinct().toList();
     }
     //</editor-fold>
 
@@ -290,8 +299,8 @@ public class DragStegnoProcessor implements FlavorProcessor {
      * <li>The files.</li>
      * <li>A path, or the link of a file: it is the same file.</li>
      * <li>An image written as Base64: it has all the bytes of its file.</li>
-     * <li>A web link: the site can change the image, and the download can
-     * fail.</li>
+     * <li>The web links: the site can change the image, and the download can
+     * fail. A list with several links is before a single link.</li>
      * <li>The pixels: there is no metadata and no text.</li>
      * </ol>
      */
@@ -316,14 +325,16 @@ public class DragStegnoProcessor implements FlavorProcessor {
             publishFiles(files);
         } else if (text instanceof byte[] file) {
             ImageListener.HandleImageFile(file);
+        } else if (links.size() > 1) {
+            publishLinks(links);
         } else if (validLink != null) {
             publishURI(validLink);
         } else if (link != null) {
             publishURL(link);
         } else if (!links.isEmpty()) {
-            publishURI(links.getFirst());
-        } else if (text instanceof URI textLink) {
-            publishURI(textLink);
+            publishLinks(links);
+        } else if (text instanceof Links textLinks) {
+            publishLinks(textLinks.list());
         } else if (publishPixels(transferData)) {
             return true;
         } else if (text instanceof String unknown) {
@@ -350,14 +361,18 @@ public class DragStegnoProcessor implements FlavorProcessor {
         if (file != null) {
             return List.of(file);
         }
-        var files = links.stream().map(TextResolver::toFile).filter(Objects::nonNull).toList();
+        var files = findFiles(links);
         if (!files.isEmpty()) {
             return files;
         }
-        if (text instanceof URI textLink && (file = TextResolver.toFile(textLink)) != null) {
-            return List.of(file);
+        if (text instanceof Links textLinks) {
+            return findFiles(textLinks.list());
         }
         return text instanceof List<?> paths ? paths.stream().map(Path.class::cast).toList() : List.of();
+    }
+
+    private static List<Path> findFiles(List<URI> links) {
+        return links.stream().map(TextResolver::toFile).filter(Objects::nonNull).toList();
     }
     //</editor-fold>
 
@@ -369,7 +384,8 @@ public class DragStegnoProcessor implements FlavorProcessor {
      * @return one of these:
      * <ul>
      * <li>{@code byte[]}: the file of an image that is written as Base64.</li>
-     * <li>{@link URI}: a link.</li>
+     * <li>{@link Links}: a link, a list of links, or the images of a web
+     * page.</li>
      * <li>{@code List<Path>}: the files that exist.</li>
      * <li>{@link String}: the same text, if it is none of the others.</li>
      * <li>null: the text cannot be read.</li>
@@ -388,7 +404,7 @@ public class DragStegnoProcessor implements FlavorProcessor {
             Data = Data.strip();
             var link = TextResolver.toLink(Data);
             if (link != null) {
-                return link;
+                return new Links(List.of(link));
             }
             var iswin = System.getProperty("os.name", "generic").toLowerCase().strip().contains("window");
             //TODO: test the paths on Linux with a real drop and a real clipboard.
@@ -397,6 +413,13 @@ public class DragStegnoProcessor implements FlavorProcessor {
                     iswin ? 0x7FFF : 0xFF);
             if (!fileList.isEmpty()) {
                 return fileList;
+            }
+            var links = TextResolver.toImageLinks(Data);
+            if (links.isEmpty()) {
+                links = TextResolver.toLinks(Data);
+            }
+            if (!links.isEmpty()) {
+                return new Links(links);
             }
             LoggingHelper.getLogger(LOGGERNAME).log(Level.WARNING, "The text is not a link, an image or a file that exists");
             return Data;
@@ -459,6 +482,19 @@ public class DragStegnoProcessor implements FlavorProcessor {
      */
     private void publishURI(final URI FileLink) {
         ImageListener.HandleURI(FileLink);
+    }
+
+    /**
+     * Sends one or more links to the listener.
+     *
+     * @param links the links to open, at least one.
+     */
+    private void publishLinks(List<URI> links) {
+        if (links.size() == 1) {
+            publishURI(links.getFirst());
+        } else {
+            ImageListener.HandleLinks(links);
+        }
     }
 
     /**

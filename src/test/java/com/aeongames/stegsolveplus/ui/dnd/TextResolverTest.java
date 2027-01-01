@@ -9,8 +9,10 @@
  */
 package com.aeongames.stegsolveplus.ui.dnd;
 
+import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 import org.junit.jupiter.api.BeforeEach;
@@ -67,6 +69,52 @@ class TextResolverTest {
         "http://a.com/x.png\nhttp://a.com/y.png", "mailto:someone", "file:", "file://", "file:x.png", "C:\\x.png"})
     void otherTextsAreNotLinks(String text) {
         assertNull(TextResolver.toLink(text));
+    }
+
+    private static List<URI> links(String... links) {
+        return Arrays.stream(links).map(URI::create).toList();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+        "http://a.com/x.png\nhttps://b.com/y.png",
+        "http://a.com/x.png\r\n\r\n  https://b.com/y.png  \r\n",
+        "http://a.com/x.png https://b.com/y.png",
+        "http://a.com/x.png,\thttps://b.com/y.png;",
+        "\"http://a.com/x.png\" \"https://b.com/y.png\"",
+        "My images:\nhttp://a.com/x.png\nhello\nhttps://b.com/y.png\nhttp://a.com/x.png"})
+    void aTextCanHaveSeveralLinks(String text) {
+        assertEquals(links("http://a.com/x.png", "https://b.com/y.png"), TextResolver.toLinks(text));
+        assertNull(TextResolver.toLink(text));
+    }
+
+    @Test
+    void aListKeepsTheSpacesAndTheLinksInsideALink() {
+        assertEquals(links("http://a.com/my%20photo.png", "http://a.com/?u=http://b.com/y.png"),
+                TextResolver.toLinks("http://a.com/my photo.png\nhttp://a.com/?u=http://b.com/y.png"));
+        assertEquals(List.of(), TextResolver.toLinks("see http\nhello"));
+        assertEquals(List.of(), TextResolver.toLinks(""));
+    }
+
+    @Test
+    void theImagesOfAWebPage() {
+        assertEquals(links("http://a.com/x.png?a=1&b=2&copy=3", "https://b.com/y.png", "http://a.com/A%20z.png"), TextResolver.toImageLinks("""
+                <html><body><!-- <img src="http://a.com/no.png"> -->
+                <script>var tag = "<img src='http://a.com/script.png'>";</script>
+                <a href="http://a.com/page"><img alt="x" src="http://a.com/x.png?a=1&amp;b=2&copy=3"></a>
+                <section><IMG SRC='//b.com/y.png'/></section>
+                <img src=" http://a.com/&#x41; z.png "><img src="http://a.com/x.png?a=1&amp;b=2&copy=3">
+                <img src="short.png"><img src=""><img alt="none"><img src="data:image/png;base64,AAAA">
+                </body></html>"""));
+        assertEquals(List.of(), TextResolver.toImageLinks("http://a.com/x.png"));
+        assertEquals(List.of(), TextResolver.toImageLinks("<p>images/img src=http://a.com/x.png</p>"));
+    }
+
+    @Test
+    void theShortLinksUseTheAddressOfThePage() {
+        assertEquals(links("http://c.com/d/my%20photo.png", "http://c.com/up.png", "http://b.com/y.png"), TextResolver.toImageLinks("""
+                <head><base href="http://c.com/d/index.html"></head>
+                <img src="my photo.png"><img src="../up.png"><img src="//b.com/y.png">"""));
     }
 
     @Test

@@ -62,6 +62,11 @@ class ClipboardTest {
         }
 
         @Override
+        public void HandleLinks(List<URI> links) {
+            received.add(links);
+        }
+
+        @Override
         public void HandleTextData(String text) {
             received.add("text: " + text);
         }
@@ -236,6 +241,22 @@ class ClipboardTest {
         assertEquals(List.of(first, second), openOne(new Content(Map.of(URI_LIST, "# files\r\n" + first.toUri() + "\r\n" + second.toUri() + "\r\n"))));
         received.clear();
         assertEquals(URI.create("https://example.com/a.png"), openOne(new Content(Map.of(URI_LIST, "https://example.com/a.png\r\n"))));
+    }
+
+    @Test
+    void severalWebLinks(@TempDir Path folder) throws Exception {
+        var links = List.of(URI.create("https://example.com/a.png"), URI.create("https://example.com/b.png"));
+        var list = "https://example.com/a.png\r\nhttps://example.com/b.png\r\n";
+        assertEquals(links, openOne(new Content(Map.of(URI_LIST, "#links\r\n" + list, URL_OBJECT, links.getFirst().toURL()))));
+        received.clear();
+        assertEquals(links, openOne(new StringSelection(list)));
+        received.clear();
+        assertEquals(links, openOne(new StringSelection("<p><img src='https://example.com/a.png'><img src='https://example.com/b.png'></p>")));
+        received.clear();
+        assertEquals(links.getFirst(), openOne(new StringSelection("<img src='https://example.com/a.png'>")));
+        received.clear();
+        var file = Files.write(folder.resolve("a b.png"), png());
+        assertEquals(List.of(file), openOne(new StringSelection(file.toUri() + "\n" + list)));
     }
 
     @Test

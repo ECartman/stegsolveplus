@@ -9,6 +9,9 @@
  */
 package com.aeongames.stegsolveplus.ui.dnd;
 
+import java.io.IOException;
+import java.io.StringReader;
+import java.io.UncheckedIOException;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.nio.charset.StandardCharsets;
@@ -16,8 +19,14 @@ import java.nio.file.Files;
 import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.regex.Pattern;
+import javax.swing.text.MutableAttributeSet;
+import javax.swing.text.html.HTML;
+import javax.swing.text.html.HTMLEditorKit;
+import javax.swing.text.html.parser.ParserDelegator;
 
 /**
  * finds the link or the files in a text that the user wrote or dropped.
@@ -29,6 +38,12 @@ public final class TextResolver {
      */
     private static final String LINK_CHARACTERS = "-_.!~*'();/?:@&=+$,";
 
+    /**
+     * The space between two links of the same line.
+     */
+    private static final Pattern LINK_SEPARATOR = Pattern.compile("(?i)(?<!\\s)[,;]?\\s++(?=\"?(?:(?:https?|ftp)://|file:))");
+    private static final Pattern IMAGE_TAG = Pattern.compile("(?i)<img\\s");
+
     private TextResolver() {
     }
 
@@ -37,12 +52,13 @@ public final class TextResolver {
      * their code, for example a space with %20.
      *
      * @param text the text to read.
-     * @return the link, or null if the text is not a link that we can open.
+     * @return the link, or null if the text is not a link that we can open, or
+     * if it has several links.
      */
     public static URI toLink(String text) {
         text = removeQuotes(text);
         var matcher = DragStegnoProcessor.URL_PATTERN.matcher(text);
-        if (!matcher.matches()) {
+        if (!matcher.matches() || LINK_SEPARATOR.matcher(text).find()) {
             return null;
         }
         //the name of the server does not use codes.
@@ -52,6 +68,84 @@ public final class TextResolver {
             var link = new URI(server + encode(matcher.group(2), isFile));
             return isFile && toFile(link) == null ? null : link;
         } catch (URISyntaxException ex) {
+            return null;
+        }
+    }
+
+    /**
+     * Finds the links of a text. The lines that do not start with a link are
+     * ignored. A line can have several links, with a space between them.
+     *
+     * @param text the text to read.
+     * @return the links that we can open, each one only once. Empty if there
+     * are none.
+     */
+    public static List<URI> toLinks(String text) {
+        return text.lines().flatMap(LINK_SEPARATOR::splitAsStream)
+                .map(part -> toLink(part.strip().replaceFirst("[,;]$", "")))
+                .filter(Objects::nonNull).distinct().toList();
+    }
+
+    /**
+     * Finds the images of the source of a web page. A short link, for example
+     * {@code images/a.png}, needs the address of the page. So it is ignored if
+     * the page does not have it in a {@code <base>} tag.
+     *
+     * @param html the text to read.
+     * @return the links of the images, each one only once. Empty if there are
+     * none, or if the text is not HTML.
+     */
+    static List<URI> toImageLinks(String html) {
+        if (!IMAGE_TAG.matcher(html).find()) {
+            return List.of();
+        }
+        var links = new LinkedHashSet<URI>();
+        var reader = new HTMLEditorKit.ParserCallback() {
+            private URI page;
+
+            @Override
+            public void handleSimpleTag(HTML.Tag tag, MutableAttributeSet attributes, int position) {
+                if (tag == HTML.Tag.BASE && page == null && attributes.getAttribute(HTML.Attribute.HREF) instanceof String address) {
+                    page = toLink(address);
+                } else if (tag == HTML.Tag.IMG && attributes.getAttribute(HTML.Attribute.SRC) instanceof String source) {
+                    var link = resolve(page, source);
+                    if (link != null) {
+                        links.add(link);
+                    }
+                }
+            }
+        };
+        try {
+            //without this, Java reads the &copy of "?a=1&copy=2" as a symbol.
+            new ParserDelegator().parse(new StringReader(html.replaceAll("&(?=\\w+=)", "&amp;")), reader, true);
+        } catch (IOException ex) {
+            throw new UncheckedIOException(ex);
+        }
+        return List.copyOf(links);
+    }
+
+    /**
+     * Completes the link of an image.
+     *
+     * @param page the address of the page, or null if it is not known.
+     * @param source the link, which can be short.
+     * @return the complete link, or null if it cannot be opened.
+     */
+    private static URI resolve(URI page, String source) {
+        source = source.strip().replaceAll("[\\r\\n\\t]", "");
+        if (source.isEmpty() || source.regionMatches(true, 0, "data:", 0, 5)) {
+            return null;
+        }
+        if (source.startsWith("//")) {
+            source = (page == null ? "https" : page.getScheme()) + ":" + source;
+        }
+        var link = toLink(source);
+        if (link != null || page == null) {
+            return link;
+        }
+        try {
+            return toLink(page.resolve(encode(source, false)).toString());
+        } catch (IllegalArgumentException ex) {
             return null;
         }
     }

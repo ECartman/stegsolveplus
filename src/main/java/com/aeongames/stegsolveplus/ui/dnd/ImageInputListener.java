@@ -41,6 +41,13 @@ public interface ImageInputListener extends EventListener{
      * @param FileLink the URI to handle.
      */
     public void HandleURI(URI FileLink);
+
+    /**
+     * Called when there are several links.
+     *
+     * @param links the links to open, two or more.
+     */
+    public void HandleLinks(List<URI> links);
     
     /**
      * called by the Processor when it has detected Text data that cannot be
