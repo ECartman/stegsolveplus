@@ -19,6 +19,11 @@ import static org.pushingpixels.radiance.theming.api.RadianceThemingCortex.Globa
 public abstract class Tab extends javax.swing.JPanel {
 
     /**
+     * The name of the property that changes with {@link #setStatus(TabStatus)}.
+     */
+    public static final String STATUS_PROPERTY = "Tab.Status";
+
+    /**
      * The index of this tab. It is reported by the pane or set manually, and it
      * is only used to identify the tab in the title.
      */
@@ -39,6 +44,11 @@ public abstract class Tab extends javax.swing.JPanel {
      * Whether the title of the tab must also contain the ID of the tab.
      */
     private boolean concatIdOnTitle = true;
+
+    /**
+     * The status that the title shows, or null to show no sign.
+     */
+    private TabStatus status;
 
     /**
      * {@inheritDoc}
@@ -70,6 +80,27 @@ public abstract class Tab extends javax.swing.JPanel {
      */
     protected void setCursorBusy() {
         setCursor(new java.awt.Cursor(java.awt.Cursor.WAIT_CURSOR));
+    }
+
+    /**
+     * Returns the status of this tab.
+     *
+     * @return the status, or null if this tab has none.
+     */
+    public final TabStatus getStatus() {
+        return status;
+    }
+
+    /**
+     * Changes the status of this tab, and the pane updates its title. Call it in
+     * the thread of the window (EDT).
+     *
+     * @param newStatus the new status, or null to show no sign.
+     */
+    protected final void setStatus(TabStatus newStatus) {
+        var oldStatus = status;
+        status = newStatus;
+        firePropertyChange(STATUS_PROPERTY, oldStatus, newStatus);
     }
 
     /**

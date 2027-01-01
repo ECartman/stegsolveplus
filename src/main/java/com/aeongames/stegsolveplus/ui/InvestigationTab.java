@@ -28,6 +28,7 @@ import com.aeongames.stegsolveplus.ui.tabcomponents.Tab;
 import com.aeongames.edi.utils.visual.ImageScaleComponents;
 import com.aeongames.edi.utils.visual.panels.ErrorGlassPane;
 import com.aeongames.stegsolveplus.ui.tabcomponents.TabClose;
+import com.aeongames.stegsolveplus.ui.tabcomponents.TabStatus;
 import com.aeongames.stegsolveplus.StegnoTools.StegnoAnalyzer;
 
 /**
@@ -298,7 +299,12 @@ public class InvestigationTab extends Tab {
         if (txtFileText01.getText().strip().isBlank() && isImageReady()) {
             pFooter.setFooterText(String.format("Analyzing the text of: %s", analyst.getSourceName()));
             setBusy();
-            analyst.runTextAnalysis(completed -> setAvailable());
+            analyst.runTextAnalysis(completed -> {
+                setAvailable();
+                if (!completed) {
+                    setStatus(TabStatus.ERROR);
+                }
+            });
             analysisTabs.setSelectedIndex(2);
         }
     }
@@ -383,6 +389,7 @@ public class InvestigationTab extends Tab {
         setCursorBusy();
         var oldState = isBusy;
         isBusy = true;
+        setStatus(TabStatus.WORKING);
         pFooter.setProgressIndeterminate();
         firePropertyChange(ChangeProperties.BUSY, oldState, isBusy);
     }
@@ -391,6 +398,8 @@ public class InvestigationTab extends Tab {
     protected void setAvailable() {
         var oldState = isBusy;
         isBusy = false;
+        //The error of the load or of the analysis stays visible, so its sign stays too.
+        setStatus(analyst.exceptionNow() == null ? TabStatus.READY : TabStatus.ERROR);
         pFooter.setProgress(0);
         firePropertyChange(ChangeProperties.BUSY, oldState, isBusy);
         clearCursor();

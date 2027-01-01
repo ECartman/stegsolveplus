@@ -9,6 +9,7 @@ package com.aeongames.stegsolveplus.ui.tabcomponents;
 
 import com.aeongames.edi.utils.visual.panels.JAeonTabPane;
 import java.awt.Component;
+import java.beans.PropertyChangeListener;
 import java.util.Objects;
 import javax.swing.Icon;
 
@@ -21,7 +22,12 @@ import javax.swing.Icon;
  */
 public class JStegnoTabbedPane extends JAeonTabPane {
     public static final String TAB_REMOVED_EVT="JAeonTabPane.TabRemoved";
-    
+
+    /**
+     * Shows the new status of a tab in its title.
+     */
+    private final PropertyChangeListener statusListener = evt -> updateTabTitles(indexOfComponent((Component) evt.getSource()));
+
     /**
      * {@inheritDoc}
      */
@@ -32,6 +38,9 @@ public class JStegnoTabbedPane extends JAeonTabPane {
         tip = Objects.requireNonNullElse(tip, title);
         //Add the panel of the tab.
         super.insertTab(title, icon, component, tip, index);
+        if (component instanceof Tab tab) {
+            tab.addPropertyChangeListener(Tab.STATUS_PROPERTY, statusListener);
+        }
         //Create and add the tab component of the panel.
         var closeComponent = new TabClose(this);
         setTabComponentAt(index, closeComponent);
@@ -48,6 +57,7 @@ public class JStegnoTabbedPane extends JAeonTabPane {
         var component = getComponentAt(index);
         if (component instanceof Tab tab) {
             tab.setTabID(-1);
+            tab.removePropertyChangeListener(Tab.STATUS_PROPERTY, statusListener);
         }
         super.removeTabAt(index);
         updateTabTitles(index);        
@@ -55,8 +65,8 @@ public class JStegnoTabbedPane extends JAeonTabPane {
     }
 
     /**
-     * Updates the number and the title of the tabs, because they change when a
-     * tab is added or removed.
+     * Updates the number, the title and the sign of the tabs, because the
+     * numbers change when a tab is added or removed.
      *
      * @param dirtyIndex the first tab to update.
      */
@@ -67,7 +77,9 @@ public class JStegnoTabbedPane extends JAeonTabPane {
                 tab.setTabID(x);
                 var newTitle =tab.getTitle();
                 setTitleAt(x,newTitle );
-                setToolTipTextAt(x,newTitle);
+                var status = tab.getStatus();
+                setIconAt(x, status);
+                setToolTipTextAt(x, status == null ? newTitle : String.format("%s (%s)", newTitle, status.getDescription()));
             } else if (component != null) {
                 var oldTitle = component.getName();
                 oldTitle = Objects.requireNonNullElse(oldTitle, getTitleAt(x));
