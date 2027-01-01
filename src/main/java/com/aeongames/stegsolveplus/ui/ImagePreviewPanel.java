@@ -9,19 +9,26 @@
 package com.aeongames.stegsolveplus.ui;
 
 import java.util.List;
+import java.awt.Cursor;
+import java.util.HashSet;
 import java.util.Objects;
 import java.util.ArrayList;
 import java.awt.CardLayout;
+import java.util.LinkedHashSet;
 import javax.swing.JComponent;
 import javax.swing.SwingWorker;
 import java.awt.image.BufferedImage;
+import java.util.function.Consumer;
+import java.awt.event.ComponentEvent;
 import java.awt.image.IndexColorModel;
+import java.awt.event.ComponentAdapter;
 import java.awt.geom.AffineTransform;
-import javax.swing.event.AncestorEvent;
+import com.aeongames.edi.utils.data.Pair;
 import java.awt.image.AffineTransformOp;
 import java.util.concurrent.ExecutionException;
 import com.aeongames.edi.utils.pojo.PropertyPojo;
 import com.aeongames.edi.utils.visual.link.BaseBinder;
+import com.aeongames.edi.utils.visual.RestrictedLabel;
 import com.aeongames.edi.utils.pojo.BooleanPropertyPojo;
 import com.aeongames.edi.utils.visual.panels.ImagePanel;
 import com.aeongames.edi.utils.visual.ImageScaleComponents;
@@ -30,22 +37,50 @@ import com.aeongames.edi.utils.visual.link.JprogressComponentBind;
 import com.aeongames.edi.utils.visual.link.MCBoolProbarIndeterminate;
 
 /**
- * a Panel that Displays a loading screen until a image is setup to be display.
+ * A panel with a title and an image. It shows "Loading" until there is an
+ * image. It is used for each thumbnail, and also for the original image.
+ * <p>
+ * A large image is slow to draw, so a thumbnail draws a smaller copy. {@link
+ * #getImage()} always returns the complete one.
+ *
  * @author Eduardo Vindas
- * @version 2
+ * @version 3
  */
 public class ImagePreviewPanel extends javax.swing.JPanel {
 
-    public static final String THUMB_CLICK_EVENT = "ThumbClicked";
     private static final String THUMBNAIL = "ImageView";
+    private static final String DEFAULT_TITLE = "Image";
+    /**
+     * An image with 4 million pixels or more is considered heavy, and it could
+     * take time to show. So it waits until the panel has its size.
+     */
+    private static final long HEAVY_IMAGE = 4000000;
     private final String PreviewTitle;
     private final CardLayout Layout;
+    /**
+     * Who wants to know about a double click on the image. The hand cursor is
+     * shown only if there is somebody.
+     */
+    private final HashSet<Consumer<Pair<String, BufferedImage>>> DoubleClickConsumers = new LinkedHashSet<>(1);
     private final List<BaseBinder<?, ? extends JComponent>> StatusBinds = new ArrayList<>(3);
-    private BufferedImage ImageToPreview;
+    private BufferedImage ImageToPreview = null;
 
+    /**
+     * Creates a panel with the title "Image", for the original image. It shows
+     * "Loading" until {@link #SetImage(BufferedImage, boolean)}.
+     */
     public ImagePreviewPanel() {
-        PreviewTitle = "Image";
-        ImageToPreview = null;
+        this(DEFAULT_TITLE);
+    }
+
+    /**
+     * Creates a thumbnail for an image that is not ready. It keeps its place in
+     * the grid, and shows "Loading" until {@link #SetImage(BufferedImage)}.
+     *
+     * @param Title the title to display
+     */
+    public ImagePreviewPanel(String Title) {
+        PreviewTitle = Objects.requireNonNull(Title, "The title for the thumb is required and cannot be null");
         initComponents();
         if (getLayout() instanceof CardLayout ly) {
             Layout = ly;
@@ -55,40 +90,45 @@ public class ImagePreviewPanel extends javax.swing.JPanel {
     }
 
     /**
-     * Creates new form ImagePreviewPanel
-     * @param Title the title to display
+     * Adds a listener for the double click on the image. It receives the title
+     * and the complete image. From then on, the image shows the hand cursor.
+     *
+     * @param listener the listener to add
+     * @return true if it was added, or false if it was already there
      */
-    public ImagePreviewPanel(String Title) {
-        PreviewTitle = Objects.requireNonNull(Title, "The title for the thumb is required and cannot be null");
-        ImageToPreview = null;
-        initComponents();
-        if (getLayout() instanceof CardLayout ly) {
-            Layout = ly;
-        } else {
-            Layout = null;
+    public boolean addDoubleClickListener(Consumer<Pair<String, BufferedImage>> listener) {
+        if (DoubleClickConsumers.add(Objects.requireNonNull(listener, "listener cannot be Null"))) {
+            //only the image receives the click, and it is not visible while it loads.
+            ImagePreviewPanel.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+            return true;
         }
+        return false;
     }
 
+    /**
+     * Creates a thumbnail for an image that is ready. It is for the results
+     * that have no place in the grid yet, because their names are not known
+     * before the analysis.
+     * <p>
+     * With HEAVY_IMAGE pixels or more, it shows "Loading" until the grid places
+     * it. Then it has a size, and it can create the smaller copy.
+     *
+     * @param Title the title to display
+     * @param Image the image to display
+     */
     public ImagePreviewPanel(String Title, BufferedImage Image) {
         final var img = Objects.requireNonNull(Image, "The provided image is null");
         PreviewTitle = Objects.requireNonNull(Title, "The title for the thumb is required and cannot be null");
         var totalpix = img.getWidth() * img.getHeight();
-        if (totalpix >= 4000000) {
-            addAncestorListener(new javax.swing.event.AncestorListener() {
+        if (totalpix >= HEAVY_IMAGE) {
+            //SetImage needs the size of this panel, and it is 0 until the grid places it.
+            //so this waits for that moment, and it works only one time.
+            addComponentListener(new ComponentAdapter() {
                 @Override
-                public void ancestorAdded(AncestorEvent event) {
-                }
-
-                @Override
-                public void ancestorRemoved(AncestorEvent event) {
-                }
-
-                @Override
-                public void ancestorMoved(AncestorEvent event) {
-                    if (ImageToPreview != null) {
+                public void componentResized(ComponentEvent evt) {
+                    if (getWidth() > 0 && getHeight() > 0) {
+                        removeComponentListener(this);
                         SetImage(ImageToPreview);
-                        //we no longer need to listen to events. remove this listener
-                        removeAncestorListener(this);
                     }
                 }
             });
@@ -142,6 +182,13 @@ public class ImagePreviewPanel extends javax.swing.JPanel {
         jProgressBar1.setVisible(false);
     }
 
+    /**
+     * Shows an image, and stops to show the status of the load.
+     *
+     * @param img the image to display
+     * @param KeepOriginal true to draw the complete image. False to draw a
+     * smaller copy if it is large, as {@link #SetImage(BufferedImage)} does.
+     */
     public final void SetImage(BufferedImage img, boolean KeepOriginal) {
         stopFollowingStatus();
         ImageToPreview = img;
@@ -154,6 +201,15 @@ public class ImagePreviewPanel extends javax.swing.JPanel {
         }
     }
 
+    /**
+     * Shows an image. If it has 1.5 times the pixels of this panel or more,
+     * another thread creates a smaller copy to draw.
+     * <p>
+     * Call it when this panel has a size. Without it the copy cannot be
+     * created, and the panel continues to show "Loading".
+     *
+     * @param img the image to display
+     */
     //TODO:  we need to use The OG reference and resize it. NOT copy the image 
     //AS this approach might leak memory. is OK to take longer. 
     public final void SetImage(BufferedImage img) {
@@ -192,6 +248,15 @@ public class ImagePreviewPanel extends javax.swing.JPanel {
         }
     }
 
+    /**
+     * Creates a copy with another size.
+     *
+     * @param before the image to copy. It does not change.
+     * @param scale the new size, for example 0.5 for the half.
+     * @param type how the pixels are mixed, for example {@link
+     * AffineTransformOp#TYPE_NEAREST_NEIGHBOR}.
+     * @return the copy.
+     */
     static BufferedImage scale(final BufferedImage before, final double scale, final int type) {
         int w = before.getWidth();
         int h = before.getHeight();
@@ -207,6 +272,11 @@ public class ImagePreviewPanel extends javax.swing.JPanel {
         return after;
     }
 
+    /**
+     * Returns the complete image, and not the smaller copy that is drawn.
+     *
+     * @return the image, or null if it is not loaded yet.
+     */
     public BufferedImage getImage() {
         return ImageToPreview;
     }
@@ -230,7 +300,6 @@ public class ImagePreviewPanel extends javax.swing.JPanel {
         ? new ImagePanel()
         : new ImagePanel(ImageToPreview);
 
-        setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         setMinimumSize(new java.awt.Dimension(300, 270));
         setOpaque(false);
         setPreferredSize(new java.awt.Dimension(300, 300));
@@ -306,7 +375,6 @@ public class ImagePreviewPanel extends javax.swing.JPanel {
                 ImagePreviewPanelComponentResized(evt);
             }
         });
-        ImagePreviewPanel.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
 
         javax.swing.GroupLayout ImagePreviewPanelLayout = new javax.swing.GroupLayout(ImagePreviewPanel);
         ImagePreviewPanel.setLayout(ImagePreviewPanelLayout);
@@ -341,7 +409,7 @@ public class ImagePreviewPanel extends javax.swing.JPanel {
         //there is nothing to open until the image is loaded.
         if (evt.getClickCount() >= 2 && ImageToPreview != null) {
             evt.consume();
-            firePropertyChange(THUMB_CLICK_EVENT, PreviewTitle, ImageToPreview);
+            DoubleClickConsumers.forEach(consumer -> consumer.accept(new Pair<>(PreviewTitle, ImageToPreview)));
         }
     }//GEN-LAST:event_ImagePreviewPanelMouseClicked
 

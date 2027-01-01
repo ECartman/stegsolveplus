@@ -27,7 +27,7 @@ Each bit of each color has its own view. Here, the lowest blue bit has a hidden 
 - **Text and metadata:** the metadata of the image, and the text inside the file, also after the end of the image.
 - **Damaged images:** it shows the part of the image that can be read, with a warning.
 - **Formats:** PNG, JPG, GIF (only the first picture), BMP and TIFF.
-- **Ways to open an image:** "Open File", "Open Link", "Open Clipboard", or drag and drop. The last two accept files, links, paths, Base64 images and copied images. A list of links opens one tab for each link, and the source of a web page (HTML) opens its images. If there are more than 10, the program asks first. In a normal text, it opens the links that end like an image, for example `.png`. If there are none, it asks before it opens the others. To stay fast, it reads at most 1 million characters, 100 paths and 100 links of a text, and it tells you if there was more. A copied image, like a screenshot, has only pixels: there is no metadata and no text.
+- **Ways to open an image:** "Open File", "Open Link", "Open Clipboard", or drag and drop. The last two accept files, links, paths, Base64 images and copied images. A list of links opens one tab for each link, and the source of a web page (HTML) opens its images. If there are more than 10, the program asks first. In a normal text, it opens the links that end like an image, for example `.png`. If there are none, it asks before it opens the others. To stay fast, it reads at most 1 million characters, 100 paths and 100 links of a text, and it tells you if there was more. If this is slow, a bar below the menu shows that the program is looking for images. A copied image, like a screenshot, has only pixels: there is no metadata and no text.
 
 ## How to use it
 
@@ -54,7 +54,7 @@ You need Java 21 and Maven.
 2. Run `mvn package` in this project. It creates two files in `target`. The one that ends with `jar-with-dependencies.jar` has everything inside, so you can copy it and run it alone:
 
 ```
-java -jar StegsolvePlus-0.7.5-jar-with-dependencies.jar
+java -jar StegsolvePlus-0.7.8-jar-with-dependencies.jar
 ```
 
 The program creates a `Logs` folder where you run it.
@@ -79,7 +79,7 @@ The idea was inspired by **Stegsolve**, the tool by Caesum. I studied what that 
 
 ## License
 
-Copyright © 2008-2026 Eduardo Vindas Cordoba.
+Copyright © 2008-2027 Eduardo Vindas Cordoba.
 
 This program is under the [Mozilla Public License 2.0](LICENSE). In short: you can use it in any program, also in closed and commercial ones. If you distribute changed versions of these files, you must share the source code of those files under the same license. The [libraries](#libraries) it uses, and some of its icons, have their own licenses.
 

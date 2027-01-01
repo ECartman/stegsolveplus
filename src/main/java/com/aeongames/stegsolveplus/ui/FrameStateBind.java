@@ -88,6 +88,16 @@ public class FrameStateBind {
     }
 
     /**
+     * Counts the searches that did not end yet. Call it in the thread of the
+     * window (EDT).
+     *
+     * @return the one that works now, and the ones that wait for their turn.
+     */
+    int getSearches() {
+        return searches;
+    }
+
+    /**
      * Enables the menus if there is no search and no busy tab. If not, it
      * disables them.
      */

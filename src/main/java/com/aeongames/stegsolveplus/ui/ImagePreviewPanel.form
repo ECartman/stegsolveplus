@@ -2,9 +2,6 @@
 
 <Form version="1.5" maxVersion="1.9" type="org.netbeans.modules.form.forminfo.JPanelFormInfo">
   <Properties>
-    <Property name="cursor" type="java.awt.Cursor" editor="org.netbeans.modules.form.editors2.CursorEditor">
-      <Color id="Hand Cursor"/>
-    </Property>
     <Property name="minimumSize" type="java.awt.Dimension" editor="org.netbeans.beaninfo.editors.DimensionEditor">
       <Dimension value="[300, 270]"/>
     </Property>
@@ -173,7 +170,6 @@
           <AuxValues>
             <AuxValue name="JavaCodeGenerator_CreateCodeCustom" type="java.lang.String" value="ImageToPreview == null&#xa;? new ImagePanel()&#xa;: new ImagePanel(ImageToPreview)"/>
             <AuxValue name="JavaCodeGenerator_InitCodePost" type="java.lang.String" value="ImagePreviewPanel.SetBackgroundPolicy(ImageScaleComponents.SCALE_ALWAYS);&#xa;"/>
-            <AuxValue name="JavaCodeGenerator_ListenersCodePost" type="java.lang.String" value="ImagePreviewPanel.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));"/>
             <AuxValue name="JavaCodeGenerator_SerializeTo" type="java.lang.String" value="ImagePreviewPanel_imagePanel1"/>
           </AuxValues>
 

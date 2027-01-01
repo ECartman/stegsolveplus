@@ -9,6 +9,7 @@ package com.aeongames.stegsolveplus.ui;
 
 import com.aeongames.edi.utils.pojo.BooleanPropertyPojo;
 import com.aeongames.edi.utils.pojo.PropertyPojo;
+import com.aeongames.edi.utils.visual.RestrictedLabel;
 import com.aeongames.edi.utils.visual.link.BaseBinder;
 import com.aeongames.edi.utils.visual.link.JLabelComponentBind;
 import com.aeongames.edi.utils.visual.link.JprogressComponentBind;

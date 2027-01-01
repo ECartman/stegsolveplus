@@ -37,12 +37,13 @@ import com.aeongames.stegsolveplus.StegnoTools.StegnoAnalyzer;
 public class InvestigationTab extends Tab {
 
     public final class ChangeProperties {
+
         public static final String BUSY = "BUSY";
     }
     private boolean isBusy = false;
     private final StegnoAnalyzer Analyst;
     private HashMap<String, ImagePreviewPanel> ThumbsReferences;
-    private final PropertyChangeListener ThumbClickListener;
+    private final Consumer<Pair<String, BufferedImage>> ThumbClickListener;
     private final InvestigationModel LinkingPojo;
 
     /**
@@ -121,21 +122,17 @@ public class InvestigationTab extends Tab {
         return model;
     }
 
-    private PropertyChangeListener generateThumbReader() {
-        return (evt) -> {
-            if (evt.getPropertyName().equals(ImagePreviewPanel.THUMB_CLICK_EVENT)) {
-                if (evt.getSource() instanceof ImagePreviewPanel) {
-                    var closeComponent = new TabClose(AnalysisTabs);
-                    var imagep = new ImagePanel((Image) evt.getNewValue());
-                    imagep.SetBackgroundPolicy(ImageScaleComponents.SCALE_ALWAYS);
-                    imagep.SmoothWhenScale(false);
-                    AnalysisTabs.addTab(evt.getOldValue().toString(), imagep);
-                    AnalysisTabs.setTabComponentAt(AnalysisTabs.getTabCount() - 1, closeComponent);
-                    AnalysisTabs.setSelectedIndex(AnalysisTabs.getTabCount() - 1);
-                    //update the information on the component.
-                    closeComponent.Update(AnalysisTabs.getTabCount() - 1);
-                }
-            }
+    private Consumer<Pair<String, BufferedImage>> generateThumbReader() {
+        return (doubleclick) -> {
+            var closeComponent = new TabClose(AnalysisTabs);
+            var imagePanel = new ImagePanel(doubleclick.getRight());
+            imagePanel.SetBackgroundPolicy(ImageScaleComponents.SCALE_ALWAYS);
+            imagePanel.SmoothWhenScale(false);
+            AnalysisTabs.addTab(doubleclick.getLeft(), imagePanel);
+            AnalysisTabs.setTabComponentAt(AnalysisTabs.getTabCount() - 1, closeComponent);
+            AnalysisTabs.setSelectedIndex(AnalysisTabs.getTabCount() - 1);
+            //update the information on the component.
+            closeComponent.Update(AnalysisTabs.getTabCount() - 1);
         };
     }
 
@@ -157,7 +154,7 @@ public class InvestigationTab extends Tab {
                     //this is a thumb that does not require a specific order so
                     //can be added at the end of the UI list
                     mapvalue = new ImagePreviewPanel(pair.getLeft(), pair.getRight());
-                    mapvalue.addPropertyChangeListener(ImagePreviewPanel.THUMB_CLICK_EVENT, ThumbClickListener);
+                    mapvalue.addDoubleClickListener(ThumbClickListener);
                     ThumbsReferences.put(pair.getLeft(), mapvalue);
                     ThumbGridPanel.add(mapvalue);
                 }
@@ -205,7 +202,8 @@ public class InvestigationTab extends Tab {
     }
 
     /**
-     * @return true if there is an image to analyze. if not, the footer says why.
+     * @return true if there is an image to analyze. if not, the footer says
+     * why.
      */
     private boolean isImageReady() {
         if (Analyst.isImageReady()) {
@@ -276,7 +274,7 @@ public class InvestigationTab extends Tab {
         ThumbsReferences = new HashMap<>(names.size());
         for (String name : names) {
             var preview = new ImagePreviewPanel(name);
-            preview.addPropertyChangeListener(ImagePreviewPanel.THUMB_CLICK_EVENT, ThumbClickListener);
+            preview.addDoubleClickListener(ThumbClickListener);
             ThumbsReferences.put(name, preview);
             ThumbGridPanel.add(preview);
         }
@@ -293,13 +291,13 @@ public class InvestigationTab extends Tab {
             AnalysisTabs.setEnabledAt(1, true);
         }
     }
-    
+
     public void AnalyzeText() {
         if (!Analyst.hasFileData()) {
             pFooter.setFooterText("This image has only pixels. There is no text of a file to read.");
             return;
         }
-       if (txtFileText01.getText().strip().isBlank() && isImageReady()) {
+        if (txtFileText01.getText().strip().isBlank() && isImageReady()) {
             pFooter.setFooterText(String.format("Analyzing the text of: %s", Analyst.getSourceName()));
             setBusy();
             Analyst.RunTextAnalysis((t) -> {
@@ -308,7 +306,7 @@ public class InvestigationTab extends Tab {
             AnalysisTabs.setSelectedIndex(2);
         }
     }
-    
+
     public void addBusyListener(PropertyChangeListener listener) {
         addPropertyChangeListener(ChangeProperties.BUSY, listener);
     }

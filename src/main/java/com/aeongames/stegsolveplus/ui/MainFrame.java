@@ -19,6 +19,7 @@ import java.util.List;
 import java.awt.Desktop;
 import java.util.Objects;
 import java.awt.Component;
+import java.awt.BorderLayout;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.nio.file.Files;
@@ -91,6 +92,10 @@ public class MainFrame extends javax.swing.JFrame {
      */
     private static final int MAX_SHOWN_LINK = 100;
     private final FrameStateBind UIPojos;
+    /**
+     * Is below the menu, and is visible only while a slow search works.
+     */
+    private final ImageLookupBar lookupBar = new ImageLookupBar();
     private final PropertyChangeListener BusyStateCallback;
 
     /**
@@ -99,12 +104,23 @@ public class MainFrame extends javax.swing.JFrame {
     public MainFrame() {
         BusyStateCallback = getBusyStateCallback();
         initComponents();
+        addLookupBar();
         if (APP_ICON != null) {
             this.setIconImage(APP_ICON.getImage());
         }
         UIPojos = new FrameStateBind(MainTabPane);
         UIPojos.bindEnabledComp(MOpenFile, MOpenLink, MOpenClipboard);
         EnableDragAndDrop();
+    }
+
+    /**
+     * Adds the lookup bar above the tabs. The form editor generates a layout
+     * only for the tabs, so this replaces it.
+     */
+    private void addLookupBar() {
+        getContentPane().setLayout(new BorderLayout());
+        getContentPane().add(lookupBar, BorderLayout.NORTH);
+        getContentPane().add(MainTabPane, BorderLayout.CENTER);
     }
 
     private PropertyChangeListener getBusyStateCallback() {
@@ -656,6 +672,7 @@ public class MainFrame extends javax.swing.JFrame {
      */
     private void showResult(SearchResult result) {
         UIPojos.searchEnded();
+        lookupBar.update(UIPojos.getSearches());
         UIPojos.runWithFrameDisabled(() -> switch (result) {
             case SearchResult.Files found -> {
                 showLimits(found.reachedLimits());
@@ -808,7 +825,10 @@ public class MainFrame extends javax.swing.JFrame {
         return new ImageInputListener() {
             @Override
             public void onSearchStarted() {
-                SwingUtilities.invokeLater(() -> UIPojos.searchStarted());
+                SwingUtilities.invokeLater(() -> {
+                    UIPojos.searchStarted();
+                    lookupBar.update(UIPojos.getSearches());
+                });
             }
 
             @Override
