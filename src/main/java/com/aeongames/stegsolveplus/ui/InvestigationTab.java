@@ -52,6 +52,16 @@ public class InvestigationTab extends Tab {
      */
     private final Set<String> openingViews = new HashSet<>();
     private boolean isClosed = false;
+    /**
+     * How many parts of the analysis are still working. The tab is busy until
+     * the views and the text end.
+     */
+    private int pendingParts = 0;
+    private boolean isTextRead = false;
+    /**
+     * The error of the text, or null if there is none.
+     */
+    private Throwable textError;
     private final InvestigationModel linkingPojo;
 
     /**
@@ -186,6 +196,7 @@ public class InvestigationTab extends Tab {
             }
             if (views == null && analyst.isDone()) {
                 showError("Error in the analysis.");
+                finishPart();
                 return;
             } else if (views == null || (views.isEmpty() && !analyst.isDone())) {
                 return;//Null or empty was received, so there is nothing to do.
@@ -213,15 +224,13 @@ public class InvestigationTab extends Tab {
             InvestigationTab.this.repaint();
             //After an error some views can still arrive. The last call, with null, shows the error.
             if (analyst.isDone() && analyst.exceptionNow() == null) {
-                pFooter.setFooterText(String.format("The analysis finished: %s", analyst.getSourceName()));
-                //Tell the parent that our work is done.
-                setAvailable();
+                finishPart();
             }
         };
     }
 
     /**
-     * Shows the error instead of the images, and the tab is ready again.
+     * Shows the error instead of the images.
      */
     private void showError(String title) {
         var error = analyst.exceptionNow();
@@ -235,9 +244,11 @@ public class InvestigationTab extends Tab {
         err.setVisible(true);
         thumbGridPanel.invalidate();
         thumbGridPanel.repaint();
-        pFooter.setFooterText(String.format("The analysis finished with errors. %s", description));
-        //Tell the parent that our work is done.
-        setAvailable();
+        showErrorInFooter(error);
+    }
+
+    private void showErrorInFooter(Throwable error) {
+        pFooter.setFooterText(String.format("The analysis finished with errors. %s", describe(error)));
     }
 
     /**
@@ -263,6 +274,7 @@ public class InvestigationTab extends Tab {
                 analysisTabs.setSelectedIndex(1);
                 originalImage.showLoadError("The details are in the Transformations tab.");
                 showError("Error loading the file.");
+                setAvailable();
                 return;
             }
             setAvailable();
@@ -322,31 +334,56 @@ public class InvestigationTab extends Tab {
         txtMetadata.getInputMap().put(KeyStroke.getKeyStroke(KeyEvent.VK_V, InputEvent.CTRL_DOWN_MASK), "none");
     }
 
+    /**
+     * Creates the views and reads the text of the file, both at the same time.
+     * The views are shown when they are ready, and do not wait for the text. If
+     * one part was already completed, it is not repeated.
+     */
     public void startAnalysis() {
-        if (!analyst.isDone() && isImageReady()) {
-            pFooter.setFooterText(String.format("Analyzing: %s", analyst.getSourceName()));
-            setBusy();
+        if (!isImageReady() || isBusy) {
+            return;
+        }
+        boolean needsViews = !analyst.isDone();
+        boolean needsText = analyst.hasFileData() && !isTextRead;
+        if (!needsViews && !needsText) {
+            return;
+        }
+        pendingParts = (needsViews ? 1 : 0) + (needsText ? 1 : 0);
+        textError = null;
+        pFooter.setFooterText(String.format("Analyzing: %s", analyst.getSourceName()));
+        setBusy();
+        if (needsViews) {
             analyst.runTransformations(getCallback());
             analysisTabs.setEnabledAt(1, true);
         }
+        if (needsText) {
+            //If the text failed before, it can have a part of it.
+            txtFileText01.setText("");
+            txtFileText02.setText("");
+            analyst.runTextAnalysis(error -> {
+                isTextRead = error == null;
+                textError = error;
+                finishPart();
+            });
+        }
     }
 
-    public void analyzeText() {
-        if (!analyst.hasFileData()) {
-            pFooter.setFooterText("This image has only pixels. There is no text of a file to read.");
+    /**
+     * Called when the views or the text end, also with an error. After the last
+     * one, the tab is ready again.
+     */
+    private void finishPart() {
+        if (isClosed || --pendingParts > 0) {
             return;
         }
-        if (txtFileText01.getText().strip().isBlank() && isImageReady()) {
-            pFooter.setFooterText(String.format("Analyzing the text of: %s", analyst.getSourceName()));
-            setBusy();
-            analyst.runTextAnalysis(completed -> {
-                setAvailable();
-                if (!completed) {
-                    setStatus(TabStatus.ERROR);
-                }
-            });
-            analysisTabs.setSelectedIndex(2);
+        if (analyst.exceptionNow() != null) {
+            showErrorInFooter(analyst.exceptionNow());
+        } else if (textError != null) {
+            pFooter.setFooterText(String.format("The views are ready, but the text of the file cannot be read. %s", describe(textError)));
+        } else {
+            pFooter.setFooterText(String.format("The analysis finished: %s", analyst.getSourceName()));
         }
+        setAvailable();
     }
 
     public void addBusyListener(PropertyChangeListener listener) {
@@ -443,7 +480,7 @@ public class InvestigationTab extends Tab {
         var oldState = isBusy;
         isBusy = false;
         //The error of the load or of the analysis stays visible, so its sign stays too.
-        setStatus(analyst.exceptionNow() == null ? TabStatus.READY : TabStatus.ERROR);
+        setStatus(analyst.exceptionNow() == null && textError == null ? TabStatus.READY : TabStatus.ERROR);
         pFooter.setProgress(0);
         firePropertyChange(ChangeProperties.BUSY, oldState, isBusy);
         clearCursor();

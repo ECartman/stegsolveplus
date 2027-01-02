@@ -511,7 +511,7 @@ public final class WrappedImage {
         bis.mark((int) fileSize + 1);
         reporterObject.statusText.setValue("Reading the text from the bytes of the file.");
         readStringFrom(reporterObject.imageBinaryTextSingleByte, MIN_STRING, StandardCharsets.UTF_8, bis, true);
-        reporterObject.statusText.setValue("Resetting the stream");
+        reporterObject.statusText.setValue("Reading the text with 2 bytes for each character.");
         bis.reset();
         readStringFrom(reporterObject.imageBinaryTextWide, MIN_STRING, StandardCharsets.UTF_16, bis, true);
         bis.reset(); // Reset to the beginning for ImageIO.

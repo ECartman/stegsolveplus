@@ -149,14 +149,14 @@ class TabStatusTest {
         var tab = addAndLoad(file);
         Files.delete(file);
         inWindow(() -> {
-            tab.analyzeText();
+            tab.startAnalysis();
             return null;
         });
         waitFor(tab);
         checkSign(TabStatus.ERROR, 0);
         image("good.png");
         inWindow(() -> {
-            tab.analyzeText();
+            tab.startAnalysis();
             return null;
         });
         waitFor(tab);
