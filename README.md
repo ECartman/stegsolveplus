@@ -25,8 +25,8 @@ Each bit of each color has its own view. Here, the lowest blue bit has a hidden 
 - **Bits:** one view for each bit of red, green, blue and transparency, and views of two bits together. 16-bit images also have views for the 8 lowest bits of each color, and of the transparency.
 - **Colors:** each color alone, gray scale, the pixels where red, green and blue are equal, and inverted bits, hue, saturation and brightness.
 - **Text and metadata:** the metadata of the image, and the text inside the file, also after the end of the image.
-- **Damaged images:** it shows the part of the image that can be read, with a warning.
-- **Formats:** PNG, JPG, GIF (only the first picture), BMP and TIFF.
+- **Damaged images:** it shows the part of the image that can be read, with a warning. This does not always work with WebP.
+- **Formats:** PNG, JPG, GIF (only the first picture), BMP, TIFF and WebP (only the first picture).
 - **Ways to open an image:** "Open File", "Open Link", "Open Clipboard", or drag and drop. The last two accept files, links, paths, Base64 images and copied images. A list of links opens one tab for each link, and the source of a web page (HTML) opens its images. If there are more than 10, the program asks first. In a normal text, it opens the links that end like an image, for example `.png`. If there are none, it asks before it opens the others. To stay fast, it reads at most 1 million characters, 100 paths and 100 links of a text, and it tells you if there was more. If this is slow, a bar below the menu shows that the program is looking for images. A copied image, like a screenshot, has only pixels: there is no metadata and no text.
 
 ## How to use it
@@ -69,6 +69,7 @@ The program uses these libraries:
 | [AeonPojoBindingLib](https://github.com/ECartman/AeonPojoBindingLib) 2.0.1 | Connects the data with the window | MPL 2.0 |
 | [Metadata Extractor](https://github.com/drewnoakes/metadata-extractor) 2.22.0, by Drew Noakes | Reads the metadata of the images | Apache 2.0 |
 | [Radiance](https://github.com/kirill-grouchnikov/radiance) 9.0.0, by Kirill Grouchnikov | The look of the window | BSD 3-Clause |
+| [TwelveMonkeys ImageIO](https://github.com/haraldk/TwelveMonkeys) 3.15.3, by Harald Kuhr | Reads the WebP images | BSD 3-Clause |
 | [Apache Commons Text](https://commons.apache.org/proper/commons-text/) 1.15.0 | Works with text | Apache 2.0 |
 
 These libraries bring three more: [Apache Commons Lang](https://commons.apache.org/proper/commons-lang/) 3.20.0 (Apache 2.0), [Ephemeral](https://github.com/kirill-grouchnikov/ephemeral) 2.0.0 (Apache 2.0) and [Adobe XMP Core](https://central.sonatype.com/artifact/com.adobe.xmp/xmpcore/6.1.11) 6.1.11 (BSD 3-Clause). The tests use [JUnit 6](https://junit.org/) (EPL 2.0), which is not part of the program.

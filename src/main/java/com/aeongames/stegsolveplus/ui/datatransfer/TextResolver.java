@@ -59,7 +59,7 @@ public final class TextResolver {
      * The characters after a link that belong to the sentence.
      */
     private static final String SENTENCE_END = ".,;:!?'*\u2019\u201D\u00BB\u2026";
-    private static final Pattern IMAGE_NAME = Pattern.compile("(?i).*\\.(?:png|jpe?g|gif|bmp|tiff?)");
+    private static final Pattern IMAGE_NAME = Pattern.compile("(?i).*\\.(?:png|jpe?g|gif|bmp|tiff?|webp)");
     private static final Pattern WEB_PAGE = Pattern.compile("(?i)<(?:!doctype\\s+html|html|body|img|a\\s[^<>]{0,500}href)\\b");
 
     /**

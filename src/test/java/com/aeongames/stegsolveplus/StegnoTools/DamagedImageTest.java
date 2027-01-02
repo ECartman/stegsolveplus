@@ -93,7 +93,7 @@ class DamagedImageTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"RIFF1234WEBPVP8X12345678, The format WebP is not supported", "this is only text, This is not an image", "'', This is not an image"})
+    @CsvSource({"8BPS123456789012, The format PSD is not supported", "this is only text, This is not an image", "'', This is not an image"})
     void aFormatThatJavaCannotReadHasAClearError(String data, String message) {
         var error = assertThrows(IOException.class, () -> load(data.getBytes(StandardCharsets.US_ASCII), new ArrayList<>()));
         assertTrue(error.getMessage().startsWith(message), error.getMessage());
