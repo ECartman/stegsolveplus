@@ -1,5 +1,5 @@
 /* 
- *  Copyright © 2025-2026 Eduardo Vindas Cordoba.
+ *  Copyright © 2025-2027 Eduardo Vindas Cordoba.
  *  
  *  This Source Code Form is subject to the terms of the Mozilla Public
  *  License, v. 2.0. If a copy of the MPL was not distributed with this
