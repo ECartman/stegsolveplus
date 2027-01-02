@@ -33,6 +33,7 @@ import java.util.function.IntConsumer;
 import java.io.BufferedInputStream;
 import java.io.ByteArrayInputStream;
 import java.awt.image.BufferedImage;
+import com.aeongames.edi.utils.visual.ImageUtils;
 import java.awt.image.DataBufferInt;
 import java.awt.image.DataBufferByte;
 import java.nio.file.StandardOpenOption;
@@ -219,6 +220,24 @@ public final class WrappedImage {
     public BufferedImage getImageCopy() {
         Objects.requireNonNull(originalImage, "The image is not loaded yet");
         return getCloneOfImage(originalImage);
+    }
+
+    /**
+     * Creates a smaller copy, for the previews.
+     *
+     * @param maxWidth the maximum width of the copy.
+     * @param maxHeight the maximum height of the copy.
+     * @return the copy, or this same object if the image already fits.
+     * @throws IOException if the copy cannot be used.
+     */
+    WrappedImage getSmallCopy(int maxWidth, int maxHeight) throws IOException {
+        var copy = ImageUtils.createSmallCopy(originalImage, maxWidth, maxHeight);
+        if (copy == originalImage) {
+            return this;
+        }
+        var small = new WrappedImage(copy);
+        small.loadImage(null);
+        return small;
     }
 
     /**

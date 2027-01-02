@@ -44,7 +44,7 @@ Each bit of each color has its own view. Here, the lowest blue bit has a hidden 
 | F8 | Read the text of the file |
 | F12 | About the program |
 
-Large images need a lot of memory. For example, an image of 12 megapixels needs about 800 MB.
+Large images need more memory. For example, an image of 12 megapixels needs about 120 MB, or 300 MB with 16 bits for each color. Each view that you open needs up to 50 MB more, until you close it.
 
 ## Build and run
 

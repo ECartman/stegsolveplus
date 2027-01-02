@@ -22,7 +22,7 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * A double click on a preview opens its image, but only if it is loaded.
+ * A double click on a preview gives its title, but only if it is loaded.
  */
 class PreviewClickTest {
 
@@ -54,7 +54,7 @@ class PreviewClickTest {
 
     private static List<Object> openedAfterDoubleClick(ImagePreviewPanel preview) {
         var opened = new ArrayList<Object>();
-        preview.addDoubleClickListener(click -> opened.add(click.right()));
+        preview.addDoubleClickListener(click -> opened.add(click));
         doubleClick(preview);
         return opened;
     }
@@ -67,7 +67,7 @@ class PreviewClickTest {
     @Test
     void theLoadedImageOpens() throws Exception {
         var image = new BufferedImage(20, 20, BufferedImage.TYPE_INT_RGB);
-        SwingUtilities.invokeAndWait(() -> assertTrue(openedAfterDoubleClick(new ImagePreviewPanel("Red", image)).contains(image)));
+        SwingUtilities.invokeAndWait(() -> assertTrue(openedAfterDoubleClick(new ImagePreviewPanel("Red", image)).contains("Red")));
     }
 
     @Test
@@ -75,14 +75,14 @@ class PreviewClickTest {
         SwingUtilities.invokeAndWait(() -> {
             var image = new BufferedImage(20, 20, BufferedImage.TYPE_INT_RGB);
             var preview = new ImagePreviewPanel("Red");
-            preview.setImage(image, true);
+            preview.setImage(image);
             assertFalse(showsHand(preview), "nobody listens");
 
             preview = new ImagePreviewPanel("Red");
             assertTrue(preview.addDoubleClickListener(click -> {
             }));
             assertFalse(showsHand(preview), "it is loading");
-            preview.setImage(image, true);
+            preview.setImage(image);
             assertTrue(showsHand(preview), "it can be opened");
         });
     }
