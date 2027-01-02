@@ -225,6 +225,18 @@ public final class WrappedImage {
     }
 
     /**
+     * Creates a copy only to show it in the window. It looks the same, but it
+     * can have fewer bits than the original, because that is faster to draw.
+     *
+     * @return the copy. Changes to it do not affect the original.
+     */
+    BufferedImage getDisplayCopy() {
+        Objects.requireNonNull(originalImage, "The image is not loaded yet");
+        var copy = ImageUtils.forDrawing(originalImage);
+        return copy == originalImage ? getCloneOfImage(originalImage) : copy;
+    }
+
+    /**
      * Creates a smaller copy, for the previews.
      *
      * @param maxWidth the maximum width of the copy.

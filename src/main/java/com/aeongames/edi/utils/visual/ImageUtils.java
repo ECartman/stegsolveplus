@@ -12,6 +12,8 @@ import java.awt.*;
 import java.awt.geom.AffineTransform;
 import java.awt.image.AffineTransformOp;
 import java.awt.image.BufferedImage;
+import java.awt.image.IndexColorModel;
+import java.awt.image.DataBuffer;
 import java.awt.image.ColorModel;
 import java.awt.image.ImagingOpException;
 import java.awt.image.PixelGrabber;
@@ -75,6 +77,54 @@ public class ImageUtils {
         return new BufferedImage((int) dim.getWidth(), (int) dim.getHeight(), type);
     }
     // </editor-fold>
+
+    /**
+     * Some images are very slow to draw: the ones with less than 8 bits for
+     * each pixel, the ones with 16 bits for each color, and the ones that are
+     * not in a standard format of Java. For them, this creates a copy that is
+     * fast, and that looks the same on the screen.
+     * <p>
+     * Use the copy only to draw: it has 8 bits for each color, so it can lose
+     * data of the image.
+     *
+     * @param image the image to draw. It does not change.
+     * @return the copy, or the same image if it is already fast.
+     */
+    public static BufferedImage forDrawing(BufferedImage image) {
+        return switch (image.getType()) {
+            case BufferedImage.TYPE_BYTE_BINARY ->
+                copyWithByteIndexes(image);
+            case BufferedImage.TYPE_USHORT_GRAY ->
+                paintCopy(image, BufferedImage.TYPE_BYTE_GRAY);
+            case BufferedImage.TYPE_CUSTOM, BufferedImage.TYPE_USHORT_565_RGB, BufferedImage.TYPE_USHORT_555_RGB ->
+                paintCopy(image, image.getColorModel().hasAlpha() ? BufferedImage.TYPE_INT_ARGB : BufferedImage.TYPE_3BYTE_BGR);
+            default ->
+                image;
+        };
+    }
+
+    private static BufferedImage paintCopy(BufferedImage image, int type) {
+        var copy = new BufferedImage(image.getWidth(), image.getHeight(), type);
+        var graphics = copy.createGraphics();
+        graphics.setComposite(AlphaComposite.Src);
+        graphics.drawImage(image, 0, 0, null);
+        graphics.dispose();
+        return copy;
+    }
+
+    private static BufferedImage copyWithByteIndexes(BufferedImage image) {
+        var model = (IndexColorModel) image.getColorModel();
+        var colors = new int[model.getMapSize()];
+        model.getRGBs(colors);
+        var copyModel = new IndexColorModel(8, colors.length, colors, 0, model.hasAlpha(), -1, DataBuffer.TYPE_BYTE);
+        var copy = new BufferedImage(image.getWidth(), image.getHeight(), BufferedImage.TYPE_BYTE_INDEXED, copyModel);
+        int[] row = null;
+        for (int y = 0; y < image.getHeight(); y++) {
+            row = image.getRaster().getPixels(0, y, image.getWidth(), 1, row);
+            copy.getRaster().setPixels(0, y, image.getWidth(), 1, row);
+        }
+        return copy;
+    }
 
     /**
      * Creates a smaller copy that fits in a "box", without changing its aspect

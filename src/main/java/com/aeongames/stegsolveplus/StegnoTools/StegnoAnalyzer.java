@@ -115,7 +115,8 @@ public class StegnoAnalyzer {
     private CanvasContainer imageCache;
     /**
      * The only copy that the window shows. The calculations do not use it, so
-     * the original stays safe even if this one is changed.
+     * the original stays safe even if this one is changed. It can have fewer
+     * bits than the original.
      */
     private volatile BufferedImage displayCopy;
     private static final Logger logger = LoggingHelper.getLogger("StegnoAnalyzer");
@@ -282,7 +283,7 @@ public class StegnoAnalyzer {
         new SwingWorker<BufferedImage, Void>() {
             @Override
             protected BufferedImage doInBackground() {
-                //The window already has a complete copy of the original.
+                //The window already has a copy of the original with all its pixels.
                 return title.equals(TransformAnalysis.OriginalImage.name) ? displayCopy : view.creator().apply(imageCache);
             }
 
@@ -480,7 +481,7 @@ public class StegnoAnalyzer {
                 logger.log(Level.SEVERE, "Error reading the image from its source", ex);
                 throw ex;//the worker keeps this error, see exceptionNow.
             }
-            displayCopy = imageHolder.getImageCopy();
+            displayCopy = imageHolder.getDisplayCopy();
             return displayCopy;
         }
 
