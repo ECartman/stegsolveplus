@@ -222,28 +222,27 @@ public class StegnoAnalyzer {
      * Searches the text of the file in another thread.
      *
      * @param callback always called at the end, in the thread of the window.
-     * It gets true if the search was completed, and false if there was an error.
+     * It gets null if the search was completed, or the error.
      */
-    public void runTextAnalysis(final Consumer<Boolean> callback) {
+    public void runTextAnalysis(final Consumer<Throwable> callback) {
         if (imageHolder.isImageLoaded()) {
             final var reportWrapper = new WrappedImage.ImageReporter();
             reportWrapper.setImageBinaryTextSingleByte(linkPojo.getSingleByteTextPojo());
             reportWrapper.setImageBinaryTextWide(linkPojo.getWideTextPojo());
             reportWrapper.setStatusText(linkPojo.getStatusPojo());
             new Thread(() -> {
-                boolean completed = false;
+                Throwable error = null;
                 try {
                     imageHolder.loadImageText(reportWrapper);
-                    completed = true;
                 } catch (IOException | RuntimeException | OutOfMemoryError ex) {
                     logger.log(Level.SEVERE, "Error reading the text of the file", ex);
-                } finally {
-                    final boolean result = completed;
-                    SwingUtilities.invokeLater(() -> callback.accept(result));
+                    error = ex;
                 }
+                final var result = error;
+                SwingUtilities.invokeLater(() -> callback.accept(result));
             }).start();
         } else {
-            SwingUtilities.invokeLater(() -> callback.accept(false));
+            SwingUtilities.invokeLater(() -> callback.accept(new IllegalStateException("The image is not loaded yet")));
         }
     }
 

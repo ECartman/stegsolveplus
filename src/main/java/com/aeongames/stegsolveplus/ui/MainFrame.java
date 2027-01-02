@@ -161,7 +161,6 @@ public class MainFrame extends javax.swing.JFrame {
         exitMenuItem = new javax.swing.JMenuItem();
         jMenu1 = new javax.swing.JMenu();
         runAnalysisMenuItem = new javax.swing.JMenuItem();
-        jMenuItem1 = new javax.swing.JMenuItem();
         jMenu2 = new javax.swing.JMenu();
         jMenuItem2 = new javax.swing.JMenuItem();
         jMenuItem3 = new javax.swing.JMenuItem();
@@ -238,21 +237,13 @@ public class MainFrame extends javax.swing.JFrame {
 
         runAnalysisMenuItem.setAccelerator(javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_F7, 0));
         runAnalysisMenuItem.setText("Run Analysis");
+        runAnalysisMenuItem.setToolTipText("Creates the views and reads the text of the file.");
         runAnalysisMenuItem.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 runAnalysisMenuItemActionPerformed(evt);
             }
         });
         jMenu1.add(runAnalysisMenuItem);
-
-        jMenuItem1.setAccelerator(javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_F8, 0));
-        jMenuItem1.setText("Read Image Text");
-        jMenuItem1.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                jMenuItem1ActionPerformed(evt);
-            }
-        });
-        jMenu1.add(jMenuItem1);
 
         mainMenu.add(jMenu1);
 
@@ -522,12 +513,6 @@ public class MainFrame extends javax.swing.JFrame {
     private void executeGCActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_executeGCActionPerformed
      System.gc();
     }//GEN-LAST:event_executeGCActionPerformed
-
-    private void jMenuItem1ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jMenuItem1ActionPerformed
-       if (mainTabPane.getSelectedComponent() instanceof InvestigationTab tab) {
-            tab.analyzeText();
-        }
-    }//GEN-LAST:event_jMenuItem1ActionPerformed
 // </editor-fold>
 
     private String validFileTypes(String list2[]) {
@@ -862,7 +847,6 @@ public class MainFrame extends javax.swing.JFrame {
     private javax.swing.JMenuItem executeGC;
     private javax.swing.JMenu jMenu1;
     private javax.swing.JMenu jMenu2;
-    private javax.swing.JMenuItem jMenuItem1;
     private javax.swing.JMenuItem jMenuItem2;
     private javax.swing.JMenuItem jMenuItem3;
     private javax.swing.JPopupMenu.Separator jSeparator1;

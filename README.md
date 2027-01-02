@@ -32,16 +32,14 @@ Each bit of each color has its own view. Here, the lowest blue bit has a hidden 
 ## How to use it
 
 1. Open an image from the "File" menu, or drop it on the window.
-2. Press **F7** to create the views.
-3. Press **F8** to read the text of the file.
+2. Press **F7** to run the analysis. It creates the views, and reads the text of the file at the same time. The text is in the "Text and Metadata" tab.
 
 | Shortcut | Action |
 |---|---|
 | Ctrl+O | Open a file |
 | Ctrl+L | Open a link |
 | Ctrl+V | Open what is in the clipboard |
-| F7 | Run the analysis |
-| F8 | Read the text of the file |
+| F7 | Run the analysis (the views and the text) |
 | F12 | About the program |
 
 Large images need more memory. For example, an image of 12 megapixels needs about 120 MB, or 250 MB with 16 bits for each color. Each view that you open needs up to 50 MB more, until you close it.

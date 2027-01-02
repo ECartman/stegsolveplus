@@ -22,6 +22,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 import javax.imageio.ImageIO;
 import javax.swing.SwingUtilities;
+import javax.swing.text.JTextComponent;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -86,9 +87,6 @@ class BusyTabTest {
         SwingUtilities.invokeAndWait(tab::startAnalysis);
         assertFalse(tab.isBusy());
         assertTrue(footer(tab).startsWith(message), footer(tab));
-        SwingUtilities.invokeAndWait(tab::analyzeText);
-        assertFalse(tab.isBusy());
-        assertTrue(footer(tab).startsWith(message), footer(tab));
     }
 
     @Test
@@ -99,8 +97,28 @@ class BusyTabTest {
         SwingUtilities.invokeAndWait(tab::startAnalysis);
         waitUntilReady(tab);
         assertTrue(footer(tab).startsWith("The analysis finished: "), footer(tab));
-        SwingUtilities.invokeAndWait(tab::analyzeText);
+        var text = ((JTextComponent) field(tab, "txtFileText01")).getText();
+        assertTrue(text.contains("IHDR"), text);
+        SwingUtilities.invokeAndWait(() -> {
+            tab.startAnalysis();
+            assertFalse(tab.isBusy(), "everything is ready, so nothing is repeated");
+        });
+    }
+
+    @Test
+    void theTabIsBusyUntilTheViewsAndTheTextEnd() throws Exception {
+        var tab = open(good);
+        load(tab);
+        var changes = new CopyOnWriteArrayList<Object>();
+        tab.addBusyListener(event -> changes.add(event.getNewValue()));
+        SwingUtilities.invokeAndWait(() -> {
+            tab.startAnalysis();
+            tab.startAnalysis();
+        });
         waitUntilReady(tab);
+        assertEquals(List.of(true, false), changes);
+        assertTrue(((StegnoAnalyzer) field(tab, "analyst")).isDone());
+        assertEquals(1, ((JTextComponent) field(tab, "txtFileText01")).getText().split("IHDR", -1).length - 1);
     }
 
     @ParameterizedTest
@@ -190,8 +208,9 @@ class BusyTabTest {
         var tab = open(good);
         load(tab);
         Files.delete(good);
-        SwingUtilities.invokeAndWait(tab::analyzeText);
+        SwingUtilities.invokeAndWait(tab::startAnalysis);
         waitUntilReady(tab);
-        assertEquals("The file does not exist.", footer(tab));
+        assertTrue(footer(tab).startsWith("The views are ready, but the text of the file cannot be read."), footer(tab));
+        assertTrue(footer(tab).contains("The file does not exist"), footer(tab));
     }
 }

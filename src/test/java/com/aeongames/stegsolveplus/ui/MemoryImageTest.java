@@ -82,14 +82,12 @@ class MemoryImageTest {
         var tab = open(() -> new InvestigationTab("Image 1", image()));
         assertEquals(0x80123456, shown(tab).getRGB(3, 4));
         assertTrue(text(tab, "txtMetadata").startsWith("This image has only pixels"));
-        SwingUtilities.invokeAndWait(tab::analyzeText);
-        assertFalse(tab.isBusy());
-        assertEquals("This image has only pixels. There is no text of a file to read.", footer(tab));
         assertNull(tab.getImageResource());
         assertEquals("This image has no file and no link to open.", footer(tab));
         SwingUtilities.invokeAndWait(tab::startAnalysis);
         waitFor(tab);
         assertEquals("The analysis finished: Image 1", footer(tab));
+        assertEquals("", ((JTextComponent) field(tab, "txtFileText01")).getText());
     }
 
     @Test
@@ -100,7 +98,7 @@ class MemoryImageTest {
         var tab = open(() -> new InvestigationTab("Image 2", out.toByteArray()));
         assertEquals(0x80123456, shown(tab).getRGB(3, 4));
         assertTrue(text(tab, "txtMetadata").contains("Image Width"));
-        SwingUtilities.invokeAndWait(tab::analyzeText);
+        SwingUtilities.invokeAndWait(tab::startAnalysis);
         waitFor(tab);
         assertTrue(text(tab, "txtFileText01").contains("hidden message"));
         assertNull(tab.getImageResource());
