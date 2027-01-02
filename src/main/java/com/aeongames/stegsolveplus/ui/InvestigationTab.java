@@ -170,7 +170,8 @@ public class InvestigationTab extends Tab {
             thumbGridPanel.invalidate();
             thumbGridPanel.repaint();
             InvestigationTab.this.repaint();
-            if (analyst.isDone()) {
+            //After an error some views can still arrive. The last call, with null, shows the error.
+            if (analyst.isDone() && analyst.exceptionNow() == null) {
                 pFooter.setFooterText(String.format("The analysis finished: %s", analyst.getSourceName()));
                 //Tell the parent that our work is done.
                 setAvailable();

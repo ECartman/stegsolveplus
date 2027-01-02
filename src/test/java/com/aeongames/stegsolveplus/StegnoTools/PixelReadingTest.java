@@ -144,17 +144,17 @@ class PixelReadingTest {
     @Test
     void gray16bitShowsTheLower8Bits() throws IOException {
         var wrapped = load(gray16(), "png");
-        assertTrue(wrapped.hasLowGrayBits());
+        assertTrue(wrapped.hasLowBits());
         var canvas = new CanvasContainer(wrapped);
         for (int bit = 0; bit < 8; bit++) {
-            var image = canvas.getLowGrayForIndex(bit);
+            var image = canvas.getLowColorForIndex(bit, ImageColorUtilities.RED, Color.BLACK);
             for (int i = 0; i < 65536; i++) {
                 boolean black = (image.getRGB(i % 256, i / 256) & 0xFFFFFF) == 0;
                 assertEquals((i >>> bit & 1) == 1, black, "bit " + bit + " of value " + i);
             }
         }
-        assertFalse(load(gray8(), "png").hasLowGrayBits());
-        assertFalse(load(palette(), "png").hasLowGrayBits());
+        assertFalse(load(gray8(), "png").hasLowBits());
+        assertFalse(load(palette(), "png").hasLowBits());
     }
 
     @Test

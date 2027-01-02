@@ -22,7 +22,7 @@ Each bit of each color has its own view. Here, the lowest blue bit has a hidden 
 
 ## What it does
 
-- **Bits:** one view for each bit of red, green, blue and transparency, and views of two bits together. 16-bit gray images also have views for their 8 lowest bits.
+- **Bits:** one view for each bit of red, green, blue and transparency, and views of two bits together. 16-bit images also have views for the 8 lowest bits of each color, and of the transparency.
 - **Colors:** each color alone, gray scale, the pixels where red, green and blue are equal, and inverted bits, hue, saturation and brightness.
 - **Text and metadata:** the metadata of the image, and the text inside the file, also after the end of the image.
 - **Damaged images:** it shows the part of the image that can be read, with a warning.

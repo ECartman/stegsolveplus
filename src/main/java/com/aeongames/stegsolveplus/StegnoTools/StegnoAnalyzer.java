@@ -621,6 +621,28 @@ public class StegnoAnalyzer {
         }
 
         /**
+         * Starts the tasks for the lower 8 bits of a 16-bit image. In a gray
+         * image the three colors are equal, so they have only one group.
+         */
+        private void startLowBitTasks() {
+            if (imageHolder.isGray()) {
+                startLowBitTask("Gray", ImageColorUtilities.RED, Color.BLACK);
+            } else {
+                startLowBitTask("Blue", ImageColorUtilities.BLUE, Color.BLUE);
+                startLowBitTask("Green", ImageColorUtilities.GREEN, Color.GREEN);
+                startLowBitTask("Red", ImageColorUtilities.RED, Color.RED);
+            }
+            if (imageHolder.hasAlpha()) {
+                startLowBitTask("Alpha", ImageColorUtilities.ALPHA, Color.BLACK);
+            }
+        }
+
+        private void startLowBitTask(String colorName, int channel, Color fillColor) {
+            startTask("Low" + colorName + "Bits", () -> getImagePerBit("Low " + colorName + " Bit %d (of 16 bits)",
+                    bit -> imageCache.getLowColorForIndex(bit, channel, fillColor)));
+        }
+
+        /**
          * Starts all the tasks, and waits until they end.
          *
          * @param stage not used.
@@ -636,8 +658,8 @@ public class StegnoAnalyzer {
             if (imageHolder.hasAlpha()) {
                 startTask("AlphaBits", () -> getImagePerBit("Alpha Bit %d", bit -> imageCache.getAlphaForIndex(bit, Color.BLACK)));
             }
-            if (imageHolder.hasLowGrayBits()) {
-                startTask("LowGrayBits", () -> getImagePerBit("Low Gray Bit %d (of 16 bits)", bit -> imageCache.getLowGrayForIndex(bit)));
+            if (imageHolder.hasLowBits()) {
+                startLowBitTasks();
             }
             startTask(TransformAnalysis.OriginalImage, () -> getUnEditedCopy());
             startTask(TransformAnalysis.GreyMap, () -> transformSymmetricPixels(Color.BLACK));

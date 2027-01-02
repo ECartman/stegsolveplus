@@ -271,20 +271,22 @@ public class CanvasContainer {
     }
 
     /**
-     * Creates an image for one of the lower 8 bits of a 16-bit gray image.
+     * Creates an image for one of the lower 8 bits of a 16-bit color. {@link
+     * #getColorForIndex} does it for the upper 8 bits.
      *
      * @param index the bit, 0 is the lowest one.
-     * @return a black and white image. It is black where the bit is set.
+     * @param channel the channel to read. For a gray image, the three colors
+     * are the same.
+     * @param fillColor the color for the pixels where the bit is set.
+     * @return an image with the fillColor where the bit is set, and white where
+     * it is not.
      */
-    BufferedImage getLowGrayForIndex(int index) {
-        checkValidChannel(index, ImageColorUtilities.RED);
-        var image = ImageUtils.createEmptyCopy(originalImageHolder.getDimensions(), BufferedImage.TYPE_BYTE_BINARY);
-        for (int i = 0; i < originalImageHolder.getTotalPixels(); i++) {
-            var pos = ImageColorUtilities.getPointForIndex(image.getWidth(), i);
-            var bit = (originalImageHolder.getLowGrayBits(i) >>> index) & 0b1;
-            image.getRaster().setSample(pos.x, pos.y, 0, 1 - bit);
+    BufferedImage getLowColorForIndex(int index, int channel, Color fillColor) {
+        checkValidChannel(index, channel);
+        if (!originalImageHolder.hasLowBits() || (channel == ImageColorUtilities.ALPHA && !originalImageHolder.hasAlpha())) {
+            throw new UnsupportedOperationException("The image does not have these bits");
         }
-        return image;
+        return createBitImage(index, channel, fillColor, true);
     }
 
     /**
@@ -339,10 +341,14 @@ public class CanvasContainer {
         if (Objects.nonNull(image)) {
             return image;
         }
+        return createBitImage(index, channel, fillColor, false);
+    }
+
+    private BufferedImage createBitImage(int index, int channel, Color fillColor, boolean isLowBit) {
         var size = originalImageHolder.getDimensions();
         var colors = new IndexColorModel(1, 2, new int[]{ImageColorUtilities.RGBMASK, fillColor.getRGB()}, 0, false, -1, DataBuffer.TYPE_BYTE);
-        image = new BufferedImage(size.width, size.height, BufferedImage.TYPE_BYTE_BINARY, colors);
-        originalImageHolder.feedBufferWithBitForIndex((DataBufferByte) image.getRaster().getDataBuffer(), channel, index);
+        var image = new BufferedImage(size.width, size.height, BufferedImage.TYPE_BYTE_BINARY, colors);
+        originalImageHolder.feedBufferWithBitForIndex((DataBufferByte) image.getRaster().getDataBuffer(), channel, index, isLowBit);
         return image;
     }
 

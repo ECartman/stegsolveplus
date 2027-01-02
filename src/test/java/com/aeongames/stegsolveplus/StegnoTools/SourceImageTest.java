@@ -146,6 +146,70 @@ class SourceImageTest {
         }
     }
 
+    /**
+     * Each bit of the file must be in its own view, and only there.
+     */
+    @ParameterizedTest
+    @ValueSource(strings = {"gray16", "rgb16", "rgba16", "grayalpha16"})
+    void allThe16BitsHaveAView(String kind) throws Exception {
+        for (var format : new String[]{"png", "tiff"}) {
+            var file = save(create(kind), format);
+            var raster = ImageIO.read(file.toFile()).getRaster();
+            var views = analyze(file);
+            boolean isGray = kind.startsWith("gray");
+            var names = isGray ? new String[]{"Gray", "Alpha"} : new String[]{"Red", "Green", "Blue", "Alpha"};
+            for (int band = 0; band < raster.getNumBands(); band++) {
+                for (int bit = 0; bit < 16; bit++) {
+                    var title = bit < 8 ? "Low %s Bit %d (of 16 bits)".formatted(names[band], bit)
+                            : "%s Bit %d".formatted(isGray && band == 0 ? "Red" : names[band], bit - 8);
+                    var view = views.get(title);
+                    assertNotNull(view, title);
+                    for (int i = 0; i < WIDTH * HEIGHT; i++) {
+                        boolean isSet = (view.getRGB(i % WIDTH, i / WIDTH) & 0xFFFFFF) != 0xFFFFFF;
+                        assertEquals((raster.getSample(i % WIDTH, i / WIDTH, band) >>> bit & 1) == 1, isSet, title + ", pixel " + i);
+                    }
+                }
+            }
+            assertEquals(raster.getNumBands() * 8, views.keySet().stream().filter(title -> title.startsWith("Low ")).count());
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"rgb", "rgba", "gray", "palette", "grayalpha"})
+    void imagesOf8BitsHaveNoLowBits(String kind) throws Exception {
+        var file = save(create(kind), "png");
+        assertTrue(analyze(file).keySet().stream().noneMatch(title -> title.startsWith("Low ")));
+        var wrapped = new WrappedImage(file);
+        wrapped.loadImage(null);
+        var canvas = new CanvasContainer(wrapped);
+        assertThrows(UnsupportedOperationException.class, () -> canvas.getLowColorForIndex(0, ImageColorUtilities.RED, Color.RED));
+    }
+
+    /**
+     * Creates all the views, as the program does.
+     */
+    private static Map<String, BufferedImage> analyze(Path file) throws Exception {
+        var model = new InvestigationModel();
+        model.setStatusBarTextPojo(new Footer().getStatusBarPojo());
+        var analyzer = new StegnoAnalyzer(file);
+        analyzer.setLinkingPojo(model);
+        var loaded = new CountDownLatch(1);
+        analyzer.loadImageData(image -> loaded.countDown());
+        assertTrue(loaded.await(20, TimeUnit.SECONDS));
+        Map<String, BufferedImage> results = new ConcurrentHashMap<>();
+        var finished = new CountDownLatch(1);
+        analyzer.runTransformations(list -> {
+            if (list != null) {
+                list.forEach(pair -> results.put(pair.left(), pair.right()));
+            }
+            if (analyzer.isDone()) {
+                finished.countDown();
+            }
+        });
+        assertTrue(finished.await(20, TimeUnit.SECONDS));
+        return results;
+    }
+
     @ParameterizedTest
     @ValueSource(ints = {8, 20, 100})
     void tiffImagesAreLoaded(int size) throws Exception {

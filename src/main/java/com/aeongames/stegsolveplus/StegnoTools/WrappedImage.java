@@ -714,11 +714,9 @@ public final class WrappedImage {
      */
     private static int readColor(BufferedImage image, int channel, int x, int y) {
         var model = image.getColorModel();
-        if (is16Bit(model) && model instanceof ComponentColorModel) {
+        if (hasLowBits(model)) {
             //The color model rounds the value, and that changes the bits too.
-            int band = channel == ImageColorUtilities.ALPHA ? model.getNumColorComponents()
-                    : isGray(model) ? 0 : channel - ImageColorUtilities.RED;
-            return image.getRaster().getSample(x, y, band) >>> 8;
+            return read16Bits(image, channel, x, y) >>> 8;
         }
         if (channel != ImageColorUtilities.ALPHA && isGray(model)) {
             return image.getRaster().getSample(x, y, 0);
@@ -738,6 +736,16 @@ public final class WrappedImage {
         };
     }
 
+    /**
+     * Reads the complete value of a color, if {@link #hasLowBits()}.
+     */
+    private static int read16Bits(BufferedImage image, int channel, int x, int y) {
+        var model = image.getColorModel();
+        int band = channel == ImageColorUtilities.ALPHA ? model.getNumColorComponents()
+                : isGray(model) ? 0 : channel - ImageColorUtilities.RED;
+        return image.getRaster().getSample(x, y, band);
+    }
+
     private static boolean isGray(ColorModel model) {
         return model.getColorSpace().getType() == ColorSpace.TYPE_GRAY;
     }
@@ -749,20 +757,24 @@ public final class WrappedImage {
     /**
      * The color functions return only the upper 8 bits of each color.
      *
-     * @return true if this is a gray image that also has 8 lower bits.
+     * @return true if each color of this image also has 8 lower bits.
      */
-    public boolean hasLowGrayBits() {
-        return isGray(originalImage.getColorModel()) && is16Bit(originalImage.getColorModel());
+    public boolean hasLowBits() {
+        return hasLowBits(originalImage.getColorModel());
+    }
+
+    private static boolean hasLowBits(ColorModel model) {
+        return is16Bit(model) && model instanceof ComponentColorModel;
     }
 
     /**
-     * @param linearPosition the position of the pixel, from the first pixel to
-     * the last one of the image.
-     * @return the lower 8 bits of the pixel of a 16-bit gray image.
+     * Tells if this is a gray image, where red, green and blue are the same
+     * value.
+     *
+     * @return true if the image is gray, with or without alpha.
      */
-    int getLowGrayBits(int linearPosition) {
-        var pos = ImageColorUtilities.getPointForIndex(originalImage.getWidth(), linearPosition);
-        return originalImage.getRaster().getSample(pos.x, pos.y, 0) & ImageColorUtilities.MAXUBYTE;
+    public boolean isGray() {
+        return isGray(originalImage.getColorModel());
     }
 
     /**
@@ -895,8 +907,10 @@ public final class WrappedImage {
      * @param destination the data of the new image. All its bits must be 0.
      * @param channel the channel to read.
      * @param index the bit to copy, 0 is the lowest one.
+     * @param isLowBit true to use the lower 8 bits of a 16-bit color. Only for
+     * images where {@link #hasLowBits()} is true.
      */
-    void feedBufferWithBitForIndex(DataBufferByte destination, int channel, int index) {
+    void feedBufferWithBitForIndex(DataBufferByte destination, int channel, int index, boolean isLowBit) {
         final int width = originalImage.getWidth();
         //Each byte has 8 pixels, and each row starts in a new byte.
         final int rowBytes = (width + 7) / 8;
@@ -910,7 +924,7 @@ public final class WrappedImage {
                 case int[] integerData ->
                     ImageColorUtilities.getColorPixelInt(getType(), hasAlpha(), integerData, channel, i);
                 case null, default ->
-                    getColorDefaultMethod(channel, x, y);
+                    isLowBit ? read16Bits(originalImage, channel, x, y) : getColorDefaultMethod(channel, x, y);
             };
             if (((value >>> index) & 0b1) != 0) {
                 bits[y * rowBytes + x / 8] |= (byte) (0x80 >>> (x % 8));
