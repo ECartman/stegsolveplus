@@ -9,10 +9,12 @@
  */
 package com.aeongames.stegsolveplus.ui;
 
+import com.aeongames.edi.utils.data.Pair;
 import com.aeongames.stegsolveplus.StegnoTools.StegnoAnalyzer;
 import java.awt.image.BufferedImage;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
@@ -173,6 +175,14 @@ class BusyTabTest {
         waitUntilReady(tab);
         assertTrue(footer(tab).startsWith("The analysis finished with errors"), footer(tab));
         assertNotNull(((StegnoAnalyzer) field(tab, "analyst")).exceptionNow());
+        //Some views do not fail, and they can arrive after the error.
+        var method = InvestigationTab.class.getDeclaredMethod("getCallback");
+        method.setAccessible(true);
+        @SuppressWarnings("unchecked")
+        var callback = (Consumer<List<Pair<String, BufferedImage>>>) method.invoke(tab);
+        SwingUtilities.invokeAndWait(() -> callback.accept(new ArrayList<>(List.of(
+                new Pair<>("Original", new BufferedImage(2, 2, BufferedImage.TYPE_INT_RGB))))));
+        assertTrue(footer(tab).startsWith("The analysis finished with errors"), footer(tab));
     }
 
     @Test
