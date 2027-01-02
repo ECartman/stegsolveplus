@@ -94,11 +94,10 @@ class PixelReadingTest {
         var canvas = new CanvasContainer(wrapped);
         int width = (int) wrapped.getDimensions().getWidth();
         for (int channel : COLORS) {
-            var channelImage = canvas.getImageForChannel(false, channel);
+            var channelImage = canvas.getImageForChannel(channel);
             int band = channel == ImageColorUtilities.RED ? 0 : channel == ImageColorUtilities.GREEN ? 1 : 2;
             for (int i = 0; i < expected.length; i++) {
-                assertEquals(expected[i], wrapped.getColor(channel, i), "value of pixel " + i);
-                assertEquals(expected[i], wrapped.getRGB(i)[channel].intValue(), "getRGB of pixel " + i);
+                assertEquals(expected[i], PixelReader.getColor(wrapped, channel, i), "value of pixel " + i);
                 assertEquals(expected[i], channelImage.getRaster().getSample(i % width, i / width, band), "channel image, pixel " + i);
             }
             assertBits(canvas, channel, expected);
@@ -106,8 +105,9 @@ class PixelReadingTest {
     }
 
     private static void assertBits(CanvasContainer canvas, int channel, int[] expected) {
+        var images = canvas.getBitImages(channel, Color.BLACK, false);
         for (int bit = 0; bit < 8; bit++) {
-            var image = canvas.getColorForIndex(bit, channel, Color.BLACK);
+            var image = images.get(bit);
             for (int i = 0; i < expected.length; i++) {
                 boolean black = (image.getRGB(i % image.getWidth(), i / image.getWidth()) & 0xFFFFFF) == 0;
                 assertEquals((expected[i] >>> bit & 1) == 1, black, "bit " + bit + " of pixel " + i);
@@ -146,8 +146,9 @@ class PixelReadingTest {
         var wrapped = load(gray16(), "png");
         assertTrue(wrapped.hasLowBits());
         var canvas = new CanvasContainer(wrapped);
+        var images = canvas.getBitImages(ImageColorUtilities.RED, Color.BLACK, true);
         for (int bit = 0; bit < 8; bit++) {
-            var image = canvas.getLowColorForIndex(bit, ImageColorUtilities.RED, Color.BLACK);
+            var image = images.get(bit);
             for (int i = 0; i < 65536; i++) {
                 boolean black = (image.getRGB(i % 256, i / 256) & 0xFFFFFF) == 0;
                 assertEquals((i >>> bit & 1) == 1, black, "bit " + bit + " of value " + i);
@@ -171,7 +172,7 @@ class PixelReadingTest {
         var wrapped = load(image, "png");
         assertGray(wrapped, expected);
         for (int i = 0; i < 256; i++) {
-            assertEquals(255 - i, wrapped.getAlpha(i));
+            assertEquals(255 - i, PixelReader.getColor(wrapped, ImageColorUtilities.ALPHA, i));
         }
     }
 
@@ -193,7 +194,7 @@ class PixelReadingTest {
             var expected = new int[argb.length];
             for (int i = 0; i < argb.length; i++) {
                 expected[i] = argb[i] >>> shift & 0xFF;
-                assertEquals(expected[i], wrapped.getColor(channel, i), "pixel " + i);
+                assertEquals(expected[i], PixelReader.getColor(wrapped, channel, i), "pixel " + i);
             }
             assertBits(canvas, channel, expected);
         }

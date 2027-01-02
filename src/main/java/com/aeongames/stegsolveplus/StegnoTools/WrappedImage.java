@@ -12,6 +12,7 @@ import java.net.URL;
 import java.awt.Color;
 import java.awt.color.ColorSpace;
 import java.awt.image.ColorModel;
+import java.awt.image.IndexColorModel;
 import java.awt.image.ComponentColorModel;
 import java.util.Objects;
 import java.awt.Dimension;
@@ -463,6 +464,9 @@ public final class WrappedImage {
      * that read the colors.
      */
     private void setupDataBuffer() {
+        //Java prepares the color model the first time that it is used, and that fails if several threads
+        //do it together. So it is used here once.
+        originalImage.getRGB(0, 0);
         if (imageDataReference != null || !fastReadSupported(originalImage.getType())) {
             return;
         }
@@ -656,106 +660,14 @@ public final class WrappedImage {
         return originalImage.getType();
     }
 
-    /**
-     * Returns the total number of pixels of this image.
-     *
-     * @return the total number of pixels of the original image.
-     */
-    public int getTotalPixels() {
-        return originalImage.getWidth() * originalImage.getHeight();
-    }
-
     // </editor-fold>
     // <editor-fold defaultstate="collapsed" desc="Color Functions">
-    /**
-     * Reads the color at the specified position, as an integer between 0 and
-     * 0xFF (255). It is safe to cast it to a short, or to use it as an unsigned
-     * byte. (But remember that Java has no unsigned types, so a byte uses two's
-     * complement.)
-     *
-     * @param channel the color channel. It must be one of the following:
-     * <pre>
-     * {@link ImageColorUtilities#ALPHA}
-     * {@link ImageColorUtilities#RED}
-     * {@link ImageColorUtilities#GREEN}
-     * {@link ImageColorUtilities#BLUE}
-     * </pre>
-     *
-     * @param linearPosition the position of the pixel, from the first pixel to
-     * the last one of the image.
-     * @return the color, as an integer between 0 and 0xFF (255).
-     */
-    public int getColor(int channel, int linearPosition) {
-        if (channel == ImageColorUtilities.ALPHA && !hasAlpha()) {
-            return ImageColorUtilities.MAXUBYTE;//The image is fully opaque.
-        }
-        int readValue;
-        switch (imageDataReference) {
-            case byte[] bytesData ->
-                readValue = ImageColorUtilities.convertToUnsigned(ImageColorUtilities.getColorPixelByte(originalImage.getType(), hasAlpha(), bytesData, channel, linearPosition));
-            case int[] integerData ->
-                readValue = ImageColorUtilities.getColorPixelInt(originalImage.getType(), hasAlpha(), integerData, channel, linearPosition);
-            case null, default -> {
-                var pos = ImageColorUtilities.getPointForIndex(originalImage.getWidth(), linearPosition);
-                readValue = getColorDefaultMethod(channel, pos.x, pos.y);
-            }
-        }
-        return readValue;
-    }
-
-    private int getColorDefaultMethod(int channel, int x, int y) {
-        return readColor(originalImage, channel, x, y);
-    }
-
-    /**
-     * Reads the color of a pixel. {@link ColorModel#getRed(Object)} applies the
-     * sRGB curve to gray images, and that changes the bits. So for gray images
-     * we read the value that is stored in the raster.
-     */
-    private static int readColor(BufferedImage image, int channel, int x, int y) {
-        var model = image.getColorModel();
-        if (hasLowBits(model)) {
-            //The color model rounds the value, and that changes the bits too.
-            return read16Bits(image, channel, x, y) >>> 8;
-        }
-        if (channel != ImageColorUtilities.ALPHA && isGray(model)) {
-            return image.getRaster().getSample(x, y, 0);
-        }
-        var data = image.getRaster().getDataElements(x, y, null);
-        return switch (channel) {
-            case ImageColorUtilities.ALPHA ->
-                model.getAlpha(data);
-            case ImageColorUtilities.RED ->
-                model.getRed(data);
-            case ImageColorUtilities.GREEN ->
-                model.getGreen(data);
-            case ImageColorUtilities.BLUE ->
-                model.getBlue(data);
-            default ->
-                throw new IndexOutOfBoundsException(String.format("Invalid channel %d", channel));
-        };
-    }
-
-    /**
-     * Reads the complete value of a color, if {@link #hasLowBits()}.
-     */
-    private static int read16Bits(BufferedImage image, int channel, int x, int y) {
-        var model = image.getColorModel();
-        int band = channel == ImageColorUtilities.ALPHA ? model.getNumColorComponents()
-                : isGray(model) ? 0 : channel - ImageColorUtilities.RED;
-        return image.getRaster().getSample(x, y, band);
-    }
-
     private static boolean isGray(ColorModel model) {
         return model.getColorSpace().getType() == ColorSpace.TYPE_GRAY;
     }
 
-    private static boolean is16Bit(ColorModel model) {
-        return model.getComponentSize(0) == 16;
-    }
-
     /**
-     * The color functions return only the upper 8 bits of each color.
+     * Tells if the colors have 16 bits.
      *
      * @return true if each color of this image also has 8 lower bits.
      */
@@ -764,7 +676,7 @@ public final class WrappedImage {
     }
 
     private static boolean hasLowBits(ColorModel model) {
-        return is16Bit(model) && model instanceof ComponentColorModel;
+        return model instanceof ComponentColorModel && model.getTransferType() == DataBuffer.TYPE_USHORT && model.getComponentSize(0) == 16;
     }
 
     /**
@@ -778,55 +690,85 @@ public final class WrappedImage {
     }
 
     /**
-     * Returns the ARGB data of the desired position.
+     * Reads a complete row. This is much faster than reading the pixels one by
+     * one. Several threads can use it at the same time.
      *
-     * @param linearPosition the position of the pixel, from the first pixel to
-     * the last one of the image.
-     * @return an array that contains the ARGB data, in the order that this
-     * class defines (ARGB).
-     * @see ImageColorUtilities#ALPHA
-     * @see ImageColorUtilities#RED
-     * @see ImageColorUtilities#GREEN
-     * @see ImageColorUtilities#BLUE
+     * @param y the row to read.
+     * @param pixels receives the colors, with 8 bits each: alpha, red, green and
+     * blue, where blue is the lowest one. It needs one position for each pixel
+     * of the row.
+     * @param useLowBits false for the upper 8 bits of each color, which are all of
+     * them in most images. True for the lower 8 bits of a 16-bit color, only if
+     * {@link #hasLowBits()} is true.
      */
-    public Short[] getRGB(int linearPosition) {
-        if (linearPosition < 0 && linearPosition > getTotalPixels()) {
-            throw new ArrayIndexOutOfBoundsException("The specified index is not present in the image");
+    void readRow(int y, int[] pixels, boolean useLowBits) {
+        final int width = originalImage.getWidth();
+        switch (imageDataReference) {
+            case byte[] bytesData -> {
+                final boolean hasAlpha = hasAlpha();
+                int position = y * width * (hasAlpha ? 4 : 3);
+                for (int x = 0; x < width; x++) {
+                    int alpha = hasAlpha ? bytesData[position++] : ImageColorUtilities.MAXUBYTE;
+                    pixels[x] = alpha << 24 | (bytesData[position] & 0xFF) | (bytesData[position + 1] & 0xFF) << 8 | (bytesData[position + 2] & 0xFF) << 16;
+                    position += 3;
+                }
+            }
+            case int[] integerData -> {
+                final boolean isBGR = getType() == BufferedImage.TYPE_INT_BGR;
+                final int solid = hasAlpha() ? 0 : ~ImageColorUtilities.RGBMASK;
+                for (int x = 0, position = y * width; x < width; x++, position++) {
+                    //Without the alpha byte, the reverse of BGR has the colors one byte too high.
+                    pixels[x] = solid | (isBGR ? Integer.reverseBytes(integerData[position]) >>> 8 : integerData[position]);
+                }
+            }
+            case null, default ->
+                readRowOfOtherType(y, pixels, useLowBits);
         }
-        var result = new Short[4];
-        result[ImageColorUtilities.BLUE] = (short) getBlue(linearPosition);
-        result[ImageColorUtilities.GREEN] = (short) getGreen(linearPosition);
-        result[ImageColorUtilities.RED] = (short) getRed(linearPosition);
-        result[ImageColorUtilities.ALPHA] = (short) getAlpha(linearPosition);
-        return result;
+    }
+
+    private static int readSample(Object samples, int position, int shift) {
+        return (samples instanceof short[] values ? values[position] >>> shift : ((byte[]) samples)[position]) & 0xFF;
     }
 
     /**
-     * Returns the "intensity" of the alpha of a pixel. If the image has no
-     * alpha, the pixel is fully opaque.
-     *
-     * @param linearPosition the position of the pixel, from the first pixel to
-     * the last one of the image.
-     * @return the intensity of the alpha channel, or 0xFF if there is none
-     * (fully opaque).
+     * {@link ColorModel#getRed(Object)} applies the sRGB curve to gray images, and
+     * it rounds the colors of 16 bits. Both change the bits. So for them this uses
+     * the values that are stored in the raster.
      */
-    public int getAlpha(int linearPosition) {
-        if (!hasAlpha()) {
-            return ImageColorUtilities.MAXUBYTE;//The image is fully opaque.
+    private void readRowOfOtherType(int y, int[] pixels, boolean useLowBits) {
+        final int width = originalImage.getWidth();
+        final var model = originalImage.getColorModel();
+        if (model instanceof IndexColorModel palette) {
+            originalImage.getRaster().getSamples(0, y, width, 1, 0, pixels);
+            for (int x = 0; x < width; x++) {
+                pixels[x] = palette.getRGB(pixels[x]);
+            }
+        } else if (hasLowBits(model) || (isGray(model) && model.getTransferType() == DataBuffer.TYPE_BYTE)) {
+            //getPixels does the same, but it is much slower.
+            final var samples = originalImage.getRaster().getDataElements(0, y, width, 1, null);
+            final int bands = originalImage.getRaster().getNumBands();
+            final int shift = hasLowBits(model) && !useLowBits ? 8 : 0;
+            final int green = isGray(model) ? 0 : 1;
+            final int alpha = model.hasAlpha() ? model.getNumColorComponents() : -1;
+            for (int x = 0, position = 0; x < width; x++, position += bands) {
+                int solid = alpha < 0 ? ImageColorUtilities.MAXUBYTE : readSample(samples, position + alpha, shift);
+                pixels[x] = solid << 24
+                        | readSample(samples, position, shift) << 16
+                        | readSample(samples, position + green, shift) << 8
+                        | readSample(samples, position + 2 * green, shift);
+            }
+        } else {
+            //The types that are not common.
+            for (int x = 0; x < width; x++) {
+                var data = originalImage.getRaster().getDataElements(x, y, null);
+                if (isGray(model)) {
+                    int gray = originalImage.getRaster().getSample(x, y, 0) & 0xFF;
+                    pixels[x] = model.getAlpha(data) << 24 | gray << 16 | gray << 8 | gray;
+                } else {
+                    pixels[x] = model.getRGB(data);
+                }
+            }
         }
-        return getColor(ImageColorUtilities.ALPHA, linearPosition);
-    }
-
-    public int getRed(int linearPosition) {
-        return getColor(ImageColorUtilities.RED, linearPosition);
-    }
-
-    public int getGreen(int linearPosition) {
-        return getColor(ImageColorUtilities.GREEN, linearPosition);
-    }
-
-    public int getBlue(int linearPosition) {
-        return getColor(ImageColorUtilities.BLUE, linearPosition);
     }
 
     // </editor-fold>
@@ -858,174 +800,4 @@ public final class WrappedImage {
         return Objects.nonNull(pathSource) || Objects.nonNull(urlSource) || Objects.nonNull(fileData);
     }
 
-    void feedBufferWithImageChannel(int type, DataBufferByte destinationBuffer, int channel) {
-        //NOTE: the alpha channel becomes visible in the blue or red channel (if the image is not
-        //gray).
-        switch (imageDataReference) {
-            case byte[] bytesData ->
-                cloneChannelBytes(originalImage.getType(), type, hasAlpha(), false, bytesData, destinationBuffer, channel);
-            case int[] integerData ->
-                cloneChannelInt(originalImage.getType(), type, hasAlpha(), false, integerData, destinationBuffer, channel);
-            case null, default -> {
-                cloneChannelDefault(channel, originalImage, getTotalPixels(), type, destinationBuffer.getData());
-            }
-        }
-    }
-
-    void feedBufferWithImageSymmetric(DataBufferByte destinationBuffer, int type, boolean destAlpha, Color fill) {
-        switch (imageDataReference) {
-            case byte[] bytesData -> {
-                ImageColorUtilities.drawSymmetricBytes(originalImage.getType(), type, hasAlpha(), destAlpha, bytesData, destinationBuffer, fill);
-            }
-            case int[] integerData ->
-                ImageColorUtilities.drawSymmetricInt(originalImage.getType(), type, destAlpha, integerData, destinationBuffer, fill);
-            case null, default -> {
-                var rgbfill = ImageColorUtilities.getRGBArray(fill);
-                var destData = destinationBuffer.getData();
-                for (int i = 0; i < getTotalPixels(); i++) {//Should we do the loop once we know the type of the buffer, and avoid 1 calculation?
-                    var pos = ImageColorUtilities.getPointForIndex(originalImage.getWidth(), i);
-                    var data = originalImage.getRaster().getDataElements(pos.x, pos.y, null);
-                    var green = originalImage.getColorModel().getGreen(data);
-                    var same
-                            = originalImage.getColorModel().getRed(data) == green
-                            && green == originalImage.getColorModel().getBlue(data);
-                    if (same) {
-                        var baseIndex = i;//getRawIndexForImageIndex(3, i);
-                        destData[baseIndex] = rgbfill[2];
-                        //Destdata[baseindex + 1] = rgbfill[1];
-                        //Destdata[baseindex + 2] = rgbfill[0];
-                    }
-                }
-            }
-
-        }
-    }
-
-    /**
-     * Copies one bit of a channel to an image that has 1 bit for each pixel.
-     *
-     * @param destination the data of the new image. All its bits must be 0.
-     * @param channel the channel to read.
-     * @param index the bit to copy, 0 is the lowest one.
-     * @param isLowBit true to use the lower 8 bits of a 16-bit color. Only for
-     * images where {@link #hasLowBits()} is true.
-     */
-    void feedBufferWithBitForIndex(DataBufferByte destination, int channel, int index, boolean isLowBit) {
-        final int width = originalImage.getWidth();
-        //Each byte has 8 pixels, and each row starts in a new byte.
-        final int rowBytes = (width + 7) / 8;
-        final var bits = destination.getData();
-        for (int i = 0; i < getTotalPixels(); i++) {
-            final int x = i % width;
-            final int y = i / width;
-            int value = switch (imageDataReference) {
-                case byte[] bytesData ->
-                    ImageColorUtilities.convertToUnsigned(ImageColorUtilities.getColorPixelByte(getType(), hasAlpha(), bytesData, channel, i));
-                case int[] integerData ->
-                    ImageColorUtilities.getColorPixelInt(getType(), hasAlpha(), integerData, channel, i);
-                case null, default ->
-                    isLowBit ? read16Bits(originalImage, channel, x, y) : getColorDefaultMethod(channel, x, y);
-            };
-            if (((value >>> index) & 0b1) != 0) {
-                bits[y * rowBytes + x / 8] |= (byte) (0x80 >>> (x % 8));
-            }
-        }
-    }
-
-    // <editor-fold defaultstate="collapsed" desc="Clone Channels"> 
-    /**
-     * <strong>This function should not be called from a loop if several threads
-     * use the same {@link DataBufferByte}. That object is synchronized, so it
-     * would be slow.</strong>
-     *
-     * @param sourceType the type of the source image
-     * @param destinationType the type of the destination image
-     * @param hasAlpha true if the source has alpha
-     * @param destHasAlpha true if the destination has alpha
-     * @param srcBuffer the source
-     * @param destinationBuffer the destination
-     * @param channel the channel to copy
-     */
-    private static void cloneChannelBytes(int sourceType, int destinationType, boolean hasAlpha, boolean destHasAlpha, byte[] srcBuffer, DataBufferByte destinationBuffer, int channel) {
-        //Navigation of the source.
-        int srcBytesPerPixel = hasAlpha ? 4 : 3;
-        int jumpPerPixel = srcBytesPerPixel - 1;
-        var destData = destinationBuffer.getData();
-        var srcTranslatedChannel = ImageColorUtilities.getColorTranslation(sourceType, channel);
-        //Navigation of the destination.
-        int destBytesPerPixel;
-        if (destinationType == BufferedImage.TYPE_BYTE_GRAY) {
-            destBytesPerPixel = 1;
-        } else {
-            destBytesPerPixel = destHasAlpha ? 4 : 3;
-        }
-        var destTranslatedChannel = ImageColorUtilities.getColorTranslation(destinationType, channel);
-        if (hasAlpha && destHasAlpha && channel == ImageColorUtilities.ALPHA) {
-            destTranslatedChannel++; //Make the alpha visible if there is an alpha channel. If there is none, this calculation is not required.
-        }
-        for (int sourceIndex = 0, destIndex = 0; sourceIndex + jumpPerPixel < srcBuffer.length; sourceIndex += srcBytesPerPixel, destIndex += destBytesPerPixel) {
-            destData[destIndex + destTranslatedChannel] = srcBuffer[sourceIndex + srcTranslatedChannel];
-        }
-    }
-
-    /**
-     * <strong>This function should not be called from a loop if several threads
-     * use the same {@link DataBufferByte}. That object is synchronized, so it
-     * would be slow.</strong>
-     *
-     * @param sourceType the type of the source image
-     * @param destinationType the type of the destination image
-     * @param hasAlpha true if the source has alpha
-     * @param destHasAlpha true if the destination has alpha
-     * @param srcData the source
-     * @param destinationBuffer the destination
-     * @param channel the channel to copy
-     */
-    private static void cloneChannelInt(int sourceType, int destinationType, boolean hasAlpha, boolean destHasAlpha, int[] srcData, DataBufferByte destinationBuffer, int channel) {
-        int destBytesPerPixel;
-        if (destinationType == BufferedImage.TYPE_BYTE_GRAY) {
-            destBytesPerPixel = 1;
-        } else {
-            destBytesPerPixel = destHasAlpha ? 4 : 3;
-        }
-        var destByteData = destinationBuffer.getData();
-        var destTranslatedChannel = ImageColorUtilities.getColorTranslation(destinationType, channel);
-
-        var srcTranslatedChannel = ImageColorUtilities.getColorTranslation(sourceType, channel);
-
-        var shift = 0;
-        if (hasAlpha && !destHasAlpha && channel == ImageColorUtilities.ALPHA) {
-            // Leave the shift as 0, to make the alpha visible in the blue or red channel.
-        } else {
-            shift = 8 * (3 - srcTranslatedChannel);
-        }
-        for (int sourceIndex = 0, destIndex = 0; sourceIndex < srcData.length; sourceIndex++, destIndex += destBytesPerPixel) {
-            destByteData[destIndex + destTranslatedChannel] = (byte) ((srcData[sourceIndex] >>> shift) & ImageColorUtilities.MAXUBYTE);
-        }
-    }
-
-    private static void cloneChannelDefault(int channel, BufferedImage sourceImage, int totalPixels, int destType, byte[] destData) {
-        for (int i = 0; i < totalPixels; i++) {
-            var pos = ImageColorUtilities.getPointForIndex(sourceImage.getWidth(), i);
-            var baseIndex = destType != BufferedImage.TYPE_BYTE_GRAY ? ImageColorUtilities.getRawIndexForImageIndex(3, i) : i;
-            switch (channel) {
-                case ImageColorUtilities.ALPHA -> {//Maybe check hasAlphaChannel?
-                    destData[baseIndex] = (byte) readColor(sourceImage, channel, pos.x, pos.y);
-                }
-                case ImageColorUtilities.RED -> {
-                    destData[baseIndex + (destType == BufferedImage.TYPE_BYTE_GRAY ? 0 : 2)]
-                            = (byte) readColor(sourceImage, channel, pos.x, pos.y);
-                }
-                case ImageColorUtilities.GREEN ->
-                    destData[baseIndex + (destType == BufferedImage.TYPE_BYTE_GRAY ? 0 : 1)]
-                            = (byte) readColor(sourceImage, channel, pos.x, pos.y);
-                case ImageColorUtilities.BLUE -> {
-                    destData[baseIndex]
-                            = (byte) readColor(sourceImage, channel, pos.x, pos.y);
-                }
-            }
-        }
-    }
-
-    //</editor-fold>
 }

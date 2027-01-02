@@ -10,7 +10,6 @@ package com.aeongames.stegsolveplus.StegnoTools;
 
 import com.aeongames.edi.utils.data.Pair;
 import com.aeongames.edi.utils.error.LoggingHelper;
-import com.aeongames.edi.utils.visual.ImageUtils;
 import com.aeongames.stegsolveplus.ui.InvestigationModel;
 import java.awt.Color;
 import java.awt.image.BufferedImage;
@@ -29,11 +28,11 @@ import java.util.concurrent.ForkJoinPool;
 import java.util.concurrent.ForkJoinTask;
 import java.util.concurrent.Future;
 import java.util.function.Consumer;
-import java.util.function.IntFunction;
 import java.util.function.Supplier;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 import javax.imageio.ImageIO;
 import javax.swing.SwingUtilities;
 import javax.swing.SwingWorker;
@@ -308,18 +307,6 @@ public class StegnoAnalyzer {
     }
 
     /**
-     * Marks the pixels where red, green and blue have the same value, for
-     * example 1f1f1f. They are also known as gray pixels.
-     *
-     * @param fillColor the color for the marked pixels.
-     * @return the image with the marked pixels.
-     * @see <a href="https://web.stanford.edu/class/cs101/image-6-grayscale-adva.html">Grayscale images</a>
-     */
-    private BufferedImage transformSymmetricPixels(Color fillColor) {
-        return imageCache.getSymmetricPixels(fillColor);
-    }
-
-    /**
      * Creates a copy of the image in gray colors.
      *
      * @return the copy, or null if the image is not loaded yet.
@@ -349,17 +336,10 @@ public class StegnoAnalyzer {
      * @return the image with the two bits.
      */
     private BufferedImage quarterOfByte(int part) {
-        var base = 0b11 << part * 2;
-        var move = 6 - 2 * part;
-        //this runs once for each pixel, so it can be slow.
-        return imageCache.mathOnPixels(BufferedImage.TYPE_4BYTE_ABGR, argb -> {
-            var results = new Short[4];
-            results[ImageColorUtilities.ALPHA] = ImageColorUtilities.MAXUBYTE;
-            results[ImageColorUtilities.RED] = (short) ((argb[ImageColorUtilities.RED] & base) << move);
-            results[ImageColorUtilities.GREEN] = (short) ((argb[ImageColorUtilities.GREEN] & base) << move);
-            results[ImageColorUtilities.BLUE] = (short) ((argb[ImageColorUtilities.BLUE] & base) << move);
-            return results;
-        });
+        //The same two bits of the three colors.
+        final int mask = 0x010101 * (0b11 << part * 2);
+        final int move = 6 - 2 * part;
+        return imageCache.mathOnPixels(pixel -> (pixel & mask) << move);
     }
 
     /**
@@ -372,37 +352,28 @@ public class StegnoAnalyzer {
      * colors</a>
      */
     private List<Pair<String, BufferedImage>> getHSVInversions() {
-        //inverted hue
-        var transform = ImageUtils.createEmptyCopy(imageHolder.getDimensions());
-        //inverted hue and brightness
-        var transform2 = ImageUtils.createEmptyCopy(imageHolder.getDimensions());
-        //inverted saturation
-        var transform3 = ImageUtils.createEmptyCopy(imageHolder.getDimensions());
-        //inverted brightness
-        var transform4 = ImageUtils.createEmptyCopy(imageHolder.getDimensions());
-
-        imageCache.mathOnPixelsByIndex((rgb, index) -> {
-            float[] hsv = new float[3];
-            Color.RGBtoHSB(
-                    rgb[ImageColorUtilities.RED],
-                    rgb[ImageColorUtilities.GREEN],
-                    rgb[ImageColorUtilities.BLUE],
-                    hsv);
-            var invertedHue = (hsv[0] + 0.5f) % 1f;
-            var invertedBrightness = 1f - hsv[2];
-            var invertedColor = Color.HSBtoRGB(invertedHue, hsv[1], hsv[2]);
-            transform.getRaster().getDataBuffer().setElem(index, invertedColor);
-            invertedColor = Color.HSBtoRGB(invertedHue, hsv[1], invertedBrightness);
-            transform2.getRaster().getDataBuffer().setElem(index, invertedColor);
-            invertedColor = Color.HSBtoRGB(hsv[0], 1f - hsv[1], hsv[2]);
-            transform3.getRaster().getDataBuffer().setElem(index, invertedColor);
-            invertedColor = Color.HSBtoRGB(hsv[0], hsv[1], invertedBrightness);
-            transform4.getRaster().getDataBuffer().setElem(index, invertedColor);
+        var images = Stream.generate(imageCache::createColorCanvas).limit(4).toArray(BufferedImage[]::new);
+        var data = Stream.of(images).map(CanvasContainer::getData).toArray(byte[][]::new);
+        imageCache.forEachRow(false, (y, pixels) -> {
+            var hsv = new float[3];
+            var inverted = new int[4][pixels.length];
+            for (int x = 0; x < pixels.length; x++) {
+                Color.RGBtoHSB(pixels[x] >>> 16 & 0xFF, pixels[x] >>> 8 & 0xFF, pixels[x] & 0xFF, hsv);
+                var invertedHue = (hsv[0] + 0.5f) % 1f;
+                var invertedBrightness = 1f - hsv[2];
+                inverted[0][x] = Color.HSBtoRGB(invertedHue, hsv[1], hsv[2]);
+                inverted[1][x] = Color.HSBtoRGB(invertedHue, hsv[1], invertedBrightness);
+                inverted[2][x] = Color.HSBtoRGB(hsv[0], 1f - hsv[1], hsv[2]);
+                inverted[3][x] = Color.HSBtoRGB(hsv[0], hsv[1], invertedBrightness);
+            }
+            for (int i = 0; i < images.length; i++) {
+                CanvasContainer.writeRow(data[i], y, inverted[i]);
+            }
         });
-        return List.of(new Pair<>(TransformAnalysis.InvertHue.name, transform),
-                new Pair<>(TransformAnalysis.InvertHueBright.name, transform2),
-                new Pair<>(TransformAnalysis.InvertSaturation.name, transform3),
-                new Pair<>(TransformAnalysis.InvertBright.name, transform4));
+        return List.of(new Pair<>(TransformAnalysis.InvertHue.name, images[0]),
+                new Pair<>(TransformAnalysis.InvertHueBright.name, images[1]),
+                new Pair<>(TransformAnalysis.InvertSaturation.name, images[2]),
+                new Pair<>(TransformAnalysis.InvertBright.name, images[3]));
     }
 
     /**
@@ -412,26 +383,20 @@ public class StegnoAnalyzer {
      * @return the image with the inverted colors.
      */
     private BufferedImage inversionRGB() {
-        return imageCache.mathOnPixels(BufferedImage.TYPE_4BYTE_ABGR, argb -> {
-            var results = new Short[4];
-            results[ImageColorUtilities.ALPHA] = ImageColorUtilities.MAXUBYTE;
-            results[ImageColorUtilities.RED] = (short) (argb[ImageColorUtilities.RED] ^ ImageColorUtilities.RGBMASK);
-            results[ImageColorUtilities.GREEN] = (short) (argb[ImageColorUtilities.GREEN] ^ ImageColorUtilities.RGBMASK);
-            results[ImageColorUtilities.BLUE] = (short) (argb[ImageColorUtilities.BLUE] ^ ImageColorUtilities.RGBMASK);
-            return results;
-        });
+        return imageCache.mathOnPixels(pixel -> ~pixel);
     }
 
     /**
-     * Creates one image for each of the 8 bits of a color.
+     * Creates one view for each of the 8 bits of a color.
      *
-     * @param title the title of the images, with %d for the number of the bit.
-     * @param imageOfBit creates the image of one bit. The bit 0 is the lowest
-     * one.
-     * @return the 8 images.
+     * @param title the title of the views, with %d for the number of the bit.
+     * The bit 0 is the lowest one.
+     * @return the 8 views.
+     * @see CanvasContainer#getBitImages
      */
-    private static List<Pair<String, BufferedImage>> getImagePerBit(String title, IntFunction<BufferedImage> imageOfBit) {
-        return IntStream.range(0, 8).mapToObj(bit -> new Pair<>(String.format(title, bit), imageOfBit.apply(bit))).toList();
+    private List<Pair<String, BufferedImage>> getImagePerBit(String title, int channel, Color fillColor, boolean useLowBits) {
+        var images = imageCache.getBitImages(channel, fillColor, useLowBits);
+        return IntStream.range(0, images.size()).mapToObj(bit -> new Pair<>(String.format(title, bit), images.get(bit))).toList();
     }
 
     /**
@@ -638,8 +603,7 @@ public class StegnoAnalyzer {
         }
 
         private void startLowBitTask(String colorName, int channel, Color fillColor) {
-            startTask("Low" + colorName + "Bits", () -> getImagePerBit("Low " + colorName + " Bit %d (of 16 bits)",
-                    bit -> imageCache.getLowColorForIndex(bit, channel, fillColor)));
+            startTask("Low" + colorName + "Bits", () -> getImagePerBit("Low " + colorName + " Bit %d (of 16 bits)", channel, fillColor, true));
         }
 
         /**
@@ -652,17 +616,17 @@ public class StegnoAnalyzer {
             var list = new ArrayList<Pair<String, BufferedImage>>(20);
             logger.log(Level.INFO, "Scheduling the tasks");
             startTask("HSVInversions", () -> getHSVInversions());
-            startTask("BlueBits", () -> getImagePerBit("Blue Bit %d", bit -> imageCache.getBlueForIndex(bit, Color.BLUE)));
-            startTask("GreenBits", () -> getImagePerBit("Green Bit %d", bit -> imageCache.getGreenForIndex(bit, Color.GREEN)));
-            startTask("RedBits", () -> getImagePerBit("Red Bit %d", bit -> imageCache.getRedForIndex(bit, Color.RED)));
+            startTask("BlueBits", () -> getImagePerBit("Blue Bit %d", ImageColorUtilities.BLUE, Color.BLUE, false));
+            startTask("GreenBits", () -> getImagePerBit("Green Bit %d", ImageColorUtilities.GREEN, Color.GREEN, false));
+            startTask("RedBits", () -> getImagePerBit("Red Bit %d", ImageColorUtilities.RED, Color.RED, false));
             if (imageHolder.hasAlpha()) {
-                startTask("AlphaBits", () -> getImagePerBit("Alpha Bit %d", bit -> imageCache.getAlphaForIndex(bit, Color.BLACK)));
+                startTask("AlphaBits", () -> getImagePerBit("Alpha Bit %d", ImageColorUtilities.ALPHA, Color.BLACK, false));
             }
             if (imageHolder.hasLowBits()) {
                 startLowBitTasks();
             }
             startTask(TransformAnalysis.OriginalImage, () -> getUnEditedCopy());
-            startTask(TransformAnalysis.GreyMap, () -> transformSymmetricPixels(Color.BLACK));
+            startTask(TransformAnalysis.GreyMap, () -> imageCache.getSymmetricPixels());
             startTask(TransformAnalysis.GreyScale, () -> getGrayScaleCopy());
             startTask(TransformAnalysis.FirstQuarterImage, () -> quarterOfByte(0));
             startTask(TransformAnalysis.SecondQuarterImage, () -> quarterOfByte(1));

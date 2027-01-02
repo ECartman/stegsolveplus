@@ -105,7 +105,7 @@ class AlphaPixelsTest {
         assertTrue(wrapped.hasAlpha());
         var result = new CanvasContainer(wrapped).getAlphaImage();
         for (int i = 0; i < WIDTH * HEIGHT; i++) {
-            assertEquals(i % WIDTH, wrapped.getAlpha(i));
+            assertEquals(i % WIDTH, PixelReader.getColor(wrapped, ImageColorUtilities.ALPHA, i));
             assertEquals(0xFF000000 | i % WIDTH, result.getRGB(i % WIDTH, i / WIDTH));
         }
     }

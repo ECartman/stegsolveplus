@@ -9,16 +9,16 @@
 package com.aeongames.stegsolveplus.StegnoTools;
 
 import java.awt.Color;
-import java.util.Arrays;
 import java.util.Objects;
 import java.io.IOException;
-import java.util.function.Function;
+import java.util.List;
+import java.util.stream.Stream;
+import java.util.stream.IntStream;
+import java.util.function.IntUnaryOperator;
 import java.awt.image.BufferedImage;
 import java.awt.image.DataBuffer;
-import java.awt.image.DataBufferInt;
 import java.awt.image.IndexColorModel;
 import java.awt.image.DataBufferByte;
-import java.util.function.BiConsumer;
 import com.aeongames.edi.utils.visual.ImageUtils;
 
 /**
@@ -91,287 +91,170 @@ public class CanvasContainer {
     // </editor-fold>
     
     /**
-     * Returns a white BufferedImage with the same dimensions as the original.
-     * It supports a limited set of image types:
-     * <p>
-     * Supported options:</p>
-     * <ul>
-     * <li>{@link java.awt.image.BufferedImage#TYPE_3BYTE_BGR} –
-     * 3 bytes per pixel, BGR order</li>
-     * <li>{@link java.awt.image.BufferedImage#TYPE_4BYTE_ABGR} –
-     * 4 bytes per pixel, alpha + BGR order</li>
-     * <li>{@link java.awt.image.BufferedImage#TYPE_4BYTE_ABGR_PRE} –
-     * premultiplied alpha variant of {@code TYPE_4BYTE_ABGR}</li>
-     * <li>{@link java.awt.image.BufferedImage#TYPE_INT_RGB} – 32‑bit integer
-     * pixels, RGB color components</li>
-     * <li>{@link java.awt.image.BufferedImage#TYPE_INT_ARGB} – 32‑bit integer
-     * pixels, ARGB (with alpha)</li>
-     * <li>{@link java.awt.image.BufferedImage#TYPE_INT_ARGB_PRE} –
-     * premultiplied alpha variant of {@code TYPE_INT_ARGB}</li>
-     * <li>{@link java.awt.image.BufferedImage#TYPE_INT_BGR} – 32‑bit integer
-     * pixels, BGR color components</li>
-     * <li>{@link java.awt.image.BufferedImage#TYPE_BYTE_GRAY} – 8‑bit grayscale
-     * image</li>
-     * </ul>
-     *
-     * @param typeRequired the type of image should be one of the supported types
-     * otherwise the function will throw a exception.
-     * @return a empty image of the desired type.
-     *
-     * @see BufferedImage#TYPE_3BYTE_BGR
-     * @see BufferedImage#TYPE_4BYTE_ABGR
-     * @see BufferedImage#TYPE_4BYTE_ABGR_PRE
-     * @see BufferedImage#TYPE_INT_RGB
-     * @see BufferedImage#TYPE_INT_ARGB
-     * @see BufferedImage#TYPE_INT_ARGB_PRE
-     * @see BufferedImage#TYPE_INT_BGR
-     * @see BufferedImage#TYPE_BYTE_GRAY
+     * Receives the pixels of a row.
      */
-    private BufferedImage getSupportedEmptyCanvas(int typeRequired) {
-        switch (typeRequired) {
-            case BufferedImage.TYPE_3BYTE_BGR:
-            case BufferedImage.TYPE_4BYTE_ABGR:
-            case BufferedImage.TYPE_4BYTE_ABGR_PRE:
-            case BufferedImage.TYPE_INT_RGB:
-            case BufferedImage.TYPE_INT_ARGB:
-            case BufferedImage.TYPE_INT_ARGB_PRE:
-            case BufferedImage.TYPE_INT_BGR:
-            case BufferedImage.TYPE_BYTE_GRAY:
-                return ImageUtils.createEmptyCopy(originalImageHolder.getDimensions(), typeRequired);
-            default:
-                throw new UnsupportedOperationException(String.format("%s: %d", "This type of image is not supported", typeRequired));
-        }
+    @FunctionalInterface
+    interface RowConsumer {
+
+        /**
+         * @param y the row.
+         * @param pixels the colors of the row, see {@link WrappedImage#readRow}.
+         * The function can change this array.
+         */
+        void accept(int y, int[] pixels);
     }
 
     /**
-     * Runs the provided "math" function on each pixel of the image, and returns
-     * an image with the results.
+     * Reads all the rows of the image, in several threads at the same time. So
+     * the function must write only in its own row.
      *
-     * @param typeRequired the type of the result. The supported types are:
-     * <pre>
-     * {@link BufferedImage#TYPE_3BYTE_BGR}
-     * {@link BufferedImage#TYPE_4BYTE_ABGR}
-     * {@link BufferedImage#TYPE_4BYTE_ABGR_PRE}
-     * {@link BufferedImage#TYPE_INT_RGB}
-     * {@link BufferedImage#TYPE_INT_ARGB}
-     * {@link BufferedImage#TYPE_INT_ARGB_PRE}
-     * {@link BufferedImage#TYPE_INT_BGR}
-     * {@link BufferedImage#TYPE_BYTE_GRAY}
-     * </pre>
-     *
-     * @param mathFunction a {@link Function} that receives and returns an array
-     * of {@link Short} values. The array has {@code 4} values in the order that
-     * this class uses: {@link ImageColorUtilities#ALPHA}, {@link
-     * ImageColorUtilities#RED}, {@link ImageColorUtilities#GREEN}, {@link
-     * ImageColorUtilities#BLUE}. The result must have the same order (ARGB) and
-     * size, with one exception: {@link BufferedImage#TYPE_BYTE_GRAY} accepts an
-     * array with a single value.<br>
-     * <strong>NOTE:</strong> this function always uses arrays with the ARGB
-     * order, even if the type is BGR, because it handles the translation.
-     * @return an image with the changes that the provided function made.
-     *
-     * TODO: this class uses a lot of memory for the transformations of big
-     * images. We need to fix that.
+     * @param useLowBits see {@link WrappedImage#readRow}.
+     * @param rowFunction receives each row.
      */
-    public BufferedImage mathOnPixels(int typeRequired, Function<Short[], Short[]> mathFunction) {
-        //Note: for a type that is not supported, we could use any other one, or throw an error.
-        BufferedImage resultImage = getSupportedEmptyCanvas(typeRequired);
-        var destinationBuffer = resultImage.getRaster().getDataBuffer();
-        //TODO: move the loop and add this inside the case of the byte buffer.
-        var translation = ImageColorUtilities.getColorOrder(typeRequired);
-        var hasAlpha = resultImage.getAlphaRaster() != null;
-        for (int i = 0; i < originalImageHolder.getTotalPixels(); i++) {
-            var calculatedPixel = mathFunction.apply(originalImageHolder.getRGB(i));
-            switch (destinationBuffer) {
-                case DataBufferByte bytesData -> {
-                    var byteData = bytesData.getData();//As an alternative, we can use bytesData.getSize() instead of the length, and call .getElem to get the value. But note that this adds the conversion from byte to int.
-                    if (typeRequired == BufferedImage.TYPE_BYTE_GRAY) {
-                        if (calculatedPixel.length == 1) {
-                            byteData[i] = calculatedPixel[0].byteValue();
-                        } else {
-                            byteData[i] = calculatedPixel[ImageColorUtilities.RED].byteValue();
-                        }
-                    } else {
-                        int bytesPerPixel = hasAlpha ? 4 : 3;
-                        var convertedIndex = ImageColorUtilities.getRawIndexForImageIndex(bytesPerPixel, i);
-                        final int jumpPerPixel = bytesPerPixel - 1;
-                        byteData[convertedIndex] = calculatedPixel[translation[ImageColorUtilities.ALPHA]].byteValue();
-                        byteData[convertedIndex + jumpPerPixel - 2] = calculatedPixel[translation[ImageColorUtilities.RED]].byteValue();
-                        byteData[convertedIndex + jumpPerPixel - 1] = calculatedPixel[translation[ImageColorUtilities.GREEN]].byteValue();
-                        byteData[convertedIndex + jumpPerPixel] = calculatedPixel[translation[ImageColorUtilities.BLUE]].byteValue();
-                    }
-                }
-                case DataBufferInt integerData -> {
-                    int resultValue;
-                    //Gray scale. For a type that is not gray, just put the same value in the three channels.
-                    if (calculatedPixel.length == 1) {
-                        resultValue
-                                = (hasAlpha ? 0xFF : 0)
-                                | calculatedPixel[0] << 16
-                                | calculatedPixel[0] << 8
-                                | calculatedPixel[0];
-                    } else {
-                        //Ensure that we put the data in the correct order for the type, using the translation.
-                        resultValue
-                                = (hasAlpha ? calculatedPixel[translation[ImageColorUtilities.ALPHA]] << 24 : 0)
-                                | calculatedPixel[translation[ImageColorUtilities.RED]] << 16
-                                | calculatedPixel[translation[ImageColorUtilities.GREEN]] << 8
-                                | calculatedPixel[translation[ImageColorUtilities.BLUE]];
-                    }
-                    //IntegerData.getData()[i]= resultvalue;
-                    integerData.setElem(i, resultValue);
-                }
-                default -> {
-                    var point = ImageColorUtilities.getPointForIndex(resultImage.getWidth(), i);
-                    //This is slow, but it should not happen in this function. This code is mostly an example of
-                    //how to do it if this were the case.
-                    if (calculatedPixel.length == 1) {
-                        resultImage.setRGB(point.x, point.y,
-                                calculatedPixel[0] << 24
-                                | calculatedPixel[0] << 16
-                                | calculatedPixel[0] << 8
-                                | calculatedPixel[0]
-                        );
-                    } else {
-                        resultImage.setRGB(point.x, point.y,
-                                calculatedPixel[ImageColorUtilities.ALPHA] << 24
-                                | calculatedPixel[ImageColorUtilities.RED] << 16
-                                | calculatedPixel[ImageColorUtilities.GREEN] << 8
-                                | calculatedPixel[ImageColorUtilities.BLUE]
-                        );
-                    }
-                }
-
-            }
-        }
-        resultImage.flush();
-        return resultImage;
-    }
-
-    public void mathOnPixelsByIndex(BiConsumer<Short[], Integer> mathConsumer) {
-        for (int i = 0; i < originalImageHolder.getTotalPixels(); i++) {
-            mathConsumer.accept(originalImageHolder.getRGB(i), i);
-        }
-    }
-
-    BufferedImage getBlueForIndex(int index, Color fillColor) {
-        return getColorForIndex(index, ImageColorUtilities.BLUE, fillColor);
-    }
-
-    BufferedImage getGreenForIndex(int index, Color fillColor) {
-        return getColorForIndex(index, ImageColorUtilities.GREEN, fillColor);
-    }
-
-    BufferedImage getRedForIndex(int index, Color fillColor) {
-        return getColorForIndex(index, ImageColorUtilities.RED, fillColor);
-    }
-
-    BufferedImage getAlphaForIndex(int index, Color fillColor) {
-        return getColorForIndex(index, ImageColorUtilities.ALPHA, fillColor);
-    }
-
-    /**
-     * Creates an image for one of the lower 8 bits of a 16-bit color. {@link
-     * #getColorForIndex} does it for the upper 8 bits.
-     *
-     * @param index the bit, 0 is the lowest one.
-     * @param channel the channel to read. For a gray image, the three colors
-     * are the same.
-     * @param fillColor the color for the pixels where the bit is set.
-     * @return an image with the fillColor where the bit is set, and white where
-     * it is not.
-     */
-    BufferedImage getLowColorForIndex(int index, int channel, Color fillColor) {
-        checkValidChannel(index, channel);
-        if (!originalImageHolder.hasLowBits() || (channel == ImageColorUtilities.ALPHA && !originalImageHolder.hasAlpha())) {
-            throw new UnsupportedOperationException("The image does not have these bits");
-        }
-        return createBitImage(index, channel, fillColor, true);
-    }
-
-    /**
-     * Checks if the index is a valid one.
-     *
-     * @param index the index to read
-     * @param channel the channel to read.
-     */
-    private static void checkValidChannel(int index, int channel) {
-        if (channel < 0 || channel > ImageColorUtilities.BLUE) {
-            throw new ArrayIndexOutOfBoundsException("Invalid channel");
-        }
-        if (index < 0 || index >= 8) {
-            throw new ArrayIndexOutOfBoundsException("The specified index (bit) is not present in the image");
-        }
-    }
-
-    /**
-     * Checks if the provided channel is alpha, and if the image has it. If the
-     * image has no alpha, it returns an image filled with the alpha value 255
-     * (in blue), because the image is fully opaque. In the other cases, it
-     * returns null.
-     *
-     * @param channel the channel to check
-     * @return a solid blue image, or null.
-     */
-    private BufferedImage getBaseImage(int channel) {
-        if (channel == ImageColorUtilities.ALPHA && !originalImageHolder.hasAlpha()) {
-            var image = ImageUtils.createEmptyCopy(originalImageHolder.getDimensions(), BufferedImage.TYPE_3BYTE_BGR);
-            var data = ((DataBufferByte) image.getRaster().getDataBuffer()).getData();
-            for (int i = 0; i < data.length; i += 3) {
-                data[i] = (byte) ImageColorUtilities.MAXUBYTE;
-            }
-            return image;
-        }
-        return null;
-    }
-
-    /**
-     * Creates an image for one bit of a channel. It has only two colors, so it
-     * is stored with 1 bit for each pixel.
-     *
-     * @param index the bit, 0 is the lowest one.
-     * @param channel the channel to read.
-     * @param fillColor the color for the pixels where the bit is set.
-     * @return an image with the fillColor where the bit is set, and white where
-     * it is not.
-     */
-    BufferedImage getColorForIndex(int index, int channel, Color fillColor) {
-        checkValidChannel(index, channel);
-        var image = getBaseImage(channel);
-        if (Objects.nonNull(image)) {
-            return image;
-        }
-        return createBitImage(index, channel, fillColor, false);
-    }
-
-    private BufferedImage createBitImage(int index, int channel, Color fillColor, boolean isLowBit) {
+    void forEachRow(boolean useLowBits, RowConsumer rowFunction) {
         var size = originalImageHolder.getDimensions();
-        var colors = new IndexColorModel(1, 2, new int[]{ImageColorUtilities.RGBMASK, fillColor.getRGB()}, 0, false, -1, DataBuffer.TYPE_BYTE);
-        var image = new BufferedImage(size.width, size.height, BufferedImage.TYPE_BYTE_BINARY, colors);
-        originalImageHolder.feedBufferWithBitForIndex((DataBufferByte) image.getRaster().getDataBuffer(), channel, index, isLowBit);
+        IntStream.range(0, size.height).parallel().forEach(y -> {
+            var pixels = new int[size.width];
+            originalImageHolder.readRow(y, pixels, useLowBits);
+            rowFunction.accept(y, pixels);
+        });
+    }
+
+    /**
+     * Creates an image where each pixel is the result of a function.
+     *
+     * @param mathFunction receives the color of a pixel, with 8 bits for alpha,
+     * red, green and blue, where blue is the lowest one. It returns the new
+     * color. Its alpha is not used, because the result has no transparency.
+     * @return the image with the results, with 3 bytes for each pixel.
+     */
+    public BufferedImage mathOnPixels(IntUnaryOperator mathFunction) {
+        var image = createColorCanvas();
+        var data = getData(image);
+        forEachRow(false, (y, pixels) -> {
+            for (int x = 0; x < pixels.length; x++) {
+                pixels[x] = mathFunction.applyAsInt(pixels[x]);
+            }
+            writeRow(data, y, pixels);
+        });
         return image;
     }
 
     /**
-     * Creates an image that has the fill color in the pixels where red, green
-     * and blue are equal. For example: black (all 0), white (all 1), or any
-     * color with three equal values, like "1f1f1f". They are also known as
-     * "gray bits", because R, G and B have the same value.
+     * Creates an image for {@link #writeRow}. It has no transparency, because
+     * that needs more memory.
+     */
+    BufferedImage createColorCanvas() {
+        return ImageUtils.createEmptyCopy(originalImageHolder.getDimensions(), BufferedImage.TYPE_3BYTE_BGR);
+    }
+
+    /**
+     * Writes a complete row of an image of {@link #createColorCanvas()}.
      *
-     * @param fill the color for the pixels where the three values are equal.
-     * @return an image with those pixels marked. We do not guarantee its type:
-     * it can be {@link BufferedImage#TYPE_3BYTE_BGR}, {@link
-     * BufferedImage#TYPE_INT_RGB} or any other one.
+     * @param data the data of the image.
+     * @param y the row to write.
+     * @param pixels the colors. The alpha is not used.
+     */
+    static void writeRow(byte[] data, int y, int[] pixels) {
+        int position = y * pixels.length * 3;
+        for (int pixel : pixels) {
+            data[position++] = (byte) pixel;
+            data[position++] = (byte) (pixel >>> 8);
+            data[position++] = (byte) (pixel >>> 16);
+        }
+    }
+
+    /**
+     * Returns the position of the lowest bit of a channel in a pixel of {@link
+     * WrappedImage#readRow}.
+     */
+    private static int getShift(int channel) {
+        return 8 * (ImageColorUtilities.BLUE - channel);
+    }
+
+    /**
+     * Creates one image for each of the 8 bits of a channel. The image is read
+     * only once for all of them.
+     *
+     * @param channel the channel to read. For a gray image, the three colors
+     * are the same.
+     * @param fillColor the color for the pixels where the bit is set. The other
+     * ones are white.
+     * @param useLowBits false for the 8 bits of a normal color, or for the upper
+     * 8 bits of a 16-bit color. True for the lower 8 bits of a 16-bit color.
+     * @return the 8 images. The first one is for the lowest bit.
+     * @throws UnsupportedOperationException if the image does not have these
+     * bits.
+     */
+    List<BufferedImage> getBitImages(int channel, Color fillColor, boolean useLowBits) {
+        if ((useLowBits && !originalImageHolder.hasLowBits()) || (channel == ImageColorUtilities.ALPHA && !originalImageHolder.hasAlpha())) {
+            throw new UnsupportedOperationException("The image does not have these bits");
+        }
+        var images = Stream.generate(() -> createTwoColorCanvas(fillColor)).limit(8).toList();
+        var bits = images.stream().map(CanvasContainer::getData).toArray(byte[][]::new);
+        final int shift = getShift(channel);
+        forEachRow(useLowBits, (y, pixels) -> {
+            final int rowStart = y * getRowBytes(pixels.length);
+            for (int x = 0; x < pixels.length; x++) {
+                int value = pixels[x] >>> shift;
+                for (int bit = 0; bit < 8; bit++) {
+                    bits[bit][rowStart + x / 8] |= (byte) ((value >>> bit & 1) << (7 - x % 8));
+                }
+            }
+        });
+        return images;
+    }
+
+    /**
+     * Creates a white image with only two colors, so it is stored with 1 bit for
+     * each pixel. Each byte has 8 pixels, and the first one is the highest bit.
+     *
+     * @param fillColor the color for the pixels where the bit is 1.
+     */
+    private BufferedImage createTwoColorCanvas(Color fillColor) {
+        var size = originalImageHolder.getDimensions();
+        var colors = new IndexColorModel(1, 2, new int[]{ImageColorUtilities.RGBMASK, fillColor.getRGB()}, 0, false, -1, DataBuffer.TYPE_BYTE);
+        return new BufferedImage(size.width, size.height, BufferedImage.TYPE_BYTE_BINARY, colors);
+    }
+
+    /**
+     * Returns the size of a row of {@link #createTwoColorCanvas}. Each row starts
+     * in a new byte.
+     */
+    private static int getRowBytes(int width) {
+        return (width + 7) / 8;
+    }
+
+    /**
+     * Returns the data of an image that stores its pixels in bytes.
+     */
+    static byte[] getData(BufferedImage image) {
+        return ((DataBufferByte) image.getRaster().getDataBuffer()).getData();
+    }
+
+    /**
+     * Creates an image that is black in the pixels where red, green and blue
+     * are equal. For example: black (all 0), white (all 1), or any color with
+     * three equal values, like "1f1f1f". They are also known as "gray bits",
+     * because R, G and B have the same value.
+     *
+     * @return an image with those pixels in black, and the other ones in white.
      * @see <a
      * href="https://web.stanford.edu/class/cs101/image-6-grayscale-adva.html">Grayscale
      * images</a>
      */
-    public BufferedImage getSymmetricPixels(Color fill) {
-        var image = ImageUtils.createEmptyCopy(originalImageHolder.getDimensions(), BufferedImage.TYPE_BYTE_GRAY);
-        var destinationBuffer = (DataBufferByte) image.getRaster().getDataBuffer();
-        /* Fill the image with the color of an empty "canvas". */
-        Arrays.fill(destinationBuffer.getData(), (byte) 0xFF);
-        originalImageHolder.feedBufferWithImageSymmetric(destinationBuffer, image.getType(), (image.getAlphaRaster() != null), fill);
+    public BufferedImage getSymmetricPixels() {
+        var image = createTwoColorCanvas(Color.BLACK);
+        var bits = getData(image);
+        forEachRow(false, (y, pixels) -> {
+            final int rowStart = y * getRowBytes(pixels.length);
+            for (int x = 0; x < pixels.length; x++) {
+                //Blue and green are equal to green and red.
+                if ((pixels[x] & 0xFFFF) == (pixels[x] >>> 8 & 0xFFFF)) {
+                    bits[rowStart + x / 8] |= (byte) (0x80 >>> x % 8);
+                }
+            }
+        });
         return image;
     }
 
@@ -384,7 +267,7 @@ public class CanvasContainer {
      * it has only the blue data.
      */
     public BufferedImage getBlueImage() {
-        return getImageForChannel(false, ImageColorUtilities.BLUE);
+        return getImageForChannel(ImageColorUtilities.BLUE);
     }
 
     /**
@@ -396,7 +279,7 @@ public class CanvasContainer {
      * solid).
      */
     public BufferedImage getAlphaImage() {
-        return getImageForChannel(false, ImageColorUtilities.ALPHA);
+        return getImageForChannel(ImageColorUtilities.ALPHA);
     }
 
     /**
@@ -407,7 +290,7 @@ public class CanvasContainer {
      * but it has only the green data.
      */
     public BufferedImage getGreenImage() {
-        return getImageForChannel(false, ImageColorUtilities.GREEN);
+        return getImageForChannel(ImageColorUtilities.GREEN);
     }
 
     /**
@@ -418,27 +301,22 @@ public class CanvasContainer {
      * it has only the red data.
      */
     public BufferedImage getRedImage() {
-        return getImageForChannel(false, ImageColorUtilities.RED);
+        return getImageForChannel(ImageColorUtilities.RED);
     }
 
     /**
-     * Creates a new BufferedImage with only the data of the specified channel.
-     * The result can be in gray scale OR in color.
+     * Creates an image with only the data of a channel. The alpha has no color,
+     * so it is shown in blue. Without alpha, all of it is solid (255).
      *
-     * @param grayImage true if the result must be in gray scale.
      * @param channel the channel to copy.
-     * @return a BufferedImage with the information of a single channel.
+     * @return an image with the information of a single channel.
      */
-    BufferedImage getImageForChannel(boolean grayImage, int channel) {
-        checkValidChannel(1, channel);
-        var image = getBaseImage(channel);
-         if (Objects.nonNull(image)) {
-            return image;
+    BufferedImage getImageForChannel(int channel) {
+        if (channel == ImageColorUtilities.ALPHA) {
+            return mathOnPixels(pixel -> pixel >>> 24);
         }
-        image = ImageUtils.createEmptyCopy(originalImageHolder.getDimensions(), (grayImage ? BufferedImage.TYPE_BYTE_GRAY : BufferedImage.TYPE_3BYTE_BGR));
-        var destinationBuffer = (DataBufferByte) image.getRaster().getDataBuffer();
-        originalImageHolder.feedBufferWithImageChannel(image.getType(),destinationBuffer,channel);
-        return image;
+        final int mask = ImageColorUtilities.MAXUBYTE << getShift(channel);
+        return mathOnPixels(pixel -> pixel & mask);
     }
     // </editor-fold>
 }
