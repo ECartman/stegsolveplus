@@ -99,7 +99,7 @@ class LoadStatusTest {
             var footer = new Footer();
             int before = footer.getStatusBarPojo().getListeners().size();
             var panel = follow(footer);
-            panel.setImage(new BufferedImage(20, 20, BufferedImage.TYPE_INT_RGB), true);
+            panel.setImage(new BufferedImage(20, 20, BufferedImage.TYPE_INT_RGB));
             footer.setFooterText("Analyzing");
             assertNotEquals("Analyzing", status(panel).getText());
             assertEquals(before, footer.getStatusBarPojo().getListeners().size());

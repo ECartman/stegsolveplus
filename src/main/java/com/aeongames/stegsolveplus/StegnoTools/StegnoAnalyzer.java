@@ -13,7 +13,6 @@ import com.aeongames.edi.utils.error.LoggingHelper;
 import com.aeongames.stegsolveplus.ui.InvestigationModel;
 import java.awt.Color;
 import java.awt.image.BufferedImage;
-import java.io.File;
 import java.io.IOException;
 import java.nio.channels.ClosedByInterruptException;
 import java.net.URL;
@@ -22,17 +21,13 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.CancellationException;
-import java.util.concurrent.ConcurrentLinkedDeque;
 import java.util.concurrent.ExecutionException;
-import java.util.concurrent.ForkJoinPool;
-import java.util.concurrent.ForkJoinTask;
 import java.util.concurrent.Future;
 import java.util.function.Consumer;
-import java.util.function.Supplier;
+import java.util.stream.Collectors;
+import java.util.function.Function;
 import java.util.logging.Level;
 import java.util.logging.Logger;
-import java.util.stream.IntStream;
-import java.util.stream.Stream;
 import javax.imageio.ImageIO;
 import javax.swing.SwingUtilities;
 import javax.swing.SwingWorker;
@@ -42,8 +37,9 @@ import javax.swing.SwingWorker;
  * The load and the analysis run in other threads, and they send the results to
  * the window.
  * <p>
- * It works with the complete image, not with a small copy. So a large image
- * needs more time and more memory.
+ * The analysis creates only small previews of the views. A complete view needs
+ * much more memory, so it is created when the user opens it, see {@link
+ * #createLargeView}.
  *
  * @author Eduardo Vindas
  */
@@ -59,31 +55,51 @@ public class StegnoAnalyzer {
      * because some images do not have all of them.
      */
     public enum TransformAnalysis {
-        OriginalImage("Original"),
-        GreyMap("Gray Map"),
-        GreyScale("Grayscale"),
-        BluePixels("Blue Pixels"),
-        GreenPixels("Green Pixels"),
-        RedPixels("Red Pixels"),
-        AlphaPixels("Alpha Pixels (blue = solid)"),
-        FirstQuarterImage("Bits 0 and 1"),
-        SecondQuarterImage("Bits 2 and 3"),
-        ThirdQuarterImage("Bits 4 and 5"),
-        FourthQuarterImage("Bits 6 and 7"),
-        XorInversion("Inverted Bits"),
-        InvertHue("Inverted Hue"),
-        InvertHueBright("Inverted Hue and Brightness"),
-        InvertSaturation("Inverted Saturation"),
-        InvertBright("Inverted Brightness");
+        OriginalImage("Original", CanvasContainer::getImageCopy),
+        GreyMap("Gray Map", CanvasContainer::getSymmetricPixels),
+        GreyScale("Grayscale", CanvasContainer::getGrayScaleCopy),
+        BluePixels("Blue Pixels", CanvasContainer::getBlueImage),
+        GreenPixels("Green Pixels", CanvasContainer::getGreenImage),
+        RedPixels("Red Pixels", CanvasContainer::getRedImage),
+        AlphaPixels("Alpha Pixels (blue = solid)", CanvasContainer::getAlphaImage),
+        FirstQuarterImage("Bits 0 and 1", canvas -> getTwoBits(canvas, 0)),
+        SecondQuarterImage("Bits 2 and 3", canvas -> getTwoBits(canvas, 1)),
+        ThirdQuarterImage("Bits 4 and 5", canvas -> getTwoBits(canvas, 2)),
+        FourthQuarterImage("Bits 6 and 7", canvas -> getTwoBits(canvas, 3)),
+        XorInversion("Inverted Bits", canvas -> canvas.mathOnPixels(pixel -> ~pixel)),
+        InvertHue("Inverted Hue", canvas -> invertHSB(canvas, true, false, false)),
+        InvertHueBright("Inverted Hue and Brightness", canvas -> invertHSB(canvas, true, false, true)),
+        InvertSaturation("Inverted Saturation", canvas -> invertHSB(canvas, false, true, false)),
+        InvertBright("Inverted Brightness", canvas -> invertHSB(canvas, false, false, true));
         /**
          * The title of the view.
          */
         public final String name;
 
-        private TransformAnalysis(String name) {
+        private final Function<CanvasContainer, BufferedImage> creator;
+
+        private TransformAnalysis(String name, Function<CanvasContainer, BufferedImage> creator) {
             this.name = name;
+            this.creator = creator;
         }
     }
+
+    /**
+     * A view of the image.
+     *
+     * @param title the title to show. Each view has a different one.
+     * @param creator creates its picture. It is small or complete, and that
+     * depends on the canvas.
+     */
+    private record View(String title, Function<CanvasContainer, BufferedImage> creator) {
+
+    }
+
+    /**
+     * The size of the previews. They are drawn with about 300 pixels of height,
+     * and a few more pixels make them look better on a large screen.
+     */
+    private static final int PREVIEW_WIDTH = 2560, PREVIEW_HEIGHT = 450;
 
     /**
      * The image to analyze, and its file or link.
@@ -231,11 +247,12 @@ public class StegnoAnalyzer {
     }
 
     /**
-     * Creates all the views in other threads. It can only be used once.
+     * Creates the previews of all the views in other threads. It can only be used
+     * once.
      *
-     * @param callback called in the thread of the window: each time that some
-     * views are ready, and at the end with all of them, or with null if there was
-     * an error or it was cancelled. The list is cleared after the last call.
+     * @param callback called at the end, in the thread of the window. It gets the
+     * title and the preview of each view, or null if there was an error or it was
+     * cancelled. The list is cleared after the call.
      * @throws NullPointerException if the image is not loaded yet.
      */
     public void runTransformations(Consumer<List<Pair<String, BufferedImage>>> callback) {
@@ -244,6 +261,87 @@ public class StegnoAnalyzer {
             transformationWorker.execute();
         } else {
             throw new NullPointerException("The image is not loaded yet");
+        }
+    }
+
+    /**
+     * Creates a complete view in another thread, from all the pixels of the
+     * original image. Only one of the functions is called, in the thread of the
+     * window.
+     *
+     * @param title the title of the view, as in {@link #runTransformations}.
+     * @param onReady receives the picture. Nobody else keeps it, except the one of
+     * the original image.
+     * @param onError receives the error, for example if there is not enough
+     * memory.
+     * @throws IllegalArgumentException if there is no view with that title.
+     */
+    public void createLargeView(String title, Consumer<BufferedImage> onReady, Consumer<Throwable> onError) {
+        var view = getViews().stream().filter(candidate -> candidate.title().equals(title)).findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("There is no view with the title " + title));
+        new SwingWorker<BufferedImage, Void>() {
+            @Override
+            protected BufferedImage doInBackground() {
+                //The window already has a complete copy of the original.
+                return title.equals(TransformAnalysis.OriginalImage.name) ? displayCopy : view.creator().apply(imageCache);
+            }
+
+            @Override
+            protected void done() {
+                try {
+                    onReady.accept(get());
+                } catch (ExecutionException ex) {
+                    logger.log(Level.SEVERE, "Error creating the view " + title, ex.getCause());
+                    onError.accept(ex.getCause());
+                } catch (InterruptedException ex) {
+                    onError.accept(ex);
+                }
+            }
+        }.execute();
+    }
+
+    /**
+     * Returns all the views of this image, in the order in which they are shown.
+     */
+    private List<View> getViews() {
+        var views = new ArrayList<View>(80);
+        for (var view : TransformAnalysis.values()) {
+            views.add(new View(view.name, view.creator));
+        }
+        addBitViews(views, "Blue Bit %d", ImageColorUtilities.BLUE, Color.BLUE, false);
+        addBitViews(views, "Green Bit %d", ImageColorUtilities.GREEN, Color.GREEN, false);
+        addBitViews(views, "Red Bit %d", ImageColorUtilities.RED, Color.RED, false);
+        if (imageHolder.hasAlpha()) {
+            addBitViews(views, "Alpha Bit %d", ImageColorUtilities.ALPHA, Color.BLACK, false);
+        }
+        if (!imageHolder.hasLowBits()) {
+            return views;
+        }
+        if (imageHolder.isGray()) {
+            //The three colors are equal.
+            addBitViews(views, "Low Gray Bit %d (of 16 bits)", ImageColorUtilities.RED, Color.BLACK, true);
+        } else {
+            addBitViews(views, "Low Blue Bit %d (of 16 bits)", ImageColorUtilities.BLUE, Color.BLUE, true);
+            addBitViews(views, "Low Green Bit %d (of 16 bits)", ImageColorUtilities.GREEN, Color.GREEN, true);
+            addBitViews(views, "Low Red Bit %d (of 16 bits)", ImageColorUtilities.RED, Color.RED, true);
+        }
+        if (imageHolder.hasAlpha()) {
+            addBitViews(views, "Low Alpha Bit %d (of 16 bits)", ImageColorUtilities.ALPHA, Color.BLACK, true);
+        }
+        return views;
+    }
+
+    /**
+     * Adds one view for each of the 8 bits of a color.
+     *
+     * @param title the title of the views, with %d for the number of the bit.
+     * The bit 0 is the lowest one.
+     * @see CanvasContainer#getBitImages
+     */
+    private static void addBitViews(List<View> views, String title, int channel, Color fillColor, boolean useLowBits) {
+        for (int i = 0; i < 8; i++) {
+            final int bit = i;
+            views.add(new View(String.format(title, bit), canvas -> canvas.getBitImages(channel, fillColor, useLowBits).get(bit)));
         }
     }
 
@@ -307,27 +405,6 @@ public class StegnoAnalyzer {
     }
 
     /**
-     * Creates a copy of the image in gray colors.
-     *
-     * @return the copy, or null if the image is not loaded yet.
-     */
-    private BufferedImage getGrayScaleCopy() {
-        if (imageHolder.isImageLoaded()) {
-            return imageHolder.getGrayScaleCopy();
-        }
-        return null;
-    }
-
-    /**
-     * Returns the copy of the image that the window shows.
-     *
-     * @return the copy, or null if the image is not loaded yet.
-     */
-    protected BufferedImage getUnEditedCopy() {
-        return displayCopy;
-    }
-
-    /**
      * Creates an image with only two bits of each color. The bits are moved to
      * the highest position, so they can be seen.
      *
@@ -335,68 +412,29 @@ public class StegnoAnalyzer {
      * highest bits).
      * @return the image with the two bits.
      */
-    private BufferedImage quarterOfByte(int part) {
+    private static BufferedImage getTwoBits(CanvasContainer canvas, int part) {
         //The same two bits of the three colors.
         final int mask = 0x010101 * (0b11 << part * 2);
         final int move = 6 - 2 * part;
-        return imageCache.mathOnPixels(pixel -> (pixel & mask) << move);
+        return canvas.mathOnPixels(pixel -> (pixel & mask) << move);
     }
 
     /**
-     * Creates the images with the inverted hue, saturation and brightness.
+     * Creates an image with the inverted hue, saturation or brightness.
      *
-     * @return the four images.
+     * @return the image with the inverted values.
      * @see <a href="https://www.niwa.nu/2013/05/math-behind-colorspace-conversions-rgb-hsl/">The
      * math of the color conversions</a>
      * @see <a href="https://geraldbakker.nl/psnumbers/hsb-explained.html">The HSB
      * colors</a>
      */
-    private List<Pair<String, BufferedImage>> getHSVInversions() {
-        var images = Stream.generate(imageCache::createColorCanvas).limit(4).toArray(BufferedImage[]::new);
-        var data = Stream.of(images).map(CanvasContainer::getData).toArray(byte[][]::new);
-        imageCache.forEachRow(false, (y, pixels) -> {
-            var hsv = new float[3];
-            var inverted = new int[4][pixels.length];
-            for (int x = 0; x < pixels.length; x++) {
-                Color.RGBtoHSB(pixels[x] >>> 16 & 0xFF, pixels[x] >>> 8 & 0xFF, pixels[x] & 0xFF, hsv);
-                var invertedHue = (hsv[0] + 0.5f) % 1f;
-                var invertedBrightness = 1f - hsv[2];
-                inverted[0][x] = Color.HSBtoRGB(invertedHue, hsv[1], hsv[2]);
-                inverted[1][x] = Color.HSBtoRGB(invertedHue, hsv[1], invertedBrightness);
-                inverted[2][x] = Color.HSBtoRGB(hsv[0], 1f - hsv[1], hsv[2]);
-                inverted[3][x] = Color.HSBtoRGB(hsv[0], hsv[1], invertedBrightness);
-            }
-            for (int i = 0; i < images.length; i++) {
-                CanvasContainer.writeRow(data[i], y, inverted[i]);
-            }
+    private static BufferedImage invertHSB(CanvasContainer canvas, boolean hue, boolean saturation, boolean brightness) {
+        return canvas.mathOnPixels(pixel -> {
+            var hsb = Color.RGBtoHSB(pixel >>> 16 & 0xFF, pixel >>> 8 & 0xFF, pixel & 0xFF, null);
+            return Color.HSBtoRGB(hue ? (hsb[0] + 0.5f) % 1f : hsb[0],
+                    saturation ? 1f - hsb[1] : hsb[1],
+                    brightness ? 1f - hsb[2] : hsb[2]);
         });
-        return List.of(new Pair<>(TransformAnalysis.InvertHue.name, images[0]),
-                new Pair<>(TransformAnalysis.InvertHueBright.name, images[1]),
-                new Pair<>(TransformAnalysis.InvertSaturation.name, images[2]),
-                new Pair<>(TransformAnalysis.InvertBright.name, images[3]));
-    }
-
-    /**
-     * Inverts all the bits of red, green and blue. The result has no
-     * transparency.
-     *
-     * @return the image with the inverted colors.
-     */
-    private BufferedImage inversionRGB() {
-        return imageCache.mathOnPixels(pixel -> ~pixel);
-    }
-
-    /**
-     * Creates one view for each of the 8 bits of a color.
-     *
-     * @param title the title of the views, with %d for the number of the bit.
-     * The bit 0 is the lowest one.
-     * @return the 8 views.
-     * @see CanvasContainer#getBitImages
-     */
-    private List<Pair<String, BufferedImage>> getImagePerBit(String title, int channel, Color fillColor, boolean useLowBits) {
-        var images = imageCache.getBitImages(channel, fillColor, useLowBits);
-        return IntStream.range(0, images.size()).mapToObj(bit -> new Pair<>(String.format(title, bit), images.get(bit))).toList();
     }
 
     /**
@@ -490,24 +528,19 @@ public class StegnoAnalyzer {
     }
 
     /**
-     * Creates all the views. Each group of views is a task that runs in the
-     * threads of the {@link ForkJoinPool}, and its result is sent to the window as
-     * soon as it is ready.
+     * Creates the previews of all the views. All of them use the same small copy
+     * of the image, and it is not kept.
      */
-    private class TransformationWorker extends SwingWorker<List<Pair<String, BufferedImage>>, Pair<String, BufferedImage>> {
+    private class TransformationWorker extends SwingWorker<List<Pair<String, BufferedImage>>, Void> {
 
-        /**
-         * The tasks that were started. Each one creates one or more views.
-         */
-        private final ConcurrentLinkedDeque<ForkJoinTask<List<Pair<String, BufferedImage>>>> tasks = new ConcurrentLinkedDeque<>();
         private Consumer<List<Pair<String, BufferedImage>>> callBack;
 
         /**
-         * Sets who receives the views.
+         * Sets who receives the previews.
          *
          * @param callback see {@link StegnoAnalyzer#runTransformations}.
          */
-        public void setCallback(Consumer<List<Pair<String, BufferedImage>>> callback) {
+        private void setCallback(Consumer<List<Pair<String, BufferedImage>>> callback) {
             this.callBack = callback;
         }
 
@@ -516,52 +549,12 @@ public class StegnoAnalyzer {
          */
         @Override
         protected List<Pair<String, BufferedImage>> doInBackground() throws Exception {
-            if (imageCache == null) {
-                throw new NullPointerException("The image is not loaded yet");
-            }
-            var stage = "The image is loaded. Starting the analysis.";
-            logger.log(Level.INFO, stage);
-            return runTransformationTasks(stage);
-        }
-
-        /**
-         * Starts a task that creates one view, if the analysis is not cancelled.
-         *
-         * @param view the view to create.
-         * @param creator creates the image of the view.
-         */
-        private void startTask(TransformAnalysis view, Supplier<BufferedImage> creator) {
-            startTask(view.name(), () -> List.of(new Pair<>(view.name, creator.get())));
-        }
-
-        /**
-         * Starts a task that creates several views, if the analysis is not
-         * cancelled. The views are sent to the window when all of them are ready.
-         *
-         * @param taskName the name of the task in the log.
-         * @param creator creates the views.
-         */
-        private void startTask(String taskName, Supplier<List<Pair<String, BufferedImage>>> creator) {
-            if (isCancelled()) {
-                return;
-            }
-            var task = ForkJoinTask.adapt(() -> {
-                logger.log(Level.INFO, "Start {0} Task", taskName);
-                var created = creator.get();
-                created.forEach(this::publish);
-                logger.log(Level.INFO, "Task: {0}, Done", taskName);
-                return created;
-            });
-            tasks.push(task);
-            ForkJoinPool.commonPool().submit(task);
-        }
-
-        /**
-         * {@inheritDoc}
-         */
-        @Override
-        protected void process(List<Pair<String, BufferedImage>> chunks) {
-            callBack.accept(chunks);
+            logger.log(Level.INFO, "Starting the analysis");
+            final var canvas = imageCache.getSmallCanvas(PREVIEW_WIDTH, PREVIEW_HEIGHT);
+            return getViews().parallelStream()
+                    .filter(view -> !isCancelled())
+                    .map(view -> new Pair<>(view.title(), view.creator().apply(canvas)))
+                    .collect(Collectors.toCollection(ArrayList::new));
         }
 
         /**
@@ -580,85 +573,9 @@ public class StegnoAnalyzer {
                 logger.log(Level.SEVERE, "Error during the analysis", ex.getCause());
             }
             callBack.accept(results);
-            if (results != null && !results.isEmpty()) {
+            if (results != null) {
                 results.clear();
             }
-        }
-
-        /**
-         * Starts the tasks for the lower 8 bits of a 16-bit image. In a gray
-         * image the three colors are equal, so they have only one group.
-         */
-        private void startLowBitTasks() {
-            if (imageHolder.isGray()) {
-                startLowBitTask("Gray", ImageColorUtilities.RED, Color.BLACK);
-            } else {
-                startLowBitTask("Blue", ImageColorUtilities.BLUE, Color.BLUE);
-                startLowBitTask("Green", ImageColorUtilities.GREEN, Color.GREEN);
-                startLowBitTask("Red", ImageColorUtilities.RED, Color.RED);
-            }
-            if (imageHolder.hasAlpha()) {
-                startLowBitTask("Alpha", ImageColorUtilities.ALPHA, Color.BLACK);
-            }
-        }
-
-        private void startLowBitTask(String colorName, int channel, Color fillColor) {
-            startTask("Low" + colorName + "Bits", () -> getImagePerBit("Low " + colorName + " Bit %d (of 16 bits)", channel, fillColor, true));
-        }
-
-        /**
-         * Starts all the tasks, and waits until they end.
-         *
-         * @param stage not used.
-         * @return all the views. It is not complete if the analysis is cancelled.
-         */
-        protected List<Pair<String, BufferedImage>> runTransformationTasks(String stage) {
-            var list = new ArrayList<Pair<String, BufferedImage>>(20);
-            logger.log(Level.INFO, "Scheduling the tasks");
-            startTask("HSVInversions", () -> getHSVInversions());
-            startTask("BlueBits", () -> getImagePerBit("Blue Bit %d", ImageColorUtilities.BLUE, Color.BLUE, false));
-            startTask("GreenBits", () -> getImagePerBit("Green Bit %d", ImageColorUtilities.GREEN, Color.GREEN, false));
-            startTask("RedBits", () -> getImagePerBit("Red Bit %d", ImageColorUtilities.RED, Color.RED, false));
-            if (imageHolder.hasAlpha()) {
-                startTask("AlphaBits", () -> getImagePerBit("Alpha Bit %d", ImageColorUtilities.ALPHA, Color.BLACK, false));
-            }
-            if (imageHolder.hasLowBits()) {
-                startLowBitTasks();
-            }
-            startTask(TransformAnalysis.OriginalImage, () -> getUnEditedCopy());
-            startTask(TransformAnalysis.GreyMap, () -> imageCache.getSymmetricPixels());
-            startTask(TransformAnalysis.GreyScale, () -> getGrayScaleCopy());
-            startTask(TransformAnalysis.FirstQuarterImage, () -> quarterOfByte(0));
-            startTask(TransformAnalysis.SecondQuarterImage, () -> quarterOfByte(1));
-            startTask(TransformAnalysis.ThirdQuarterImage, () -> quarterOfByte(2));
-            startTask(TransformAnalysis.FourthQuarterImage, () -> quarterOfByte(3));
-            startTask(TransformAnalysis.XorInversion, () -> inversionRGB());
-            startTask(TransformAnalysis.BluePixels, () -> imageCache.getBlueImage());
-            startTask(TransformAnalysis.GreenPixels, () -> imageCache.getGreenImage());
-            startTask(TransformAnalysis.RedPixels, () -> imageCache.getRedImage());
-            startTask(TransformAnalysis.AlphaPixels, () -> imageCache.getAlphaImage());
-            logger.log(Level.INFO, "Waiting for the tasks");
-            while (!tasks.isEmpty() && !isCancelled()) {
-                list.addAll(tasks.pop().join());
-            }
-            if (isCancelled()) {
-                while (!tasks.isEmpty()) {
-                    tasks.pop().cancel(true);
-                }
-            }
-            logger.log(Level.INFO, "All the tasks ended");
-            System.gc();
-            return list;
-        }
-
-        /**
-         * Cancels the analysis. The tasks that have not started yet will not
-         * run. But a task that is already running continues until it ends, and
-         * its result is not used.
-         */
-        public synchronized void stopAnalysis() {
-            tasks.forEach(task -> task.cancel(true));
-            cancel(true);
         }
 
     }
@@ -671,7 +588,7 @@ public class StegnoAnalyzer {
             loaderWorker.cancel(true);
         }
         if (transformationWorker != null) {
-            transformationWorker.stopAnalysis();
+            transformationWorker.cancel(true);
         }
     }
 

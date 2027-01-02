@@ -9,8 +9,11 @@
 package com.aeongames.edi.utils.visual;
 
 import java.awt.*;
+import java.awt.geom.AffineTransform;
+import java.awt.image.AffineTransformOp;
 import java.awt.image.BufferedImage;
 import java.awt.image.ColorModel;
+import java.awt.image.ImagingOpException;
 import java.awt.image.PixelGrabber;
 import java.util.Objects;
 import java.util.Optional;
@@ -72,6 +75,44 @@ public class ImageUtils {
         return new BufferedImage((int) dim.getWidth(), (int) dim.getHeight(), type);
     }
     // </editor-fold>
+
+    /**
+     * Creates a smaller copy that fits in a "box", without changing its aspect
+     * ratio. It has the same type and the same colors as the image, because it
+     * takes some of the pixels and never mixes them.
+     *
+     * @param image the image to copy. It does not change.
+     * @param maxWidth the maximum width of the copy.
+     * @param maxHeight the maximum height of the copy.
+     * @return the copy, or the same image if it already fits.
+     */
+    public static BufferedImage createSmallCopy(BufferedImage image, int maxWidth, int maxHeight) {
+        double scale = determineImageScale(image.getWidth(), image.getHeight(), maxWidth, maxHeight);
+        if (scale >= 1) {
+            return image;
+        }
+        int width = Math.max(1, (int) (image.getWidth() * scale));
+        int height = Math.max(1, (int) (image.getHeight() * scale));
+        var raster = image.getRaster().createCompatibleWritableRaster(width, height);
+        var copy = new BufferedImage(image.getColorModel(), raster, image.isAlphaPremultiplied(), null);
+        //With only one pixel, the scale of the other side points outside of the image.
+        var transform = AffineTransform.getScaleInstance(width == 1 ? 1.0 / image.getWidth() : scale,
+                height == 1 ? 1.0 / image.getHeight() : scale);
+        try {
+            new AffineTransformOp(transform, AffineTransformOp.TYPE_NEAREST_NEIGHBOR).filter(image, copy);
+        } catch (ImagingOpException ex) {
+            //Java cannot do it for the images with 32 bits or decimal numbers.
+            Object pixel = null;
+            for (int y = 0; y < height; y++) {
+                for (int x = 0; x < width; x++) {
+                    pixel = image.getRaster().getDataElements((int) ((long) x * image.getWidth() / width),
+                            (int) ((long) y * image.getHeight() / height), pixel);
+                    raster.setDataElements(x, y, pixel);
+                }
+            }
+        }
+        return copy;
+    }
 
     /**
      * Calculates the size and the position to show an image inside a "box"

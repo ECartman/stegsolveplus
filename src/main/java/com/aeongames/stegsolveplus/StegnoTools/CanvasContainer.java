@@ -91,10 +91,38 @@ public class CanvasContainer {
     // </editor-fold>
     
     /**
+     * Returns a canvas that creates small images, for the previews. Their pixels
+     * are the same as in the complete images, but only some of them.
+     *
+     * @param maxWidth the maximum width of the images.
+     * @param maxHeight the maximum height of the images.
+     * @return the small canvas, or this one if the image already fits.
+     * @throws IOException if the small copy cannot be created.
+     */
+    CanvasContainer getSmallCanvas(int maxWidth, int maxHeight) throws IOException {
+        var small = originalImageHolder.getSmallCopy(maxWidth, maxHeight);
+        return small == originalImageHolder ? this : new CanvasContainer(small);
+    }
+
+    /**
+     * @return a new and exact copy of the image.
+     */
+    BufferedImage getImageCopy() {
+        return originalImageHolder.getImageCopy();
+    }
+
+    /**
+     * @return a copy of the image in gray colors.
+     */
+    BufferedImage getGrayScaleCopy() {
+        return originalImageHolder.getGrayScaleCopy();
+    }
+
+    /**
      * Receives the pixels of a row.
      */
     @FunctionalInterface
-    interface RowConsumer {
+    private interface RowConsumer {
 
         /**
          * @param y the row.
@@ -111,7 +139,7 @@ public class CanvasContainer {
      * @param useLowBits see {@link WrappedImage#readRow}.
      * @param rowFunction receives each row.
      */
-    void forEachRow(boolean useLowBits, RowConsumer rowFunction) {
+    private void forEachRow(boolean useLowBits, RowConsumer rowFunction) {
         var size = originalImageHolder.getDimensions();
         IntStream.range(0, size.height).parallel().forEach(y -> {
             var pixels = new int[size.width];
@@ -144,7 +172,7 @@ public class CanvasContainer {
      * Creates an image for {@link #writeRow}. It has no transparency, because
      * that needs more memory.
      */
-    BufferedImage createColorCanvas() {
+    private BufferedImage createColorCanvas() {
         return ImageUtils.createEmptyCopy(originalImageHolder.getDimensions(), BufferedImage.TYPE_3BYTE_BGR);
     }
 
@@ -155,7 +183,7 @@ public class CanvasContainer {
      * @param y the row to write.
      * @param pixels the colors. The alpha is not used.
      */
-    static void writeRow(byte[] data, int y, int[] pixels) {
+    private static void writeRow(byte[] data, int y, int[] pixels) {
         int position = y * pixels.length * 3;
         for (int pixel : pixels) {
             data[position++] = (byte) pixel;
@@ -228,7 +256,7 @@ public class CanvasContainer {
     /**
      * Returns the data of an image that stores its pixels in bytes.
      */
-    static byte[] getData(BufferedImage image) {
+    private static byte[] getData(BufferedImage image) {
         return ((DataBufferByte) image.getRaster().getDataBuffer()).getData();
     }
 

@@ -15,6 +15,8 @@ import java.util.List;
 import java.awt.Image;
 import java.util.Objects;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Set;
 import java.nio.file.Path;
 import java.nio.file.Files;
 import java.io.IOException;
@@ -44,7 +46,12 @@ public class InvestigationTab extends Tab {
     private boolean isBusy = false;
     private final StegnoAnalyzer analyst;
     private HashMap<String, ImagePreviewPanel> thumbsReferences;
-    private final Consumer<Pair<String, BufferedImage>> thumbClickListener;
+    private final Consumer<String> thumbClickListener;
+    /**
+     * The titles of the views that are being created. They will open soon.
+     */
+    private final Set<String> openingViews = new HashSet<>();
+    private boolean isClosed = false;
     private final InvestigationModel linkingPojo;
 
     /**
@@ -61,7 +68,7 @@ public class InvestigationTab extends Tab {
         initComponents();
         linkingPojo = createModel();
         setTitleInternal(filePath);
-        thumbClickListener = generateThumbReader();
+        thumbClickListener = this::openView;
         analyst = new StegnoAnalyzer(filePath);
         analyst.setLinkingPojo(linkingPojo);
         prepareAnalysis();
@@ -73,7 +80,7 @@ public class InvestigationTab extends Tab {
         initComponents();
         linkingPojo = createModel();
         setTitleInternal(link);
-        thumbClickListener = generateThumbReader();
+        thumbClickListener = this::openView;
         analyst = new StegnoAnalyzer(link);
         analyst.setLinkingPojo(linkingPojo);
         prepareAnalysis();
@@ -100,7 +107,7 @@ public class InvestigationTab extends Tab {
         linkingPojo = createModel();
         pFooter.setFooterText(String.format("Loading: %s", name));
         setInternalTitle(name);
-        thumbClickListener = generateThumbReader();
+        thumbClickListener = this::openView;
         analyst = source;
         analyst.setLinkingPojo(linkingPojo);
         prepareAnalysis();
@@ -123,18 +130,52 @@ public class InvestigationTab extends Tab {
         return model;
     }
 
-    private Consumer<Pair<String, BufferedImage>> generateThumbReader() {
-        return (doubleClick) -> {
-            var closeComponent = new TabHeader(analysisTabs);
-            var imagePanel = new ImagePanel(doubleClick.right());
-            imagePanel.setBackgroundPolicy(ImageScaleComponents.SCALE_ALWAYS);
-            imagePanel.smoothWhenScale(false);
-            analysisTabs.addTab(doubleClick.left(), imagePanel);
-            analysisTabs.setTabComponentAt(analysisTabs.getTabCount() - 1, closeComponent);
-            analysisTabs.setSelectedIndex(analysisTabs.getTabCount() - 1);
-            //Update the information of the component.
-            closeComponent.update(analysisTabs.getTabCount() - 1);
-        };
+    /**
+     * Opens a view in its own tab. If it is already open, it shows that tab.
+     * Only the small preview is in memory, so another thread creates the complete
+     * view. Its memory is free again when the user closes its tab.
+     */
+    private void openView(String title) {
+        int openIndex = analysisTabs.indexOfTab(title);
+        if (openIndex >= 0) {
+            analysisTabs.setSelectedIndex(openIndex);
+            return;
+        }
+        if (!openingViews.add(title)) {
+            return;
+        }
+        pFooter.setFooterText(String.format("Opening: %s", title));
+        analyst.createLargeView(title, image -> {
+            openingViews.remove(title);
+            if (!isClosed) {
+                addViewTab(title, image);
+                pFooter.setFooterText(String.format("Opened: %s", title));
+            }
+        }, error -> {
+            openingViews.remove(title);
+            pFooter.setFooterText(String.format("%s cannot be opened. %s", title, describe(error)));
+        });
+    }
+
+    private void addViewTab(String title, BufferedImage image) {
+        var closeComponent = new TabHeader(analysisTabs);
+        var imagePanel = new ImagePanel(image);
+        imagePanel.setBackgroundPolicy(ImageScaleComponents.SCALE_ALWAYS);
+        imagePanel.smoothWhenScale(false);
+        analysisTabs.addTab(title, imagePanel);
+        analysisTabs.setTabComponentAt(analysisTabs.getTabCount() - 1, closeComponent);
+        analysisTabs.setSelectedIndex(analysisTabs.getTabCount() - 1);
+        //Update the information of the component.
+        closeComponent.update(analysisTabs.getTabCount() - 1);
+    }
+
+    private static String describe(Throwable error) {
+        if (error instanceof OutOfMemoryError) {
+            return "There is not enough memory.";
+        }
+        //The message alone can be only the name of a server, or nothing.
+        return error.getMessage() == null ? error.getClass().getSimpleName()
+                : String.format("%s: %s", error.getClass().getSimpleName(), error.getMessage());
     }
 
     private Consumer<List<Pair<String, BufferedImage>>> getCallback() {
@@ -184,9 +225,7 @@ public class InvestigationTab extends Tab {
      */
     private void showError(String title) {
         var error = analyst.exceptionNow();
-        //The message alone can be only the name of a server, or nothing.
-        var description = error.getMessage() == null ? error.getClass().getSimpleName()
-                : String.format("%s: %s", error.getClass().getSimpleName(), error.getMessage());
+        var description = describe(error);
         thumbGridPanel.setLayout(null);
         thumbGridPanel.removeAll();
         var err = new ErrorGlassPane(new ErrorData(title, description, error),
@@ -227,7 +266,7 @@ public class InvestigationTab extends Tab {
                 return;
             }
             setAvailable();
-            originalImage.setImage(image, true);
+            originalImage.setImage(image);
         };
     }
 
@@ -378,6 +417,7 @@ public class InvestigationTab extends Tab {
      */
     @Override
     public boolean close(boolean force) {
+        isClosed = true;
         if (!analyst.isDone() && !analyst.isCancelled()) {
             analyst.stopAnalysis();
         }

@@ -21,6 +21,7 @@ import java.awt.image.IndexColorModel;
 import java.nio.file.Path;
 import java.util.Map;
 import java.util.Random;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -272,8 +273,10 @@ class SourceImageTest {
         field.setAccessible(true);
         var source = (BufferedImage) field.get(holder);
         assertExact(ImageIO.read(file.toFile()), source);
-        //The window gets one copy for both places, and never the source.
-        assertSame(shown[0], results.get("Original"));
+        //The window uses one complete copy for both places, and never the source.
+        var opened = new CompletableFuture<BufferedImage>();
+        analyzer.createLargeView("Original", opened::complete, opened::completeExceptionally);
+        assertSame(shown[0], opened.get(20, TimeUnit.SECONDS));
         for (var result : results.entrySet()) {
             assertNotSame(source, result.getValue(), result.getKey());
             assertNotSame(source.getRaster().getDataBuffer(), result.getValue().getRaster().getDataBuffer(), result.getKey());
