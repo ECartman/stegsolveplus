@@ -28,6 +28,7 @@ import javax.imageio.ImageIO;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -137,11 +138,11 @@ class SourceImageTest {
         int[] channels = {ImageColorUtilities.RED, ImageColorUtilities.GREEN, ImageColorUtilities.BLUE};
         for (int i = 0; i < WIDTH * HEIGHT; i++) {
             for (int band = 0; band < 3; band++) {
-                assertEquals(raster.getSample(i % WIDTH, i / WIDTH, isGray ? 0 : band) >>> 8, wrapped.getColor(channels[band], i),
+                assertEquals(raster.getSample(i % WIDTH, i / WIDTH, isGray ? 0 : band) >>> 8, PixelReader.getColor(wrapped, channels[band], i),
                         "color " + band + " of pixel " + i);
             }
             if (wrapped.hasAlpha()) {
-                assertEquals(raster.getSample(i % WIDTH, i / WIDTH, raster.getNumBands() - 1) >>> 8, wrapped.getAlpha(i), "alpha of pixel " + i);
+                assertEquals(raster.getSample(i % WIDTH, i / WIDTH, raster.getNumBands() - 1) >>> 8, PixelReader.getColor(wrapped, ImageColorUtilities.ALPHA, i), "alpha of pixel " + i);
             }
         }
     }
@@ -182,16 +183,31 @@ class SourceImageTest {
         var wrapped = new WrappedImage(file);
         wrapped.loadImage(null);
         var canvas = new CanvasContainer(wrapped);
-        assertThrows(UnsupportedOperationException.class, () -> canvas.getLowColorForIndex(0, ImageColorUtilities.RED, Color.RED));
+        assertThrows(UnsupportedOperationException.class, () -> canvas.getBitImages(ImageColorUtilities.RED, Color.RED, true));
+    }
+
+    /**
+     * A TIFF can have 32 bits for each color, or decimal numbers.
+     */
+    @ParameterizedTest
+    @CsvSource({"GRAY,false,INT", "GRAY,true,INT", "GRAY,true,FLOAT", "RGB,false,INT", "RGB,true,INT", "RGB,true,FLOAT"})
+    void rareTypesCreateAllTheViews(String color, boolean alpha, String data) throws Exception {
+        var image = component(color.equals("GRAY") ? ColorSpace.CS_GRAY : ColorSpace.CS_sRGB, alpha,
+                data.equals("INT") ? DataBuffer.TYPE_INT : DataBuffer.TYPE_FLOAT);
+        image.getRaster().setSample(1, 1, 0, 1);
+        assertEquals(alpha ? 48 : 40, analyze(new StegnoAnalyzer("rare", image)).size());
+    }
+
+    private static Map<String, BufferedImage> analyze(Path file) throws Exception {
+        return analyze(new StegnoAnalyzer(file));
     }
 
     /**
      * Creates all the views, as the program does.
      */
-    private static Map<String, BufferedImage> analyze(Path file) throws Exception {
+    private static Map<String, BufferedImage> analyze(StegnoAnalyzer analyzer) throws Exception {
         var model = new InvestigationModel();
         model.setStatusBarTextPojo(new Footer().getStatusBarPojo());
-        var analyzer = new StegnoAnalyzer(file);
         analyzer.setLinkingPojo(model);
         var loaded = new CountDownLatch(1);
         analyzer.loadImageData(image -> loaded.countDown());
