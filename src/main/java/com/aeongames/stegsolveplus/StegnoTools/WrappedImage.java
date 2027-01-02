@@ -18,6 +18,8 @@ import java.util.Objects;
 import java.awt.Dimension;
 import java.nio.file.Path;
 import java.io.IOException;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 import java.nio.channels.ClosedByInterruptException;
 import java.nio.file.Files;
 import java.nio.file.NoSuchFileException;
@@ -320,6 +322,10 @@ public final class WrappedImage {
         try {
             originalImage = readPixels(data);
         } catch (IOException ex) {
+            if (isIncompleteWebP(data)) {
+                //Its reader never gives a part of the image, so a second try would only need time.
+                throw new IOException("The end of the WebP file is missing, so it cannot be shown", ex);
+            }
             originalImage = recoverPixels(data);
             if (Objects.isNull(originalImage)) {
                 throw ex;
@@ -333,6 +339,23 @@ public final class WrappedImage {
             //Java does not send an error if it does not know the format.
             throw new IOException(unsupportedMessage(data));
         }
+        if (Objects.isNull(imageProblem) && isIncompleteWebP(data)) {
+            imageProblem = "the end of the file is missing";
+        }
+    }
+
+    /**
+     * The WebP reader does not always notice that the end is missing. Then it
+     * fills the rest of the image with colors that are not real. The file
+     * starts with its own size, so we can notice it here.
+     */
+    private static boolean isIncompleteWebP(byte[] data) {
+        if (data.length < 12 || !"RIFF".equals(new String(data, 0, 4, StandardCharsets.US_ASCII))
+                || !"WEBP".equals(new String(data, 8, 4, StandardCharsets.US_ASCII))) {
+            return false;
+        }
+        long size = Integer.toUnsignedLong(ByteBuffer.wrap(data).order(ByteOrder.LITTLE_ENDIAN).getInt(4));
+        return data.length < size + 8;
     }
 
     private static String unsupportedMessage(byte[] data) {
@@ -342,7 +365,7 @@ public final class WrappedImage {
         } catch (IOException ex) {
             //It is too short to know what it is.
         }
-        return String.format("%s. The supported formats are PNG, JPG, GIF, BMP and TIFF.", type == FileType.Unknown
+        return String.format("%s. The supported formats are PNG, JPG, GIF, BMP, TIFF and WebP.", type == FileType.Unknown
                 ? "This is not an image, or its format is not known" : String.format("The format %s is not supported", type.getName()));
     }
 
@@ -357,7 +380,7 @@ public final class WrappedImage {
      * @return the image, or null if no part of it can be read.
      */
     private static BufferedImage recoverPixels(byte[] data) {
-        try (var stream = ImageIO.createImageInputStream(new ByteArrayInputStream(data))) {
+        try (var stream = new ArrayImageInputStream(data)) {
             var reader = ImageIO.getImageReaders(stream).next();
             var counter = new UpdateCounter();
             BufferedImage result = null;
@@ -418,7 +441,7 @@ public final class WrappedImage {
      * warning.
      */
     private BufferedImage readPixels(byte[] data) throws IOException {
-        try (var stream = ImageIO.createImageInputStream(new ByteArrayInputStream(data))) {
+        try (var stream = new ArrayImageInputStream(data)) {
             var readers = ImageIO.getImageReaders(stream);
             if (!readers.hasNext()) {
                 return null;
@@ -431,11 +454,31 @@ public final class WrappedImage {
                     }
                 });
                 reader.setInput(stream, true, true);
-                return reader.read(0, reader.getDefaultReadParam());
+                return readOwnColors(reader);
             } finally {
                 reader.dispose();
             }
         }
+    }
+
+    /**
+     * Reads the image with the colors that are in the file. The WebP reader
+     * converts them if the image has a color profile, and that would destroy
+     * the data hidden in the lowest bits. Java ignores the profile of a PNG, so
+     * here we do the same.
+     */
+    private static BufferedImage readOwnColors(ImageReader reader) throws IOException {
+        var parameters = reader.getDefaultReadParam();
+        var fileType = "webp".equalsIgnoreCase(reader.getFormatName()) ? reader.getRawImageType(0) : null;
+        if (Objects.isNull(fileType) || fileType.getColorModel().getColorSpace().isCS_sRGB()) {
+            return reader.read(0, parameters);
+        }
+        parameters.setDestinationType(fileType);
+        var image = reader.read(0, parameters);
+        var result = new BufferedImage(image.getWidth(), image.getHeight(),
+                image.getColorModel().hasAlpha() ? BufferedImage.TYPE_4BYTE_ABGR : BufferedImage.TYPE_3BYTE_BGR);
+        result.getRaster().setRect(image.getRaster());
+        return result;
     }
 
     private final int MIN_STRING = 3;

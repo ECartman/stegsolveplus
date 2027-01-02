@@ -172,7 +172,8 @@ class TextResolverTest {
         "http://a.com/x.png and http://b.com/y.png|http://a.com/x.png http://b.com/y.png",
         "http://a.com/my photo.png|http://a.com/my%20photo.png",
         "http://a.com/page|http://a.com/page",
-        "page http://a.com/page and image http://a.com/x.tiff|http://a.com/x.tiff"})
+        "page http://a.com/page and image http://a.com/x.tiff|http://a.com/x.tiff",
+        "see http://a.com/x.webp|http://a.com/x.webp"})
     void theLinksOfASentence(String text, String expected) {
         var found = TextResolver.findLinks(text);
         assertEquals(links(expected.split(" ")), found.links());
